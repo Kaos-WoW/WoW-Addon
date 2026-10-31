@@ -8,3 +8,8 @@ Thumbs.db
 desktop.ini
 *.tmp
 ~$*
+
+# Arbeitsnotizen (nur lokal)
+AGENTS.md
+WORKBOARD.md
+REGELWERK-ENTWURF.md
