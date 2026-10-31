@@ -49,7 +49,7 @@ function Anwesenheit._SetDB(mockDB)
     dbOverride = mockDB
 end
 
---- ⭐ Die Kennung einer Gruppe fuer Abendkennungen und Datenbuch: nur `[%w_.-]`, hoechstens 24 Zeichen.
+--- Die Kennung einer Gruppe fuer Abendkennungen und Datenbuch: nur `[%w_.-]`, hoechstens 24 Zeichen.
 --  @return Text, oder nil ohne Gruppe
 function Anwesenheit.GruppenKennung(gruppe)
     if type(gruppe) ~= "string" or gruppe == "" then return nil end
@@ -61,14 +61,14 @@ function Anwesenheit.GruppenKennung(gruppe)
     return s:sub(1, 24)
 end
 
---- ⭐ Die Kennung eines Abends: Datum und Gruppe (zwei Gruppen am selben Tag ueberschreiben sich nicht).
+--- Die Kennung eines Abends: Datum und Gruppe (zwei Gruppen am selben Tag ueberschreiben sich nicht).
 --  Ohne Gruppe nur das Datum, wie bisher.
 function Anwesenheit.AbendId(datum, gruppe)
     local g = Anwesenheit.GruppenKennung(gruppe)
     return g and (tostring(datum) .. "_" .. g) or tostring(datum)
 end
 
---- ⭐ Die Gruppenkennung eines Abends: aus seinem Feld `gruppe`, sonst aus der Kennung (`Datum_Gruppe`; so sehen
+--- Die Gruppenkennung eines Abends: aus seinem Feld `gruppe`, sonst aus der Kennung (`Datum_Gruppe`; so sehen
 --  Abende aus, die per Datenbuch von anderen kamen). nil = Abend ohne Gruppe.
 local function abendGruppenKennung(ab)
     if ab.gruppe and ab.gruppe ~= "" then return Anwesenheit.GruppenKennung(ab.gruppe) end
@@ -86,7 +86,7 @@ function Anwesenheit.AktiverAbend(erstellen)
     local akt = d.aktiverAbend
     local aktiveGruppe = ns.Gruppen and ns.Gruppen.AktivName and ns.Gruppen.AktivName() or nil
     if akt then
-        -- ⭐ Ein Gruppenwechsel ist ein ANDERER Abend (Entscheid 17.10.2026: mehrere Gruppen). Der alte wird
+        -- Ein Gruppenwechsel ist ein ANDERER Abend (Entscheid 17.10.2026: mehrere Gruppen). Der alte wird
         -- archiviert, wenn er schon Bosskaempfe hatte, sonst verworfen. Ein abgeschlossener Abend bleibt
         -- unberuehrt stehen (er gehoert zu seiner Gruppe).
         local gruppeAnders = (not akt.abgeschlossen) and (akt.gruppe or "") ~= (aktiveGruppe or "")
@@ -213,7 +213,7 @@ function Anwesenheit.StatusVon(name)
         return "gast"
     end
 
-    -- ⭐ Die Gruender des Systems sind keine Neulinge: Am ersten Abend mit der neuen Regel hat noch
+    -- Die Gruender des Systems sind keine Neulinge: Am ersten Abend mit der neuen Regel hat noch
     -- niemand eine Vorgeschichte — wuerde man danach gehen, waere der ganze Kader im Proberaid und
     -- niemand duerfte wuerfeln (so im Spiel aufgefallen, 17.10.2026). Darum gilt:
     --   * Solange noch kein Abend abgeschlossen ist: alle im Kader sind Kaderspieler.
@@ -254,7 +254,7 @@ function Anwesenheit.StatusVon(name)
         return "proberaid"
     end
 
-    -- ⭐ 2. Raidabend eines neuen Kaderspielers (§ 4): Er kommt auf die Wertung des
+    -- 2. Raidabend eines neuen Kaderspielers (§ 4): Er kommt auf die Wertung des
     -- Niedrigsten, damit er gute Chancen hat, ohne die anderen zu benachteiligen.
     if fruehereAbende == 1 and fruehereItems == 0 then
         return "neuling"
@@ -315,7 +315,7 @@ function Anwesenheit.BossBuchen(encounterName, encounterID, erfolg, anwesendeMan
         end
     end
 
-    -- ⭐ Anhebung (§ 3): zu Beginn des Abends, einmal, fuer alle Kaderspieler im Raid
+    -- Anhebung (§ 3): zu Beginn des Abends, einmal, fuer alle Kaderspieler im Raid
     if abend.bosse == 1 and Anwesenheit.AnhebungenAuswerten then
         pcall(Anwesenheit.AnhebungenAuswerten, anwesende)
     end
@@ -433,7 +433,7 @@ function Anwesenheit.DarfUnentschuldigtVerwalten(spieler)
     return false
 end
 
---- ⭐ Die Spieler, die an diesem Abend erwartet werden: die **Einteilung** dieser Gruppe an diesem Tag, wenn es fuer
+--- Die Spieler, die an diesem Abend erwartet werden: die Einteilung dieser Gruppe an diesem Tag, wenn es fuer
 --  den Tag eine gibt (Entscheid 17.10.2026: mehrere Gruppen, Spieler der anderen Gruppe sind nie „abwesend“);
 --  sonst wie bisher der Kader der Gruppe.
 --  @return Liste der Namen, nurEinteilung (true: der Gilden-Rueckfall darf nicht greifen), Bench-Namen
@@ -454,7 +454,7 @@ end
 
 Anwesenheit.ErwarteteNamen = erwarteteNamen
 
---- ⭐ Ein Spieler von der Bench springt ein: Er kommt in die aktive Gruppe (Einteilung von heute) und wird damit
+--- Ein Spieler von der Bench springt ein: Er kommt in die aktive Gruppe (Einteilung von heute) und wird damit
 --  erwartet; erscheint er nicht im Raid, ist er offen und muss eingetragen werden.
 --  @return true, oder nil und ein Grund
 function Anwesenheit.BenchEinspringen(spielerName, vonName)
@@ -563,7 +563,7 @@ function Anwesenheit.UnentschuldigtSetzen(spielerName, an, vonName)
     return true
 end
 
---- ⭐ Setzt oder hebt „Anmeldung vergessen" auf (nur Gildenleitung): Der Spieler war weder
+--- Setzt oder hebt „Anmeldung vergessen" auf (nur Gildenleitung): Der Spieler war weder
 --  an- noch abgemeldet und ist nicht erschienen. Beim 1. und 2. Mal innerhalb von
 --  `Kern.VERGESSEN_FENSTER` Raidabenden gilt der Abend wie eine normale Abmeldung, ab dem 3. Mal
 --  wie unentschuldigt (Faktor 1,5, mindestens 2 Punkte). Rücknahme wie bei „unentschuldigt".
@@ -602,10 +602,10 @@ function Anwesenheit.VergessenSetzen(spielerName, an, vonName)
     return true
 end
 
---- ⭐ Trägt eine ausdrückliche **Abmeldung** ein oder hebt sie auf (Raidleiter oder Gildenleitung).
+--- Trägt eine ausdrückliche Abmeldung ein oder hebt sie auf (Raidleiter oder Gildenleitung).
 --  Abgemeldet heißt: Der Spieler hat sich vorher abgemeldet. Das ist etwas anderes als „Keine Meldung“
 --  (weder an- noch abgemeldet) und als „Unentschuldigt“. Wer nicht im Raid steht und nichts davon
---  eingetragen hat, ist **offen** und verhindert den Abschluss des Abends.
+--  eingetragen hat, ist offen und verhindert den Abschluss des Abends.
 function Anwesenheit.AbmeldungSetzen(spielerName, an, vonName)
     local autor = vonName or ichName()
     if autor ~= "System" and not Anwesenheit.DarfBankVerwalten(autor) then
@@ -741,7 +741,7 @@ function Anwesenheit.KandidatenListe(abend, mitRaid)
             end
         end
     end
-    -- ⭐ Die Bench des Tages steht in jeder Gruppe in der Liste (springt einer ein, stellt man ihn hier um)
+    -- Die Bench des Tages steht in jeder Gruppe in der Liste (springt einer ein, stellt man ihn hier um)
     local benchSet = {}
     for _, n in ipairs(bench or {}) do
         local k = Kern.Schluessel(n)
@@ -868,7 +868,7 @@ local function konvertiereZuRaid()
     end
 end
 
--- ⭐ Aus einer normalen Gruppe wird nur dann ein Raid, wenn sie schon 5 Mitglieder hat und noch jemand dazukommen
+-- Aus einer normalen Gruppe wird nur dann ein Raid, wenn sie schon 5 Mitglieder hat und noch jemand dazukommen
 -- soll (Nutzerwunsch 23.10.2026). Vorher machte das Addon schon beim ersten Eingeladenen einen Raid daraus.
 local function istNormaleGruppe()
     return (IsInGroup and IsInGroup()) and not (IsInRaid and IsInRaid()) and true or false
@@ -914,7 +914,7 @@ if hooksecurefunc then
 end
 
 -- =====================================================================
---  ⭐ Einladen per Flüstern (Nutzerwunsch 23.10.2026): Wer dir dein Stichwort flüstert, wird in deine Gruppe
+--  Einladen per Flüstern (Nutzerwunsch 23.10.2026): Wer dir dein Stichwort flüstert, wird in deine Gruppe
 --  eingeladen. Eine persönliche Einstellung (nicht geteilt), standardmäßig aus.
 -- =====================================================================
 
@@ -1099,7 +1099,7 @@ function Anwesenheit.AbendMainItems(abend)
     return anzahl, items
 end
 
---- ⭐ Wer zählt an diesem Abend als „im Raid“ (Entscheid 17.10.2026)? Nicht die Bosskämpfe entscheiden,
+--- Wer zählt an diesem Abend als „im Raid“ (Entscheid 17.10.2026)? Nicht die Bosskämpfe entscheiden,
 --  sondern der Raid am Abendende: Wer dann in der Gruppe steht, ist anwesend. Wer im Lauf des Abends
 --  gegangen ist, gilt als abwesend (und kann als unentschuldigt markiert werden) — es sei denn, er hat
 --  vorher ein Main-Item bekommen: Das Item steht im Schnitt, also zählt er mit.
@@ -1187,7 +1187,7 @@ function Anwesenheit.Fehlhistorie(spielerName, maxAbende)
     local archiv = {}
     for _, ab in pairs(d.abende or {}) do
         if ab.abgeschlossen or ab.abschluss then
-            -- ⭐ Nur die EIGENEN Abende des Spielers zählen (Entscheid 18.10.2026: mehrere Gruppen): Ein Abend einer
+            -- Nur die EIGENEN Abende des Spielers zählen (Entscheid 18.10.2026: mehrere Gruppen): Ein Abend einer
             -- anderen Gruppe, in dem er nicht vorkommt, schiebt sein Fenster nicht weiter.
             local sp = ab.abschluss and ab.abschluss.spieler
             if sp == nil or sp[k] ~= nil then archiv[#archiv + 1] = ab end
@@ -1280,7 +1280,7 @@ function Anwesenheit.AbendVorschau(abend, offeneAlsAbgemeldet)
             end
         end
     end
-    -- ⭐ Bench laut Einteilung: Bank-Faktor 0 (jeder Gruppenabend führt sie mit)
+    -- Bench laut Einteilung: Bank-Faktor 0 (jeder Gruppenabend führt sie mit)
     local benchSet = {}
     for _, n in ipairs(benchListe or {}) do
         local k = Kern.Schluessel(n)
@@ -1376,7 +1376,7 @@ function Anwesenheit.AbendVorschau(abend, offeneAlsAbgemeldet)
             -- Faktor 1,5, aber mindestens 2 Wertungspunkte (Gildenleitung 17.10.2026)
             zuschlag = Kern.ZuschlagUnentschuldigt(schnitt)
         elseif vEintrag then
-            -- ⭐ Anmeldung vergessen: das 1. und 2. Mal in den letzten 8 Abenden wie eine Abmeldung,
+            -- Anmeldung vergessen: das 1. und 2. Mal in den letzten 8 Abenden wie eine Abmeldung,
             -- ab dem 3. Mal wie unentschuldigt (Faktor 1,5, mindestens 2 Punkte)
             local anzahl = Anwesenheit.VergessenHistorie(n, Kern.VERGESSEN_FENSTER - 1) + 1
             if anzahl > Kern.VERGESSEN_SCHWELLE then
@@ -1397,7 +1397,7 @@ function Anwesenheit.AbendVorschau(abend, offeneAlsAbgemeldet)
             zuschlag = 0
             fehlAnzahl = 0
         elseif nurEinteilung and pflichtSet[k] and not aEintrag then
-            -- ⭐ Eingeteilt und nichts gewählt: Standard ist Anwesend (Faktor 0, 0 Zuschlag)
+            -- Eingeteilt und nichts gewählt: Standard ist Anwesend (Faktor 0, 0 Zuschlag)
             status = "imRaid"
             fehlAnzahl = 0
             faktor = 0
@@ -1408,7 +1408,7 @@ function Anwesenheit.AbendVorschau(abend, offeneAlsAbgemeldet)
             faktor = Kern.FehlFaktor(fehlAnzahl, "abgemeldet")
             zuschlag = Kern.Zuschlag(faktor, schnitt)
         else
-            -- ⭐ Niemand hat entschieden: offen.
+            -- Niemand hat entschieden: offen.
             status = "offen"
             fehlAnzahl = 0
             faktor = 0
@@ -1464,7 +1464,7 @@ function Anwesenheit.AbendAbschliessen(abend, autorName, streng)
     if not abend then return nil, L["Kein aktiver Abend vorhanden."] end
     if abend.abgeschlossen then return nil, L["Abend ist bereits abgeschlossen."] end
 
-    -- ⭐ Wer weder im Raid noch zugeordnet ist, verhindert den Abschluss. Nur der Prüfstand („System“) darf
+    -- Wer weder im Raid noch zugeordnet ist, verhindert den Abschluss. Nur der Prüfstand („System“) darf
     -- offene wie Abgemeldete behandeln.
     local lax = (autor == "System") and not streng
     local vorschau, grund = Anwesenheit.AbendVorschau(abend, lax)
@@ -1562,7 +1562,7 @@ function Anwesenheit.AbendWiedereroeffnen(abendId, autorName)
     if abendId then
         abend = d.abende[abendId]
     else
-        -- ⭐ der jüngste Abend der AKTIVEN Gruppe (nicht irgendeiner)
+        -- der jüngste Abend der AKTIVEN Gruppe (nicht irgendeiner)
         local kennung = Anwesenheit.GruppenKennung(ns.Gruppen and ns.Gruppen.AktivName and ns.Gruppen.AktivName())
         local neuesteZeit = 0
         for _, ab in pairs(d.abende or {}) do
@@ -1601,16 +1601,16 @@ function Anwesenheit.AbendWiedereroeffnen(abendId, autorName)
 end
 
 -- =====================================================================
---  ⭐ Wochenabschluss: Abgemeldete und „Keine Meldung“ (Entscheid 18.10.2026)
+--  Wochenabschluss: Abgemeldete und „Keine Meldung“ (Entscheid 18.10.2026)
 --
 --  Wer in einer Woche (Montag bis Sonntag) an keinem Tag in einer Gruppe, auf der Bench oder bei „Keine Meldung“
 --  eingeteilt war (und auch an keinem Gruppenabend dabei), gilt als ABGEMELDET; wer nur bei „Keine Meldung“ stand,
---  als „Keine Meldung“. Beide bekommen einen Zuschlag **für zwei Abende** (so viele Abende hat eine Raid-ID): je Abend
---  Staffel × Schnitt, und der Schnitt ist das **Mittel der Schnitte der Gruppen** für diese Abend-Nummer. Gebucht wird
+--  als „Keine Meldung“. Beide bekommen einen Zuschlag für zwei Abende (so viele Abende hat eine Raid-ID): je Abend
+--  Staffel × Schnitt, und der Schnitt ist das Mittel der Schnitte der Gruppen für diese Abend-Nummer. Gebucht wird
 --  bewusst mit einem Knopf, nachdem alle Gruppenabende der Woche abgeschlossen sind (`/kl woche`).
 -- =====================================================================
 
---- Die sieben Tage (JJJJ-MM-TT) der **Raid-ID**, in der `datum` liegt (vom Wechseltag an, Entscheid 22.10.2026).
+--- Die sieben Tage (JJJJ-MM-TT) der Raid-ID, in der `datum` liegt (vom Wechseltag an, Entscheid 22.10.2026).
 function Anwesenheit.WochenTage(datum)
     local start = ns.Gruppen.IdStart(datum)
     local y, m, d = tostring(start):match("^(%d+)-(%d+)-(%d+)$")
@@ -1726,7 +1726,7 @@ function Anwesenheit.WocheZuruecknehmen(datum, autorName)
     return zahl
 end
 
---- ⭐ Bucht die Abmeldungen und „Keine Meldung“ der Woche (für zwei Abende je Spieler, siehe oben) und verteilt sie.
+--- Bucht die Abmeldungen und „Keine Meldung“ der Woche (für zwei Abende je Spieler, siehe oben) und verteilt sie.
 --  Eine frühere Buchung derselben Woche wird zuerst zurückgenommen (so lässt sich neu buchen).
 --  @return Vorschau-Tabelle (mit `gebucht`), oder nil und ein Grund
 function Anwesenheit.WocheBuchen(datum, autorName)
@@ -1985,7 +1985,7 @@ function Anwesenheit.WochenGruppeEmpfangen(rest, sender, kanalName)
 end
 
 --- Prüft, ob der heutige (oder ein angegebener) Raidabend bereits abgeschlossen ist.
---- ⭐ Ist der Abend der AKTIVEN Gruppe abgeschlossen? Ein Abschluss einer anderen Gruppe zählt nicht (Fund
+--- Ist der Abend der AKTIVEN Gruppe abgeschlossen? Ein Abschluss einer anderen Gruppe zählt nicht (Fund
 --  17.10.2026 beim Durchdenken: Nach dem Abschluss von Gruppe 1 hätte die Abwesenheit von Gruppe 2 „abgeschlossen“
 --  gezeigt und nichts mehr zugelassen).
 function Anwesenheit.AbendIstAbgeschlossen(datum)
@@ -2011,7 +2011,7 @@ function Anwesenheit.AbendIstAbgeschlossen(datum)
     return false, nil
 end
 
---- ⭐ Beginnt einen neuen Abend, ohne den abgeschlossenen zurückzunehmen: Die Liste der Abwesenheit ist wieder
+--- Beginnt einen neuen Abend, ohne den abgeschlossenen zurückzunehmen: Die Liste der Abwesenheit ist wieder
 --  frei, die gebuchten Zuschläge und Wertungen bleiben (Wunsch 18.10.2026). Nur lokal ausgeblendet; der Abschluss
 --  bleibt bei allen bestehen. „Abend wiedereröffnen“ hebt das auf.
 --  @return true und der Abend, oder nil und ein Grund
@@ -2058,7 +2058,7 @@ function Anwesenheit.ZuschlaegeDaten(verfahren)
     for k, v in pairs(aMap) do aMap[k] = Kern.Runde3(v) end
 
     local daten = { zuschlaege = zMap, anhebungen = aMap }
-    -- ⭐ Verteilung.lua: Regel „Heute schon ein Item“ (beide Verfahren) und die Zahlen fuer „Items pro Abend“
+    -- Verteilung.lua: Regel „Heute schon ein Item“ (beide Verfahren) und die Zahlen fuer „Items pro Abend“
     if ns.Verteilung then
         local jetzt = time()
         local proAbend = (verfahren or ns.Verteilung.Verfahren()) == "abend"      -- `verfahren`: nur fuer den Vergleich
@@ -2070,7 +2070,7 @@ function Anwesenheit.ZuschlaegeDaten(verfahren)
     return daten
 end
 
---- ⭐ Schreibt eine Anhebung als einzelnen Satz fest (§ 3, § 4) und verteilt sie.
+--- Schreibt eine Anhebung als einzelnen Satz fest (§ 3, § 4) und verteilt sie.
 --  @param spielerName  voller Name
 --  @param wert         Punkte, um die die Wertung dauerhaft steigt (> 0)
 --  @param grund        kurzer Text fuer das Spielerdetail
@@ -2097,7 +2097,7 @@ function Anwesenheit.AnhebungBuchen(spielerName, wert, grund, autor, kennung)
     return id
 end
 
---- ⭐ Korrektur der Leitung: ein Wert (Plus oder Minus) mit Pflichtkommentar, zum Beispiel „unangekündigt nicht
+--- Korrektur der Leitung: ein Wert (Plus oder Minus) mit Pflichtkommentar, zum Beispiel „unangekündigt nicht
 --  erschienen“, „besondere Leistung“ oder „Legendary außerhalb des Systems“. Plus zaehlt wie ein erhaltenes Item,
 --  Minus wie ein verrechnetes. Gilt in beiden Verfahren und wird wie eine Anhebung als Satz verteilt (Kennung `k_…`).
 --  @return Kennung, oder nil und ein Grund
@@ -2175,7 +2175,7 @@ function Anwesenheit.KaderNiedrigste(ausser)
     return niedrigste
 end
 
---- ⭐ Manuelle Anhebung (Entscheid 19.10.2026): Die Raid- oder Gildenleitung setzt einen Spieler auf den Niedrigsten
+--- Manuelle Anhebung (Entscheid 19.10.2026): Die Raid- oder Gildenleitung setzt einen Spieler auf den Niedrigsten
 --  der ANDEREN Kaderspieler im Raid plus `Kern.ANHEBUNG_ABSTAND` (2). Nie nach unten: Liegt er schon dort oder höher,
 --  passiert nichts. Wird als Satz im Datenbuch festgeschrieben und an alle verteilt.
 --  @param spielerName  Name (Nachname und Realm dürfen fehlen, wenn der Spieler im Raid ist)
@@ -2214,14 +2214,14 @@ end
 
 --- Kennung der Auswertung eines Tages (Marker, damit sie nur einmal stattfindet).
 local function auswertungsKennung(tag)
-    -- ⭐ je Gruppe und Tag (zwei Gruppen am selben Tag werten ihre Anhebung getrennt aus)
+    -- je Gruppe und Tag (zwei Gruppen am selben Tag werten ihre Anhebung getrennt aus)
     local g = Anwesenheit.GruppenKennung(ns.Gruppen and ns.Gruppen.AktivName and ns.Gruppen.AktivName())
     return g and ("hm_" .. tag .. "_" .. g) or ("hm_" .. tag)
 end
 
---- ⭐ Anhebung (§ 3), einmal je Abend: Wer mehr als 1 Punkt unter dem Niedrigsten der ANDEREN
+--- Anhebung (§ 3), einmal je Abend: Wer mehr als 1 Punkt unter dem Niedrigsten der ANDEREN
 --  Kaderspieler im Raid liegt, wird auf deren Niedrigsten PLUS `Kern.ANHEBUNG_ABSTAND` gesetzt —
---  hinter sie, ohne sicheres Item. Das geschieht **zu Beginn des Abends** (erster Bosskampf)
+--  hinter sie, ohne sicheres Item. Das geschieht zu Beginn des Abends (erster Bosskampf)
 --  fuer alle Kaderspieler im Raid gleichzeitig, nicht erst im Lauf der Wuerfe: Sonst muesste
 --  jemand, der an diesem Abend einfach noch kein Item hatte, irgendwann nach hinten rutschen.
 --  Jede Anhebung ist ein einzelner, verteilter Satz (`ha_<Spieler>_<Tag>`); `hm_<Tag>` vermerkt,
@@ -2275,7 +2275,7 @@ function Anwesenheit.AnhebungenAuswerten(anwesende)
     return #anheben
 end
 
---- ⭐ Ordnet die Wuerfler einer Liste (Kern.Bilanz) den Regeln fuer Proberaid, Neulinge,
+--- Ordnet die Wuerfler einer Liste (Kern.Bilanz) den Regeln fuer Proberaid, Neulinge,
 --  Gaeste und die Anhebung zu (§ 3, § 4):
 --    * Proberaid (1. Abend):   keine Lootberechtigung  -> `proberaid`
 --    * Neuling (2. Abend):     Wertung = Niedrigster der Kaderspieler im Raid + 2 -> `neuling`
@@ -2289,7 +2289,7 @@ end
 --                              dann vorab. Mit `festschreiben` wird die Auswertung jetzt nachgeholt.
 --  @param festschreiben  true nur beim Starter eines Wurfs (er verteilt, was zu verteilen ist)
 function Anwesenheit.Rollen(liste, festschreiben)
-    -- ⭐ „Items pro Abend“: Neue und Rueckkehrer starten am Gildenschnitt (Glaettung), also kein Proberaid und keine Anhebung
+    -- „Items pro Abend“: Neue und Rueckkehrer starten am Gildenschnitt (Glaettung), also kein Proberaid und keine Anhebung
     if ns.Verteilung and ns.Verteilung.ProAbend() then return end
     local d = db()
     local tag = date("%Y%m%d")
@@ -3349,7 +3349,7 @@ function Anwesenheit.GruppeEinladen(leise)
     local bereitsDrin = 0
     local offline = 0
 
-    -- ⭐ Ein Raid ist nur nötig, wenn mehr als 5 Spieler (mit dir) zusammenkommen sollen, und er wird erst gebildet,
+    -- Ein Raid ist nur nötig, wenn mehr als 5 Spieler (mit dir) zusammenkommen sollen, und er wird erst gebildet,
     -- wenn die normale Gruppe 5 Mitglieder hat (Roster-Ereignis unten, oder gleich, wenn sie schon voll ist).
     local gesamt = 1
     for _, n in ipairs(pool) do
@@ -3422,7 +3422,7 @@ function Anwesenheit.GruppeEinladen(leise)
         end
     end
 
-    -- ⭐ Die Einladungsrunde bleibt offen, bis ein Raid daraus geworden ist: Die Gruppe wächst erst, wenn die
+    -- Die Einladungsrunde bleibt offen, bis ein Raid daraus geworden ist: Die Gruppe wächst erst, wenn die
     -- Eingeladenen annehmen, und erst bei 5 Mitgliedern wird sie zum Raid (Roster-Ereignis oben).
     if not brauchtRaid or (IsInRaid and IsInRaid()) then
         anwesenheitAutoRaid = false

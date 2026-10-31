@@ -45,7 +45,7 @@ end
 --  Echte Eintraege tragen den Verweis mit. Fehlt er, wird er ueber die
 --  Nummer nachgeschlagen — versionsbewusst, weil in Forever die Globals
 --  fehlen und nur C_Item existiert.
---  ⚠️ Kennt der Client den Gegenstand nicht, bleibt die Nummer stehen.
+--  Achtung: Kennt der Client den Gegenstand nicht, bleibt die Nummer stehen.
 --  Das ist richtig so: lieber eine Nummer als ein erfundener Name.
 local function grundtext(eintrag)
     if type(eintrag) ~= "table" then return "?" end
@@ -63,7 +63,7 @@ local function grundtext(eintrag)
     return string.format(L["Gegenstand %s"], tostring(id))
 end
 
---- ⭐ Kennzeichen einer Vergabe (Regelwerk § 1, § 5, § 6):
+--- Kennzeichen einer Vergabe (Regelwerk § 1, § 5, § 6):
 --    abweichend vom Ergebnis (Main) | OS nach Absprache | zurueckgegeben, noch nicht neu vergeben.
 --  @return Text mit Farbcode, oder ""
 function Quelle.Kennzeichen(eintrag)
@@ -129,7 +129,7 @@ local VERTEILUNG = {
 local GEGENSTAENDE = { 32235, 32505, 32837, 30883, 29434, 32369, 32256, 32332 }
 
 --- Baut eine Beispiel-Historie im Speicher.
---  ⚠️ Schreibt NICHTS in die SavedVariables.
+--  Achtung: Schreibt NICHTS in die SavedVariables.
 --  Der Aufrufer reicht das Ergebnis in die Auswertung wie eine echte
 --  Historie; die Anzeige merkt keinen Unterschied.
 function Quelle.Beispiel()

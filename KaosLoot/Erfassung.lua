@@ -4,7 +4,7 @@
     Das Addon braucht kein anderes Addon mehr: Es liest die Beutemeldungen
     aus dem Chat und fuehrt eine eigene Historie.
 
-    ⭐ **Haupt- und Zweitbedarf kommen aus dem Wurfbereich.** Eine
+    Haupt- und Zweitbedarf kommen aus dem Wurfbereich. Eine
     Beutemeldung allein sagt nur, wer etwas bekommen hat — nicht wofuer.
     Die Gilde wuerfelt `/rnd 100` fuer Haupt- und `/rnd 50` fuer
     Zweitbedarf, und `RANDOM_ROLL_RESULT` traegt den Bereich mit:
@@ -13,7 +13,7 @@
 
     Also merken wir uns die Wuerfe kurz und schlagen beim Beutefund nach.
 
-    ⚠️ **Die Muster kommen aus Blizzards eigenen Textvorlagen**, nie aus
+    Achtung: Die Muster kommen aus Blizzards eigenen Textvorlagen, nie aus
     hartkodiertem Deutsch oder Englisch. Sonst laeuft es in genau einer
     Sprachfassung.
 
@@ -51,20 +51,20 @@ local function db()
     -- von selbst ab. Aus = nur ein Hinweis mit Knopf.
     if d.autoAbgleich == nil then d.autoAbgleich = true end
     if d.erfassen         == nil then d.erfassen = true end
-    -- ⭐ Der Pluendermeister steckt die Beute oft selbst ein und verteilt sie
+    -- Der Pluendermeister steckt die Beute oft selbst ein und verteilt sie
     -- spaeter per Handel. Was er dabei aufnimmt, ist noch keine Vergabe.
     if d.pmEingesteckt    == nil then d.pmEingesteckt = true end
     -- Jede eingetragene Vergabe im Raid-/Gruppenchat ansagen (nur der Aufzeichner)
     if d.ansagen          == nil then d.ansagen = true end
     if d.nurGewuerfelt    == nil then d.nurGewuerfelt = false end
 
-    -- ⚠️ SavedVariables sind eine Versionsgrenze. Frueher gab es nur den
+    -- Achtung: SavedVariables sind eine Versionsgrenze. Frueher gab es nur den
     -- Schalter `nurRaid`; wer ihn gesetzt hat, soll seine Wahl behalten.
     if d.ort == nil then
         if d.nurRaid == false then d.ort = "ueberall" else d.ort = "raid" end
         d.nurRaid = nil
     end
-    -- ⭐ Standard ist SELTEN, nicht Episch. Auf Stufe 60 ist unklar, ob in
+    -- Standard ist SELTEN, nicht Episch. Auf Stufe 60 ist unklar, ob in
     -- den Raids ueberhaupt episch faellt — in Zul'Gurub etwa ist das meiste
     -- blau. Und die Asymmetrie ist eindeutig: ein verpasster Drop ist
     -- unwiederbringlich, eine Zeile zu viel nur laestig.
@@ -132,7 +132,7 @@ end
 local Muster = { beute = {}, wurf = nil, wuerfe = {} }
 
 --- Baut die Suchmuster aus den GlobalStrings.
---  ⚠️ Jede Vorlage einzeln pruefen: Fehlt eine, faellt nur sie aus.
+--  Achtung: Jede Vorlage einzeln pruefen: Fehlt eine, faellt nur sie aus.
 function Erfassung.MusterBauen()
     Muster.beute = {}
 
@@ -162,13 +162,13 @@ function Erfassung.MusterBauen()
     local wurfVorlage = rawget(_G, "RANDOM_ROLL_RESULT")
     Muster.wurf = type(wurfVorlage) == "string" and Kern.Muster(wurfVorlage) or nil
 
-    -- ⭐ Blizzards Wuerfelfenster (Bedarf / Gier) meldet im Chat:
+    -- Blizzards Wuerfelfenster (Bedarf / Gier) meldet im Chat:
     --     „Need Roll - 87 for [Item] by Name"   (der Wurf)
     --     „Name has selected Need for: [Item]"  (die Wahl, sofort)
     --     „Name passed on: [Item]"              (Verzicht)
     -- Bedarf = Hauptbedarf, Gier = Zweitbedarf (wie in Blizzbeute.lua).
     -- Je Eintrag: { Vorlagenname, Art, Aktion, Argumentnummern }
-    -- ⚠️ Uebersetzte Vorlagen duerfen die Reihenfolge umstellen — darum die
+    -- Achtung: Uebersetzte Vorlagen duerfen die Reihenfolge umstellen — darum die
     -- Zuordnung ueber Kern.MusterGeordnet.
     local W3 = { wert = 1, item = 2, name = 3 }
     local WurfVorlagen = {
@@ -218,7 +218,7 @@ end
 
 local Wuerfe = {}   -- Schluessel -> { art, zeit, wert }: der letzte Wurf je Spieler
 
--- ⭐ Je Gegenstand eine Wurfrunde. Blizzards Fenster wuerfelt oft mehrere
+-- Je Gegenstand eine Wurfrunde. Blizzards Fenster wuerfelt oft mehrere
 -- Gegenstaende zugleich; in EINER Liste gemischt waeren sie unlesbar.
 -- Gegenstandsnummer -> { link, zeit, Spieler = { Schluessel -> { name, art, wert } } }
 -- (Nummer "" = Wuerfe ohne bekannten Gegenstand, z. B. ein getipptes /rnd.)
@@ -274,10 +274,10 @@ function Erfassung.WurfMerken(name, wert, min, max, art, link)
     -- Wer gepasst hat, hat sich entschieden: ein späterer Wurf ändert das nicht.
     if S and S.art == "pass" and art ~= "pass" then return false, L["passt"] end
 
-    -- ⭐ Der ERSTE Wurf gilt. Wer fuenfmal wuerfelt, bekommt den ersten Wurf
+    -- Der ERSTE Wurf gilt. Wer fuenfmal wuerfelt, bekommt den ersten Wurf
     -- gewertet — sonst wuerfe man so lange, bis es passt (Nutzerhinweis
     -- 14.10.2026). Ein Spieler, der nur gewaehlt hat, darf noch wuerfeln.
-    -- ⚠️ Ohne bekannten Gegenstand (getipptes /rnd) weiss das Addon nicht,
+    -- Achtung: Ohne bekannten Gegenstand (getipptes /rnd) weiss das Addon nicht,
     -- wann eine neue Runde beginnt; dort zaehlt ein Wurf nach 60 s als neu.
     if S and S.wert > 0 then
         local neueRunde = (r.link == nil) and S.zeit and (time() - S.zeit) > 60
@@ -290,7 +290,7 @@ function Erfassung.WurfMerken(name, wert, min, max, art, link)
     local alt = Wuerfe[k]
     Wuerfe[k] = { art = art, zeit = time(), wert = zahl or (alt and alt.wert) or 0, name = name }
 
-    -- ⚠️ Es gibt kein Ereignis „Wurf beginnt". Der erste Bedarfswurf
+    -- Achtung: Es gibt kein Ereignis „Wurf beginnt". Der erste Bedarfswurf
     -- einer Runde ist der beste Ersatz dafuer.
     fensterAnstossen(ersterDerRunde)
 
@@ -302,7 +302,7 @@ end
 --  @param oeffnen  false: die Runde anlegen, die Uebersicht aber nicht aufspringen
 --                  lassen (Wurf.lua: nur der Leiter braucht sie)
 function Erfassung.WurfBeginnt(link, oeffnen)
-    -- ⭐ Ein neuer Wurf ist eine NEUE Runde. Blieb die alte (gleicher Gegenstand,
+    -- Ein neuer Wurf ist eine NEUE Runde. Blieb die alte (gleicher Gegenstand,
     -- etwa zweimal dasselbe Stueck oder ein Wurf nach einer Ruecknahme) stehen,
     -- galten die alten Wuerfe weiter: Spieler, die schon gewuerfelt hatten,
     -- waren gesperrt, und der Leiter sah veraltete Zahlen.
@@ -326,7 +326,7 @@ function Erfassung.WurfVon(name, link)
     return nil
 end
 
---- ⭐ Ein Spieler hat im Würfelfenster „Passen" gewählt (Meldung `P` der Gruppe). Er zählt als entschieden,
+--- Ein Spieler hat im Würfelfenster „Passen" gewählt (Meldung `P` der Gruppe). Er zählt als entschieden,
 --  steht aber nie in der Rangliste. Wer schon gewürfelt hat, bleibt dabei.
 --  @return true, wenn eingetragen
 function Erfassung.WurfPasst(name, link)
@@ -373,7 +373,7 @@ end
 
 --- Die Wuerfe der letzten Minuten, in der Form, die das Fenster erwartet.
 --
---  ⭐ Die Wurf-Ansicht kommt allein aus dem Chat. Was dabei fehlt,
+--  Die Wurf-Ansicht kommt allein aus dem Chat. Was dabei fehlt,
 --  ist der Gegenstand: Man weiss nicht, WOFUER gewuerfelt wird. Aus dem
 --  Chat allein laesst sich das nicht ablesen — die Reihenfolge und die
 --  Hervorhebung stimmen trotzdem, und darum geht es.
@@ -420,7 +420,7 @@ function Erfassung.OffeneWuerfe()
     return n
 end
 
---- ⭐ Wurf abgebrochen: die Runde dieses Gegenstands verschwindet, ihre Wuerfe
+--- Wurf abgebrochen: die Runde dieses Gegenstands verschwindet, ihre Wuerfe
 --  zaehlen nirgends (falscher Gegenstand verrollt).
 function Erfassung.RundeVerwerfen(link)
     local key = gegenstandsKey(link)
@@ -428,11 +428,6 @@ function Erfassung.RundeVerwerfen(link)
         Runden[key] = nil
         fensterAnstossen(false)
     end
-end
-
-function Erfassung.WuerfeVergessen()
-    Wuerfe = {}
-    Runden = {}
 end
 
 -- =====================================================================
@@ -447,7 +442,7 @@ function Erfassung.Zaehlenswert(link, name)
 
     -- Strengste Einstellung: nur, was auch ausgewuerfelt wurde. Damit
     -- faellt jeder Trash-Aufsammler heraus, unabhaengig von der Qualitaet.
-    -- ⚠️ Aus gutem Grund nicht Standard: Teilt die Leitung ohne Wurf zu,
+    -- Achtung: Aus gutem Grund nicht Standard: Teilt die Leitung ohne Wurf zu,
     -- ginge die Vergabe verloren.
     if d.nurGewuerfelt and name and not Erfassung.BedarfVon(name) then
         return false, L["kein Bedarfswurf"]
@@ -472,7 +467,7 @@ function Erfassung.Zaehlenswert(link, name)
 
     local ok, _, _, qualitaet = pcall(voll, link)
     if not ok or not qualitaet then
-        -- ⚠️ Kennt der Client den Gegenstand noch nicht, wird erfasst.
+        -- Achtung: Kennt der Client den Gegenstand noch nicht, wird erfasst.
         -- Eine verlorene Vergabe waere schlimmer als eine Zeile zu viel.
         return true
     end
@@ -488,7 +483,7 @@ end
 -- =====================================================================
 
 --- Kennung einer Vergabe.
---  ⚠️ Bewusst aus Serverzeit, Spieler und Gegenstand gebildet: Zwei
+--  Achtung: Bewusst aus Serverzeit, Spieler und Gegenstand gebildet: Zwei
 --  Raidleiter sehen dieselbe Beutemeldung und errechnen dieselbe
 --  Kennung. Damit doppelt sich beim spaeteren Abgleich nichts.
 function Erfassung.Kennung(name, gegenstand, zeit)
@@ -498,12 +493,12 @@ end
 
 --- Liegt dieselbe Vergabe schon vor?
 --
---  ⚠️ Zwei Wege schreiben in dieselbe Historie: Blizzards Beute-Historie
+--  Achtung: Zwei Wege schreiben in dieselbe Historie: Blizzards Beute-Historie
 --  (genau, mit Bedarfsart) und die Chat-Mitschrift (deckt auch
 --  Meisterpluenderer ab). Fuer dasselbe Stueck kaemen sonst zwei Zeilen
 --  mit verschiedenen Schluesseln heraus.
 --
---  ⚠️ Der Preis: Gewinnt jemand zweimal denselben Gegenstand innerhalb
+--  Achtung: Der Preis: Gewinnt jemand zweimal denselben Gegenstand innerhalb
 --  des Fensters, faellt der zweite weg. Das ist selten — systematisches
 --  Doppelzaehlen waere schlimmer.
 function Erfassung.SchonErfasst(name, id, zeit, fenster)
@@ -521,7 +516,7 @@ function Erfassung.SchonErfasst(name, id, zeit, fenster)
     return false
 end
 
---- ⭐ Eine Zeile im Raid- oder Gruppenchat: „[Gegenstand] wurde an X vergeben!"
+--- Eine Zeile im Raid- oder Gruppenchat: „[Gegenstand] wurde an X vergeben!"
 --  Nur der Aufzeichner (hier laeuft nur sein Eintragen), und nur dort, wo
 --  sonst niemand etwas sagt: bei Vergaben ueber das Wuerfelfenster und bei
 --  Zuteilung durch den Pluendermeister. Blizzards Gruppenwuerfe
@@ -548,7 +543,7 @@ function Erfassung.Ansagen(name, link, art, herkunft, kennzeichen)
     end
     if not erlaubt then return end
 
-    -- ⭐ Eine Vergabe, die vom Ergebnis abweicht, wird im Chat gekennzeichnet
+    -- Eine Vergabe, die vom Ergebnis abweicht, wird im Chat gekennzeichnet
     -- (Regelwerk § 6): bei Main „abweichend vom Ergebnis", bei OS neutral „nach Absprache".
     local vorlage
     if kennzeichen == "A" then
@@ -594,7 +589,7 @@ function Erfassung.RueckgabeAbschliessen(id)
     return true, e
 end
 
---- ⭐ Rückgabe (Regelwerk § 1): Ein zurückgegebenes Item zählt weiter, bis es neu
+--- Rückgabe (Regelwerk § 1): Ein zurückgegebenes Item zählt weiter, bis es neu
 --  vergeben ist. Dann wird der Punkt des ersten Empfängers abgezogen (`zurueck`),
 --  und der neue Empfänger bekommt ihn. Wird es nie neu vergeben (verloren), behält
 --  der erste Empfänger den Punkt.
@@ -621,19 +616,19 @@ function Erfassung.RueckgabeAufloesen(itemID, neueKennung)
     return beste
 end
 
---- ⭐ Ein Wurf beginnt (Wurf.lua): eine Zeile in den Gruppen- oder Raidchat, damit auch
+--- Ein Wurf beginnt (Wurf.lua): eine Zeile in den Gruppen- oder Raidchat, damit auch
 --  Spieler OHNE KaosLoot sehen, dass verwürfelt wird, worauf und wie lange
 --  (Nutzerwunsch 15.10.2026). Nur der Starter ruft das auf.
 function Erfassung.WurfAnsage(link, sekunden)
     if db().ansagen == false then return end
     local B = Erfassung.Bereiche()
-    -- ⭐ Als Raidwarnung (Nutzerwunsch 15.10.2026): fällt auf, wie /rw. Das geht nur als
+    -- Als Raidwarnung (Nutzerwunsch 15.10.2026): fällt auf, wie /rw. Das geht nur als
     -- Leiter oder Assistent im Raid; sonst Raid- bzw. Gruppenchat.
     gruppenChat(string.format(L["%s wird verwürfelt! Haupt: /roll %d-%d, OS: /roll %d-%d. Zeit: %d Sekunden"],
         link, B.haupt[1], B.haupt[2], B.zweit[1], B.zweit[2], sekunden), true)
 end
 
---- ⭐ Ein Gegenstand geht zum Entzaubern an einen Verzauberer (Wurf.lua). Das ist
+--- Ein Gegenstand geht zum Entzaubern an einen Verzauberer (Wurf.lua). Das ist
 --  KEINE Vergabe im Sinn der Historie und zaehlt dem Verzauberer nicht.
 function Erfassung.EntzauberAnsagen(name, link)
     if db().ansagen == false then return end
@@ -699,7 +694,7 @@ end
 --  @param extra    optional { wurf = Zahl }
 --  @return true wenn neu, die Art; oder false und ein Grund
 --
---  ⭐ Nur der gewaehlte Schreiber (Rolle.lua) traegt ein. Alle anderen
+--  Nur der gewaehlte Schreiber (Rolle.lua) traegt ein. Alle anderen
 --  bekommen die Eintraege ueber den Abgleich.
 function Erfassung.Eintragen(name, link, zeit, art, kennung, extra)
     if not name or not link then return false, L["unvollständig"] end
@@ -780,7 +775,7 @@ function Erfassung.Eintragen(name, link, zeit, art, kennung, extra)
         kennzeichen = (zusatz.kennzeichen == "A" or zusatz.kennzeichen == "S") and zusatz.kennzeichen or nil,
     }
 
-    -- ⭐ Wurde der Gewinner fuer diesen Wurf angehoben (§ 3), wird die Anhebung jetzt als
+    -- Wurde der Gewinner fuer diesen Wurf angehoben (§ 3), wird die Anhebung jetzt als
     -- einzelner Satz festgeschrieben und an die Gruppe verteilt (Datenbuch).
     if zusatz.anhebung and zusatz.anhebung > 0 and ns.Anwesenheit and ns.Anwesenheit.AnhebungBuchen then
         ns.Anwesenheit.AnhebungBuchen(name, zusatz.anhebung,
@@ -789,7 +784,7 @@ function Erfassung.Eintragen(name, link, zeit, art, kennung, extra)
 
     if ns.Abgleich then ns.Abgleich.Verteilen(kennung) end
 
-    -- ⭐ War dieses Item zurueckgegeben, wandert der Punkt jetzt zum neuen Empfaenger.
+    -- War dieses Item zurueckgegeben, wandert der Punkt jetzt zum neuen Empfaenger.
     Erfassung.RueckgabeAufloesen(id, kennung)
 
     -- Vergeben: die Wurfanzeige dieses Gegenstands endet, auch ohne Beutemeldung
@@ -810,11 +805,11 @@ local function zaehle(t)
     return n
 end
 
---- ⭐ Leert die Historie DIESES Rechners (Einstellungen und Gruppen bleiben).
+--- Leert die Historie DIESES Rechners (Einstellungen und Gruppen bleiben).
 --  Vorher wird sie gesichert (eine Sicherung, die naechste ersetzt sie), damit
 --  sich ein Versehen zuruecknehmen laesst.
 --
---  ⚠️ Es loescht nur hier. Haben andere in der Gruppe die Eintraege noch,
+--  Achtung: Es loescht nur hier. Haben andere in der Gruppe die Eintraege noch,
 --  bringt der naechste Abgleich sie zurueck — das ist Absicht (nur Hinzufuegen).
 --  @return Zahl der entfernten Eintraege
 function Erfassung.Zuruecksetzen()
@@ -830,8 +825,8 @@ function Erfassung.Zuruecksetzen()
 end
 
 -- ---------------------------------------------------------------------
---  ⭐ Gildenweiter Reset (Wunsch 22.10.2026): Ein lokaler Reset wird vom nächsten Abgleich wieder aufgefüllt. Darum
---  gibt es eine **Reset-Marke** (`resetZeit`, Zeitpunkt des Resets): Sie reist mit den geteilten Einstellungen
+--  Gildenweiter Reset (Wunsch 22.10.2026): Ein lokaler Reset wird vom nächsten Abgleich wieder aufgefüllt. Darum
+--  gibt es eine Reset-Marke (`resetZeit`, Zeitpunkt des Resets): Sie reist mit den geteilten Einstellungen
 --  (Konfig.lua, Zeile `Z|`, nur von Stufe 1 und 2 angenommen). Wer sie bekommt, leert seine Daten; und alles, was
 --  älter ist als die Marke, nimmt der Abgleich nicht mehr an (Abgleich.lua), auch nicht von jemandem, der den
 --  Reset noch nicht hat.
@@ -865,7 +860,7 @@ end
 --- Den gildenweiten Reset auslösen (nur Stufe 1 und 2): leert hier und schickt die Reset-Marke an alle.
 --  @return Zahl der entfernten Einträge, oder nil und ein Grund
 function Erfassung.GildenReset()
-    -- ⭐ Im Probe-Modus nie: er würde die ECHTEN Daten löschen (der Probe-Modus lenkt nur das Datenbuch um)
+    -- Im Probe-Modus nie: er würde die ECHTEN Daten löschen (der Probe-Modus lenkt nur das Datenbuch um)
     if ns.Probe and ns.Probe.Aktiv and ns.Probe.Aktiv() then
         return nil, L["Im Probe-Modus nicht möglich: erst den Probe-Modus beenden."]
     end
@@ -932,7 +927,7 @@ end
 
 local function eigenerName()
     if GetUnitName then
-        -- ⚠️ In Forever hat ein Charakter einen Nachnamen. UnitName gibt
+        -- Achtung: In Forever hat ein Charakter einen Nachnamen. UnitName gibt
         -- ihn als ZWEITEN Wert zurueck (nicht den Realm!); GetUnitName
         -- mit showSurname setzt ihn richtig zusammen.
         local n = GetUnitName("player", true)
@@ -941,11 +936,11 @@ local function eigenerName()
     return (UnitName("player"))
 end
 
---- ⭐ Eine Vergabe zuruecknehmen (falsch zugeteilt, jemand gibt sie zurueck).
+--- Eine Vergabe zuruecknehmen (falsch zugeteilt, jemand gibt sie zurueck).
 --  Der Eintrag bleibt liegen, zaehlt aber nicht mehr — Loeschen brachte der
 --  Abgleich zurueck. Das Merkmal geht an die Gruppe (live) und wird beim
 --  naechsten Abgleich auch bei allen nachgezogen, die nicht dabei waren.
---  ⚠️ Es laesst sich nicht wieder aufheben (das macht das Zusammenfuehren
+--  Achtung: Es laesst sich nicht wieder aufheben (das macht das Zusammenfuehren
 --  eindeutig): Ein Versehen korrigiert man mit einer neuen Vergabe.
 function Erfassung.DarfZuruecknehmen()
     if not (IsInGroup and IsInGroup()) then return true end
@@ -961,13 +956,13 @@ function Erfassung.Zuruecknehmen(id)
     if not Erfassung.DarfZuruecknehmen() then
         return false, L["Nur Leiter, Assistenten und der Plündermeister dürfen eine Vergabe zurücknehmen."]
     end
-    -- ⭐ Rückgabe (Regelwerk § 1): Der Punkt bleibt, bis das Item neu vergeben ist
+    -- Rückgabe (Regelwerk § 1): Der Punkt bleibt, bis das Item neu vergeben ist
     -- (`Erfassung.RueckgabeAufloesen`). Ist es verloren, behält der Empfänger ihn.
     e.rueckgabe = (GetServerTime and GetServerTime()) or time()
     return true, e
 end
 
---- ⭐ Steckt der Pluendermeister die Beute selbst ein, ist das keine Vergabe:
+--- Steckt der Pluendermeister die Beute selbst ein, ist das keine Vergabe:
 --  Er verteilt sie spaeter (Wurf.lua traegt dann den Gewinner ein).
 local function eingesteckt(name)
     if db().pmEingesteckt == false then return false end
@@ -1051,7 +1046,7 @@ local rahmen = CreateFrame("Frame")
 rahmen:RegisterEvent("PLAYER_ENTERING_WORLD")
 rahmen:RegisterEvent("CHAT_MSG_LOOT")
 rahmen:RegisterEvent("CHAT_MSG_SYSTEM")
--- Blizzards Wuerfelfenster geht auf. ⚠️ Nicht jede Fassung kennt das Ereignis.
+-- Blizzards Wuerfelfenster geht auf. Achtung: Nicht jede Fassung kennt das Ereignis.
 pcall(function() rahmen:RegisterEvent("START_LOOT_ROLL") end)
 
 --- Der Gegenstand einer Wuerfelrunde (nur lesen, alles geprueft).
@@ -1071,11 +1066,11 @@ rahmen:SetScript("OnEvent", function(_, ereignis, a1)
         return
     end
 
-    -- ⭐ Ohne Plündermeister als Beutemethode ruht das Addon: weder Aufzeichnung
+    -- Ohne Plündermeister als Beutemethode ruht das Addon: weder Aufzeichnung
     -- noch Wurfanzeige noch aufspringendes Fenster (Entscheid 15.10.2026).
     if not (ns.Rolle and ns.Rolle.Aktiv()) then return end
 
-    -- ⚠️ Ein Fehler hier darf nicht den Chat mitreissen.
+    -- Achtung: Ein Fehler hier darf nicht den Chat mitreissen.
     local ok, fehler = pcall(function()
         if ereignis == "START_LOOT_ROLL" then
             Erfassung.WurfBeginnt(wurfGegenstand(a1))

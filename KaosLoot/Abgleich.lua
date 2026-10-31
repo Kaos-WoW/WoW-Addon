@@ -1,10 +1,10 @@
 --[[----------------------------------------------------------------------
     Abgleich.lua  —  Historien innerhalb einer Gruppe zusammenfuehren
 
-    ⭐ Ziel (Gildenleiter, 14.10.2026): Jeder im Raid kann die Historie
+    Ziel (Gildenleiter, 14.10.2026): Jeder im Raid kann die Historie
     einsehen, und wo Staende auseinanderlaufen, fuehrt ein Knopfdruck des
-    Leiters oder Pluendermeisters sie zusammen — **ohne je etwas zu
-    ueberschreiben**. Merge, kein Ersetzen.
+    Leiters oder Pluendermeisters sie zusammen — ohne je etwas zu
+    ueberschreiben. Merge, kein Ersetzen.
 
     Vorbilder (CurseForge-Auswertung 14.10.2026):
       * Pruefsumme zuerst, Daten nur wo sie abweichen (RCLootCouncil
@@ -22,14 +22,14 @@
                  schickt dann die Tage, die andere gemeldet haben.
       4. Jeder fuehrt ein, was er bekommt (Kern.Zusammenfuehren).
 
-    ⚠️ Doppelte Sendungen werden unterdrueckt: Wer waehrend seiner
+    Achtung: Doppelte Sendungen werden unterdrueckt: Wer waehrend seiner
     zufaelligen Wartezeit hoert, dass ein anderer dieselben Eintraege
     schon geschickt hat, schweigt.
 
-    ⚠️ Zusaetzlich meldet der Schreiber (Rolle.lua) jede neue Vergabe
+    Achtung: Zusaetzlich meldet der Schreiber (Rolle.lua) jede neue Vergabe
     sofort an die Gruppe (L), damit der Abgleich selten noetig ist.
 
-    ⚠️ Eintraege nimmt nur an, wer in unserer Gruppe UND unserer Gilde ist.
+    Achtung: Eintraege nimmt nur an, wer in unserer Gruppe UND unserer Gilde ist.
     Bei einer Gruppe mit Fremden schleust so niemand Daten ein.
 ------------------------------------------------------------------------]]
 
@@ -324,7 +324,7 @@ function Abgleich.Pruefen()
        and not (InCombatLockdown and InCombatLockdown()) then
         letzteSignatur = signatur
         if db().autoAbgleich ~= false and C_Timer then
-            -- ⭐ Von selbst abgleichen. Kurz warten, bis alle Hallo-Meldungen da
+            -- Von selbst abgleichen. Kurz warten, bis alle Hallo-Meldungen da
             -- sind, und nur, wenn dann noch jemand abweicht. Hoechstens alle
             -- zwei Minuten: ein Abgleich, der nicht alles ausgleicht, soll
             -- nicht endlos laufen.
@@ -361,7 +361,7 @@ local function halloSenden()
     local n, summe = Abgleich.Stand()
     local bn, bsumme = Abgleich.BuchStand()
 
-    -- ⚠️ Nicht unnoetig oft: nur bei Aenderung oder nach einer Weile.
+    -- Achtung: Nicht unnoetig oft: nur bei Aenderung oder nach einer Weile.
     if hallo.n == n and hallo.summe == summe and hallo.bn == bn and hallo.bsumme == bsumme
        and (time() - hallo.zuletzt) < 60 then
         return
@@ -388,7 +388,7 @@ end
 -- =====================================================================
 
 --- Meldet eine frisch eingetragene Vergabe an die Gruppe.
---  ⚠️ Mit Verzoegerung: Blizzards Historie oder die Beutemeldung koennen den Eintrag
+--  Achtung: Mit Verzoegerung: Blizzards Historie oder die Beutemeldung koennen den Eintrag
 --  in den ersten Sekunden noch berichtigen. Gesendet wird der Stand danach.
 function Abgleich.Verteilen(id)
     if Abgleich.LeitungBeaconSpaeter then Abgleich.LeitungBeaconSpaeter(20) end
@@ -401,7 +401,7 @@ function Abgleich.Verteilen(id)
     end)
 end
 
---- ⭐ Datenbuch live: geaenderte Saetze (Abschluss eines Abends, Anhebung) sofort an die
+--- Datenbuch live: geaenderte Saetze (Abschluss eines Abends, Anhebung) sofort an die
 --  Gruppe. Wer nicht dabei war, bekommt sie beim naechsten Abgleich.
 --  @param items  z. B. { "a:2026-10-16@2", "h:h_kaos_123" }
 function Abgleich.BuchVerteilen(items)
@@ -419,7 +419,7 @@ end
 --  Abgleich starten
 -- =====================================================================
 
---- ⭐ Schluessel fuer „diesen Eintrag hat schon jemand geschickt".
+--- Schluessel fuer „diesen Eintrag hat schon jemand geschickt".
 --  Der Zustand gehoert dazu: Hat einer den Eintrag noch als NICHT zurueckgenommen
 --  geschickt, darf das die Sendung dessen nicht unterdruecken, der ihn als
 --  zurueckgenommen kennt — sonst erfuehre es nie jemand (Fund im Szenario 23).
@@ -533,7 +533,7 @@ end
 
 local function einfuehren(zeilen, herkunft)
     local liste, abgelehnt = {}, 0
-    local resetZeit = ns.Erfassung.ResetZeit()      -- ⭐ was älter ist als der letzte gildenweite Reset, kommt nicht zurück
+    local resetZeit = ns.Erfassung.ResetZeit()      -- was älter ist als der letzte gildenweite Reset, kommt nicht zurück
     for _, z in ipairs(zeilen) do
         local id, e = Kern.Dekodieren(z, jetzt())
         if id then
@@ -723,7 +723,7 @@ local function sitzungAnlegen(sid, name, kanalName)
 end
 
 -- =====================================================================
---  ⭐ Leitungs-Abgleich (Entscheid 22.10.2026): Spieler mit Schreibrecht gleichen Historie und Wertungen gildenweit
+--  Leitungs-Abgleich (Entscheid 22.10.2026): Spieler mit Schreibrecht gleichen Historie und Wertungen gildenweit
 --  untereinander ab, auch ohne gemeinsame Gruppe. Danach aktualisieren sie ihre Gruppen wie bisher (Hallo/Abgleich).
 --  * Jeder Berechtigte meldet seinen Stand in der Gilde (V, klein): beim Anmelden, nach Änderungen, alle 15 Minuten.
 --  * Wer einen anderen Stand eines Berechtigten hört, startet mit ihm einen Abgleich — als Flüstern (Q/Y/N/M/D/E wie
@@ -738,7 +738,6 @@ local function leitungAn()
     if not (IsInGuild and IsInGuild()) then return false end
     return (ns.Konfig and ns.Konfig.Darf(eigenerName())) and true or false
 end
-function Abgleich.LeitungAn() return leitungAn() end
 
 local function leitungErlaubt(sender)
     return leitungAn() and ns.Konfig.Darf(sender) and true or false
@@ -802,21 +801,21 @@ function Abgleich.Empfangen(text, sender, kanalName)
     local typ, rest = text:match("^(%a);(.*)$")
     if not typ then return end
 
-    -- ⭐ Einstellungen teilen (Konfig.lua): kommt auch ueber die Gilde, nicht nur aus
+    -- Einstellungen teilen (Konfig.lua): kommt auch ueber die Gilde, nicht nur aus
     -- der Gruppe; Konfig prueft den Absender selbst (Gilde und Rang).
     if typ == "K" or typ == "A" then
         if ns.Konfig then ns.Konfig.Empfangen(typ, rest, sender, kanalName) end
         return
     end
 
-    -- ⭐ Einteilung je Abend und Gruppe (Gruppen.lua): kommt ueber die Gilde oder die Gruppe;
+    -- Einteilung je Abend und Gruppe (Gruppen.lua): kommt ueber die Gilde oder die Gruppe;
     -- Gruppen.EinteilungEmpfangen prueft den Absender selbst (Rang oder Rolle).
     if typ == "T" then
         if ns.Gruppen then ns.Gruppen.EinteilungEmpfangen(rest, sender, kanalName) end
         return
     end
 
-    -- ⭐ Gruppenweiser Wochenabschluss: W;<Montag>;<Gruppe>;<Status>;<Zeit>;<Autor>
+    -- Gruppenweiser Wochenabschluss: W;<Montag>;<Gruppe>;<Status>;<Zeit>;<Autor>
     if typ == "W" then
         if ns.Anwesenheit and ns.Anwesenheit.WochenGruppeEmpfangen then
             ns.Anwesenheit.WochenGruppeEmpfangen(rest, sender, kanalName)
@@ -824,13 +823,13 @@ function Abgleich.Empfangen(text, sender, kanalName)
         return
     end
 
-    -- ⭐ Stand eines Berechtigten in der Gilde (Leitungs-Abgleich)
+    -- Stand eines Berechtigten in der Gilde (Leitungs-Abgleich)
     if typ == "V" then
         Abgleich.LeitungBeaconEmpfangen(rest, sender)
         return
     end
 
-    -- ⭐ Flüstern gibt es nur im Leitungs-Abgleich: Q/Y/N/M/D/E von Berechtigten an Berechtigte, ohne Gruppe
+    -- Flüstern gibt es nur im Leitungs-Abgleich: Q/Y/N/M/D/E von Berechtigten an Berechtigte, ohne Gruppe
     local leitung = (kanalName == "WHISPER")
     if leitung then
         if not (typ == "Q" or typ == "Y" or typ == "N" or typ == "M" or typ == "D" or typ == "E") then return end
@@ -840,7 +839,7 @@ function Abgleich.Empfangen(text, sender, kanalName)
     local gilde, unit
     if not leitung then gilde, unit = ns.Rolle.Absender(sender) end
 
-    -- ⭐ Wuerfelfenster (Wurf.lua): Beginn und Ende eines Wurfs. Bewusst VOR der
+    -- Wuerfelfenster (Wurf.lua): Beginn und Ende eines Wurfs. Bewusst VOR der
     -- Gildenpruefung: Wer im Raid in einer anderen Gilde ist, soll mitwuerfeln
     -- koennen; geprueft wird, dass der Absender Pluendermeister, Leiter oder
     -- Assistent der Gruppe ist. Wurf.lua fuehrt Buch, warum etwas abgelehnt wurde
@@ -850,7 +849,7 @@ function Abgleich.Empfangen(text, sender, kanalName)
         return
     end
 
-    -- ⭐ „KaosLoot nutzen?": die Antwort des Plündermeisters (Nutzung.lua prüft, dass er es ist)
+    -- „KaosLoot nutzen?": die Antwort des Plündermeisters (Nutzung.lua prüft, dass er es ist)
     if typ == "U" then
         if ns.Nutzung then ns.Nutzung.Empfangen(rest, sender, unit) end
         return
@@ -901,7 +900,7 @@ function Abgleich.Empfangen(text, sender, kanalName)
                 Leitung.partner[k] = Leitung.partner[k] or {}
                 Leitung.partner[k].ein = time()                       -- er hat begonnen: ich beginne nicht noch einmal
             else
-                -- ⭐ Wer nicht selbst abgleicht, sieht, dass es läuft (das Ende meldet `AbschlussMelden`)
+                -- Wer nicht selbst abgleicht, sieht, dass es läuft (das Ende meldet `AbschlussMelden`)
                 print(MELDUNG .. string.format(L["%s gleicht die Daten in der Gruppe ab – deine werden aktualisiert …"], Kern.Anzeigename(name)))
             end
         end
@@ -1040,11 +1039,11 @@ rahmen:RegisterEvent("PLAYER_ENTERING_WORLD")
 pcall(function() rahmen:RegisterEvent("PARTY_LOOT_METHOD_CHANGED") end)
 rahmen:SetScript("OnEvent", function(_, ereignis, praefix, text, kanalName, sender)
     local ok, fehler = pcall(function()
-        -- ⭐ Auch ein schlafendes Addon muss die Antwort des Plündermeisters („KaosLoot nutzen?“, Nachricht `U`)
+        -- Auch ein schlafendes Addon muss die Antwort des Plündermeisters („KaosLoot nutzen?“, Nachricht `U`)
         -- hören können: Präfix anmelden und genau diese Nachricht durchlassen.
         if ereignis == "PLAYER_ENTERING_WORLD" then
             praefixAnmelden()
-            -- ⭐ Leitungs-Abgleich: den eigenen Stand melden, sobald die Gildenliste da ist, dann alle 15 Minuten
+            -- Leitungs-Abgleich: den eigenen Stand melden, sobald die Gildenliste da ist, dann alle 15 Minuten
             if C_Timer and not Leitung.laeuft then
                 Leitung.laeuft = true
                 C_Timer.After(45, function() pcall(beaconSenden) end)
@@ -1059,7 +1058,7 @@ rahmen:SetScript("OnEvent", function(_, ereignis, praefix, text, kanalName, send
             Abgleich.Empfangen(text, sender, kanalName)
             return
         end
-        -- ⭐ Nur mit Plündermeister als Beutemethode im Dienst (Entscheid 15.10.2026).
+        -- Nur mit Plündermeister als Beutemethode im Dienst (Entscheid 15.10.2026).
         if not ns.Rolle.Aktiv() then
             Abgleich.Pruefen()   -- räumt Hinweis und Liste weg
             return

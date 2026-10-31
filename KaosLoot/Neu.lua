@@ -8,7 +8,7 @@
       * einmal nach dem Anmelden ein Hinweis im Chat.
     Gemerkt wird je Version (`FairshareDB.neu`): Mit der nächsten Version ist alles wieder „neu“.
 
-    ⭐ Bei jedem Release: oben in `LISTE` einen Abschnitt für die neue Version ergänzen (neueste zuerst). Die
+    Bei jedem Release: oben in `LISTE` einen Abschnitt für die neue Version ergänzen (neueste zuerst). Die
     Einträge brauchen einen Text in Locale.lua; `seite` ist die Einstellungsseite für das „!“ (optional).
 ------------------------------------------------------------------------]]
 

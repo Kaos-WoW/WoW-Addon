@@ -17,7 +17,7 @@
     das andere. Offen/zu, Leiste und Lage werden gemerkt; nach dem Anmelden
     kommt es wieder, wenn es offen war.
 
-    ⚠️ Eigene Datei, weil Fenster.lua an der Grenze von 60 Upvalues je
+    Achtung: Eigene Datei, weil Fenster.lua an der Grenze von 60 Upvalues je
     Funktion steht (Lua 5.1).
 ------------------------------------------------------------------------]]
 
@@ -117,7 +117,7 @@ local function wertungListe()
     local daten = ns.Anwesenheit and ns.Anwesenheit.ZuschlaegeDaten and ns.Anwesenheit.ZuschlaegeDaten() or nil
     local liste = Kern.Bilanz(H, 0, pflicht, nur, daten)
     if ns.Anwesenheit and ns.Anwesenheit.Rollen then ns.Anwesenheit.Rollen(liste, false) end
-    -- ⭐ Die Reihenfolge wie beim Wurf (Regel „Heute schon ein Item“): oben steht, wer als Naechster dran waere
+    -- Die Reihenfolge wie beim Wurf (Regel „Heute schon ein Item“): oben steht, wer als Naechster dran waere
     Kern.WurfReihenfolge(liste, function() return "haupt" end)
     return liste
 end
@@ -257,7 +257,7 @@ function Kompakt.Aktualisieren()
         if W then liste = ns.Wurf.RangListe(W.link) or {} end
     end
 
-    -- ⭐ Wurf starten: wer starten darf (Plündermeister, Leiter, Assistent), ohne das grosse Fenster zu brauchen
+    -- Wurf starten: wer starten darf (Plündermeister, Leiter, Assistent), ohne das grosse Fenster zu brauchen
     local darfStarten = vorschau ~= nil or (ns.Wurf and ns.Wurf.DarfStarten and ns.Wurf.DarfStarten()) and true or false
     startBtn:SetShown(not leiste and W == nil and darfStarten)
 

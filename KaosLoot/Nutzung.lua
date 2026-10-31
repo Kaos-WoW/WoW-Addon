@@ -1,15 +1,15 @@
 --[[----------------------------------------------------------------------
     Nutzung.lua  —  „KaosLoot nutzen?"
 
-    ⭐ Entscheid des Gildenleiters (15.10.2026): KaosLoot ist nur im Dienst,
-    wenn die Beutemethode der Gruppe **Plündermeister** ist UND der Spieler
+    Entscheid des Gildenleiters (15.10.2026): KaosLoot ist nur im Dienst,
+    wenn die Beutemethode der Gruppe Plündermeister ist UND der Spieler
     ausdrücklich zugestimmt hat. Sonst schläft das Addon: keine Fenster,
     keine Aufzeichnung, keine Verwaltung der Vergabe, kein Abgleich.
 
       * Wird die Beutemethode auf Plündermeister gestellt (oder man tritt
         einer solchen Gruppe bei), fragt ein Dialog einmal: *KaosLoot nutzen?*
-      * **Ja**   → alles läuft wie gewohnt (Rolle.Aktiv() = true).
-      * **Nein** → das Addon schläft, bis die Beutemethode wechselt oder man
+      * Ja   → alles läuft wie gewohnt (Rolle.Aktiv() = true).
+      * Nein → das Addon schläft, bis die Beutemethode wechselt oder man
                    die Gruppe verlässt.
       * Das Kreuz/Esc schließt den Dialog ohne Antwort: das Addon schläft
         weiter, gefragt wird nicht noch einmal (`/kl nutzung` fragt neu).
@@ -189,7 +189,7 @@ function Nutzung.Protokoll()
     return protokoll
 end
 
---- ⭐ Der Plündermeister meldet seine Antwort an die Gruppe (`U;ja` oder `U;nein`): Alle mit dem Addon
+--- Der Plündermeister meldet seine Antwort an die Gruppe (`U;ja` oder `U;nein`): Alle mit dem Addon
 --  übernehmen sie, ohne selbst gefragt zu werden. Nur der Plündermeister sendet; wiederholt wird es,
 --  wenn sich die Gruppe ändert (damit auch Nachzügler es erfahren).
 --  @param spaeter  true: höchstens alle 5 s (bei vielen Gruppenmeldungen hintereinander)
@@ -245,7 +245,7 @@ function Nutzung.Auswerten()
         return
     end
 
-    -- ⭐ Gefragt wird NUR der Plündermeister. Alle anderen übernehmen seine Antwort (Nachricht `U`).
+    -- Gefragt wird NUR der Plündermeister. Alle anderen übernehmen seine Antwort (Nachricht `U`).
     if ns.Rolle.IchBinPluendermeister() then
         if ns.Rolle.Nutzung() == nil and not gefragt then
             Nutzung.Fragen()

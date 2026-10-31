@@ -1,19 +1,19 @@
 --[[----------------------------------------------------------------------
     Locale.lua  —  Sprache nach dem Client
 
-    ⭐ Deutscher Client (deDE) = Deutsch, jeder andere Client = Englisch.
+    Deutscher Client (deDE) = Deutsch, jeder andere Client = Englisch.
 
-    So wie bei KaosUI sind die **deutschen Saetze die Schluessel**: Im Code
+    So wie bei KaosUI sind die deutschen Saetze die Schluessel: Im Code
     steht L["Wer zeichnet auf"], die Tabelle unten liefert die englische
     Fassung. Auf einem deutschen Client gibt L[] den Schluessel selbst
     zurueck — es braucht dort keine Tabelle, und ein vergessener Eintrag
     faellt auf Deutsch zurueck statt auf nichts.
 
-    ⚠️ Jeder neue Text braucht hier einen Eintrag. `python tests/texte.py`
+    Achtung: Jeder neue Text braucht hier einen Eintrag. `python tests/texte.py`
     prueft, dass kein Schluessel fehlt, keiner uebrig bleibt und die
     Platzhalter (%d, %s) auf beiden Seiten gleich sind.
 
-    ⚠️ Keine geraden Anfuehrungszeichen in Texten (Lua-Zeichenkette).
+    Achtung: Keine geraden Anfuehrungszeichen in Texten (Lua-Zeichenkette).
     Platzhalter behalten ihre Reihenfolge.
 ------------------------------------------------------------------------]]
 

@@ -6,10 +6,10 @@
       * der Verlauf: wer bekam was, wann (neueste zuerst)
       * nach einem Klick die Einzelvergaben eines Spielers
       * waehrend eines Wurfs: die Wuerfelnden oben, hervorgehoben,
-        **der mit den wenigsten Stuecken zuerst**
+        der mit den wenigsten Stuecken zuerst
     (Die Einstellungen sind ein eigenes Fenster, Einstellungen.lua.)
 
-    ⚠️ Bewusst ohne Bildlaufleiste: ein fester Satz Zeilen plus
+    Achtung: Bewusst ohne Bildlaufleiste: ein fester Satz Zeilen plus
     Mausrad-Versatz. Es gibt nichts, was beim naechsten Patch bricht, und
     das Fenster liest bei jedem Aufbau frisch — es kann nie etwas
     Veraltetes zeigen.
@@ -70,7 +70,7 @@ local function layout(name, w)
         return { { 0, a, "LEFT" }, { xB, b, "LEFT" }, { xC, c, "CENTER" },
                  { xD, d, "CENTER" }, { xE, e, "CENTER" } }
     elseif name == "einteilung" then
-        -- ⭐ Zwei Listen (Entscheid 22.10.2026): links verfügbar (Name | Hinweis | Knopf), rechts in der Gruppe
+        -- Zwei Listen (Entscheid 22.10.2026): links verfügbar (Name | Hinweis | Knopf), rechts in der Gruppe
         -- (Name | Rang | Knopf). Die Knöpfe setzt zeigeEinteilung ans Ende ihrer Hälfte.
         local hw = math.floor((w - 16) / 2)
         local an = math.max(60, hw - 104 - 8 - 96 - L6)
@@ -138,7 +138,7 @@ local function wurf()
     return Quelle.Wurf()
 end
 
---- ⭐ In einer Gruppe zeigt die Liste nur die Spieler, die gerade dabei sind.
+--- In einer Gruppe zeigt die Liste nur die Spieler, die gerade dabei sind.
 --  Ohne Gruppe (oder auf Wunsch, oder bei Beispieldaten) gilt alles.
 --  @return Liste der Namen, oder nil fuer „alle"
 local function nurGruppe()
@@ -185,7 +185,7 @@ local function baueZeile(index)
 
     for _, k in ipairs(SPALTEN) do z[k] = spalte(z) end
 
-    -- ⭐ Tooltip des Gegenstands, solange die Maus auf dem Gegenstandstext (Spalte d) steht (Verlauf, Spielerdetail)
+    -- Tooltip des Gegenstands, solange die Maus auf dem Gegenstandstext (Spalte d) steht (Verlauf, Spielerdetail)
     local function tippAus(s)
         if s.tippOffen then
             s.tippOffen = false
@@ -342,7 +342,7 @@ local function kopfBauen()
     if ns.Neu then ns.Neu.Marker(neu, nil, 14) end
 end
 
---- ⭐ Die Raid-ID der Einteilung: diese oder die nächste (Entscheid 22.10.2026, einmal je Raid-ID).
+--- Die Raid-ID der Einteilung: diese oder die nächste (Entscheid 22.10.2026, einmal je Raid-ID).
 --  @return Schlüsseldatum, Beschriftung, Liste
 local function einteilungsTag()
     local liste = ns.Gruppen.IdListe()
@@ -425,12 +425,12 @@ local function baueFenster()
 
     unterzeile = S.Text(rahmen, 12, C.mu, "LEFT")
 
-    -- ⭐ Gruppe wählen: Ausklappliste (Entscheid 22.10.2026). Was sie bedeutet, hängt von der Ansicht ab:
+    -- Gruppe wählen: Ausklappliste (Entscheid 22.10.2026). Was sie bedeutet, hängt von der Ansicht ab:
     -- Spieler/Verlauf = Filter, Abwesenheit = die Gruppe, deren Abend du führst, Einteilung = das Ziel.
     gruppeBtn = S.Dropdown(rahmen, 24)
     gruppeBtn:SetPoint("TOPRIGHT", rahmen, "TOPRIGHT", -16, -(KOPF + 50))
 
-    -- ⭐ Korrektur der Leitung (nur im Spielerdetail, nur mit Leitungsrecht): öffnet die Einstellungsseite Verteilung
+    -- Korrektur der Leitung (nur im Spielerdetail, nur mit Leitungsrecht): öffnet die Einstellungsseite Verteilung
     rahmen.korrekturBtn = S.Knopf(rahmen, L["Korrektur"], "secondary", 24)
     rahmen.korrekturBtn:SetPoint("RIGHT", gruppeBtn, "LEFT", -8, 0)
     rahmen.korrekturBtn:SetScript("OnClick", function()
@@ -443,7 +443,7 @@ local function baueFenster()
     abschlussBtn:SetPoint("RIGHT", gruppeBtn, "LEFT", -8, 0)
     abschlussBtn:Hide()
 
-    -- ⭐ Neuen Abend beginnen: den abgeschlossenen Abend verlassen, ohne ihn zurückzunehmen (die Wertungen bleiben)
+    -- Neuen Abend beginnen: den abgeschlossenen Abend verlassen, ohne ihn zurückzunehmen (die Wertungen bleiben)
     offeneBtn = S.Knopf(rahmen, L["Neuen Abend beginnen"], "secondary", 24)
     offeneBtn:SetPoint("RIGHT", abschlussBtn, "LEFT", -8, 0)
     offeneBtn:Hide()
@@ -458,7 +458,7 @@ local function baueFenster()
         Fenster.Aktualisieren()
     end)
 
-    -- ⭐ Gruppe einladen (nur in Anwesenheit sichtbar)
+    -- Gruppe einladen (nur in Anwesenheit sichtbar)
     inviteBtn = S.Knopf(rahmen, L["Gruppe einladen"], "primary", 24)
     inviteBtn:SetPoint("RIGHT", abschlussBtn, "LEFT", -8, 0)
     inviteBtn:Hide()
@@ -503,7 +503,7 @@ local function baueFenster()
     end)
     verlaufSuche:Hide()
 
-    -- ⭐ Ansicht „Einteilung": Raidkader einlesen, Raid-ID wählen, Einteilung senden (der Rang ist in den Einstellungen)
+    -- Ansicht „Einteilung": Raidkader einlesen, Raid-ID wählen, Einteilung senden (der Rang ist in den Einstellungen)
     syncBtn = S.Knopf(rahmen, L["Raidkader synchronisieren"], "primary", 24)
     syncBtn:SetPoint("RIGHT", gruppeBtn, "LEFT", -8, 0)
     syncBtn:Hide()
@@ -545,7 +545,7 @@ local function baueFenster()
         end
     end)
 
-    -- ⭐ Woche abschließen: prominenter Knopf in Zeile 2 (sowohl in Einteilung als auch in Anwesenheit)
+    -- Woche abschließen: prominenter Knopf in Zeile 2 (sowohl in Einteilung als auch in Anwesenheit)
     rahmen.wocheBtn = S.Knopf(rahmen, L["Woche abschließen"], "secondary", 24)
     rahmen.wocheBtn:Hide()
     rahmen.wocheBtn:SetScript("OnClick", function()
@@ -862,7 +862,7 @@ local function baueFenster()
             C_Timer.After(0.1, function() S.Auffrischen() end)
             C_Timer.After(0.6, function() S.Auffrischen() end)
         end
-        S.AuffrischenBisFertig()           -- ⭐ beim ersten Öffnen länger nachziehen (Schrift lädt spät)
+        S.AuffrischenBisFertig()           -- beim ersten Öffnen länger nachziehen (Schrift lädt spät)
     end)
 end
 
@@ -928,7 +928,7 @@ local function zuletztText(letzte)
 end
 
 --- Der Schluessel dieses Spielers in den Wuerfen, oder nil.
---  ⚠️ Die Namen aus dem Chat und aus der Liste muessen nicht gleich
+--  Achtung: Die Namen aus dem Chat und aus der Liste muessen nicht gleich
 --  geschrieben sein (Nachname fehlt auf einer Seite): erst genau, dann
 --  ueber Kern.GleicherSpieler.
 local function wurfSchluessel(W, name)
@@ -969,7 +969,7 @@ local function zeigeListe(H)
     local nur = nurGruppe()
     local pflicht = {}
     if zustand.gruppe and zustand.gruppe ~= "" then
-        -- ⭐ Wenn eine Gruppe im Dropdown gewählt wurde: eingeteilte Mitglieder dieser Gruppe zeigen
+        -- Wenn eine Gruppe im Dropdown gewählt wurde: eingeteilte Mitglieder dieser Gruppe zeigen
         local gMitglieder = ns.Gruppen and ns.Gruppen.EinteilungListe and ns.Gruppen.EinteilungListe(nil, zustand.gruppe) or {}
         for _, n in ipairs(gMitglieder) do pflicht[#pflicht + 1] = n end
         nur = gMitglieder
@@ -1022,7 +1022,7 @@ local function zeigeListe(H)
 
         local wuerfelt = istWuerfler and istWuerfler(e.name)
         z.spielername = e.name
-        -- ⚠️ Die Zeilen werden von Verlauf und Spielerdetail mitbenutzt: Ein Knopf
+        -- Achtung: Die Zeilen werden von Verlauf und Spielerdetail mitbenutzt: Ein Knopf
         -- „Rückgängig" aus dem vorigen Reiter darf hier nicht stehen bleiben
         -- (Screenshot 14.10.2026: er lag ueber der Wurfspalte).
         z.eintragId = nil
@@ -1046,7 +1046,7 @@ local function zeigeListe(H)
             wStr = wStr .. " (+" .. aStr .. ")"
         end
         z.b:SetText(w > 0 and (GELB .. wStr .. "|r") or (GRAU .. Kern.WertText(0, proAbend) .. "|r"))
-        -- ⭐ Die erhaltenen Main-Items stehen getrennt von der Wertung (Nutzerwunsch 27.10.2026): Bei „Items pro Abend“
+        -- Die erhaltenen Main-Items stehen getrennt von der Wertung (Nutzerwunsch 27.10.2026): Bei „Items pro Abend“
         -- die Items im Zeitfenster (sie stehen in der Wertung), sonst alle Main-Items des Zeitraums.
         local itemsAnz = (proAbend and not zustand.beispiel) and (e.fensterItems or 0) or (e.haupt or 0)
         z.f:SetText(itemsAnz > 0 and (HELL .. itemsAnz .. "|r") or (GRAU .. "0|r"))
@@ -1210,7 +1210,7 @@ local function zeigeSpieler(H)
 
     local fussText
     if ns.Verteilung and ns.Verteilung.ProAbend() and not zustand.beispiel and not zustand.probe then
-        -- ⭐ „Items pro Abend“: die Zahl und woraus sie besteht
+        -- „Items pro Abend“: die Zahl und woraus sie besteht
         local lst = Kern.Bilanz(H, 0, { zustand.spieler }, { zustand.spieler }, ns.Anwesenheit.ZuschlaegeDaten())
         local zb = lst[1]
         if zb then
@@ -1273,14 +1273,14 @@ end
 local function zeigeVerlauf(H)
     setzeKopf(L["Wann"], L["Spieler"], L["Art"], L["Gegenstand"], nil)
 
-    -- ⭐ Verlauf zeigt immer die vollständige Historie (ungefiltert nach Gruppen)
+    -- Verlauf zeigt immer die vollständige Historie (ungefiltert nach Gruppen)
     local volleH = (zustand.probe and ns.Probe and ns.Probe.Historie and ns.Probe.Historie())
         or (zustand.beispiel and Quelle.Beispiel())
         or (Quelle.Historie and Quelle.Historie()) or H or {}
 
     local liste = Kern.Verlauf(volleH, seit(), nil)
 
-    -- ⭐ Suchfilter nach Spieler oder Gegenstand
+    -- Suchfilter nach Spieler oder Gegenstand
     if zustand.verlaufSuchText and zustand.verlaufSuchText ~= "" then
         local q = zustand.verlaufSuchText
         local gefiltert = {}
@@ -1354,9 +1354,9 @@ local function zeigeBank(H)
         liste = {}
     end
 
-    -- ⭐ Ist der Abend abgeschlossen, zeigt die Liste nichts mehr (nur der Hinweis); „Neuen Abend beginnen“ macht sie frei
+    -- Ist der Abend abgeschlossen, zeigt die Liste nichts mehr (nur der Hinweis); „Neuen Abend beginnen“ macht sie frei
     if istGeschlossen and not zustand.beispiel then liste = {} end
-    -- ⭐ Nach Gildenrang: Gildenmeister oben, der niedrigste Rang unten (gleicher Rang nach Name)
+    -- Nach Gildenrang: Gildenmeister oben, der niedrigste Rang unten (gleicher Rang nach Name)
     if not zustand.beispiel then
         table.sort(liste, function(a, b) return ns.Gruppen.RangVor(a.name, b.name) end)
     end
@@ -1377,7 +1377,7 @@ local function zeigeBank(H)
         z.hover:SetShown(false)
         z.markiert:SetShown(false)
         z.undo:Hide()
-        if z.teilBtn then z.teilBtn:Hide() end; if z.entfBtn then z.entfBtn:Hide() end        -- ⭐ die Zeilen werden von allen Ansichten mitbenutzt
+        if z.teilBtn then z.teilBtn:Hide() end; if z.entfBtn then z.entfBtn:Hide() end        -- die Zeilen werden von allen Ansichten mitbenutzt
 
         z.a:SetText((ns.Gruppen.KlassenFarbe(e.name) or HELL) .. Kern.Anzeigename(e.name) .. "|r")
         if z.probeRaidBtn then z.probeRaidBtn:Hide() end
@@ -1412,7 +1412,7 @@ local function zeigeBank(H)
                 return
             end
             if e.benchEinteilung and not zustand.beispiel then
-                -- ⭐ Bench laut Einteilung: Klick holt ihn in die aktive Gruppe (er springt ein)
+                -- Bench laut Einteilung: Klick holt ihn in die aktive Gruppe (er springt ein)
                 local ok, grund = ns.Anwesenheit.BenchEinspringen(e.name)
                 if not ok then print("|cff1B6B57KaosLoot|r: " .. ROT .. tostring(grund) .. "|r") end
                 Fenster.Aktualisieren()
@@ -1506,7 +1506,7 @@ local function zeigeBank(H)
         fuss:SetText(string.format(L["%d anwesend, %d Bench, %d abwesend, %d unentschuldigt"],
             anzahlAnwesend, anzahlBank, anzahlAbgem, anzahlUnent))
         unterzeile:SetText(GRAU .. L["Wer eingeteilt ist und nicht als abwesend markiert wurde, gilt als anwesend · Bench: Faktor 0 · Unentschuldigt: Faktor 1,5, mindestens 2."] .. "|r")
-        -- ⭐ Woher kommt die Liste? Hinweise, wenn die Einteilung von heute fehlt oder leer ist
+        -- Woher kommt die Liste? Hinweise, wenn die Einteilung von heute fehlt oder leer ist
         if not zustand.beispiel then
             local G = ns.Gruppen
             local heute = G.EinteilungTag(0)
@@ -1522,7 +1522,7 @@ local function zeigeBank(H)
     end
 end
 
--- ⭐ Jede Gruppe hat in der Einteilung ihre eigene Farbe (nach ihrer Stelle in der Liste der Gruppen).
+-- Jede Gruppe hat in der Einteilung ihre eigene Farbe (nach ihrer Stelle in der Liste der Gruppen).
 local GRUPPENFARBEN = { "|cff6cb4ff", "|cffffa94d", "|cffc792ff", "|cff6fdc6f", "|cffff7fb0", "|cfff0e060" }
 
 local function gruppenFarbe(G, gruppe)
@@ -1553,7 +1553,7 @@ local function zielBeschriftung(ziel)
     return ziel or ""
 end
 
---- ⭐ Ansicht „Einteilung“ (Entscheid 22.10.2026): Ziel oben in der Ausklappliste wählen, links stehen die Spieler,
+--- Ansicht „Einteilung“ (Entscheid 22.10.2026): Ziel oben in der Ausklappliste wählen, links stehen die Spieler,
 --  die dorthin können (frei, Bench, „Keine Meldung“), rechts die, die schon drin sind. Einmal je Raid-ID, und ein
 --  Spieler steht immer nur in EINER Gruppe: Wer schon irgendwo zugewiesen ist (Gruppe, Bench, Keine Meldung), ist für kein anderes Ziel verfügbar; erst dort entfernen.
 local function zeigeEinteilung()
@@ -1627,7 +1627,7 @@ local function zeigeEinteilung()
         if ziel ~= nil and (e.gruppe == ziel or (G.IstBench(ziel) and G.IstBench(e.gruppe) and G.Groesse(e.gruppe) == zielKat)) then
             drin[#drin + 1] = e
         elseif e.extern then
-            -- ⭐ Wer nicht im Raidkader steht (Rang abgewählt), ist nie „verfügbar“: Links stehen nur die Spieler des
+            -- Wer nicht im Raidkader steht (Rang abgewählt), ist nie „verfügbar“: Links stehen nur die Spieler des
             -- Raidkaders. Eine alte Einteilung bleibt rechts sichtbar und lässt sich dort entfernen (Fund 23.10.2026).
         else
             if e.gruppe ~= nil then
@@ -1659,7 +1659,7 @@ local function zeigeEinteilung()
         z.hover:SetShown(false)
         z.markiert:SetShown(false)
         z.undo:Hide()
-        -- ⭐ die Zeilen werden von allen Ansichten mitbenutzt: Knöpfe der Abwesenheit dürfen nicht stehen bleiben
+        -- die Zeilen werden von allen Ansichten mitbenutzt: Knöpfe der Abwesenheit dürfen nicht stehen bleiben
         if z.bankBtn then z.bankBtn:Hide() end
         if z.unentBtn then z.unentBtn:Hide() end
         if z.vergessenBtn then z.vergessenBtn:Hide() end
@@ -1809,7 +1809,7 @@ function Fenster.Aktualisieren()
     end
     kopfTag:SetWidth(math.ceil(kopfTag.text:GetStringWidth()) + 12)
 
-    -- ⭐ Abwesenheit und Einteilung sehen nur Spieler mit Schreibrecht (Gildenrang, Entscheid 22.10.2026);
+    -- Abwesenheit und Einteilung sehen nur Spieler mit Schreibrecht (Gildenrang, Entscheid 22.10.2026);
     -- alle anderen haben nur Spieler und Verlauf. Beispieldaten zeigt jeder.
     -- Ist der eigene Rang noch unbekannt (Gildenliste lädt), bleiben sie offen — wie bei den gesperrten Einstellungen;
     -- die Knöpfe selbst prüfen das Recht streng (`Gruppen.EinteilungDarf`).
@@ -1841,7 +1841,7 @@ function Fenster.Aktualisieren()
     elseif zustand.gruppe and not (ns.Gruppen and ns.Gruppen.Holen(zustand.gruppe)) then
         zustand.gruppe = nil     -- die Gruppe wurde inzwischen geloescht
     end
-    -- ⭐ Ausklappliste & Suchfeld je nach Ansicht
+    -- Ausklappliste & Suchfeld je nach Ansicht
     if zustand.ansicht == "verlauf" and not zustand.spieler then
         gruppeBtn:Hide()
         verlaufSuche:Show()
@@ -1890,7 +1890,7 @@ function Fenster.Aktualisieren()
     zustand.darfUndo = not zustand.beispiel and not zustand.probe and ns.Erfassung.DarfZuruecknehmen()
     local imGruppe = IsInGroup and IsInGroup() and true or false
     wurfBtn:SetShown(not zustand.beispiel and not zustand.probe and ns.Wurf ~= nil and ns.Wurf.DarfStarten())
-    -- ⭐ Platz in Zeile 1: Passt die Zeitraum-Auswahl neben die Knöpfe rechts? Sonst entfällt sie (bei schmalem
+    -- Platz in Zeile 1: Passt die Zeitraum-Auswahl neben die Knöpfe rechts? Sonst entfällt sie (bei schmalem
     -- Fenster wuchsen Auswahl und Knöpfe ineinander, Nutzerfund 17.10.2026).
     do
         local breite = rahmen:GetWidth() or BREITE
@@ -2027,7 +2027,7 @@ function Fenster.Aktualisieren()
         end
     end
 
-    -- ⭐ Die Knopfreihe der zweiten Zeile wächst nach links (englische Texte sind länger): Reicht die Breite nicht,
+    -- Die Knopfreihe der zweiten Zeile wächst nach links (englische Texte sind länger): Reicht die Breite nicht,
     -- ragten die Knöpfe über den Fensterrand (Nutzerfund 22.10.2026). Darum: Mindestbreite aus der Reihe rechnen.
     do
         local reihe = { gruppeBtn }

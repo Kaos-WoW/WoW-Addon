@@ -1,7 +1,7 @@
 --[[----------------------------------------------------------------------
     Tests.lua  —  Pruefstand fuer Kern.lua
 
-    ⭐ **Erwartungswerte werden hergeleitet, nicht abgeschrieben.** Wer als
+    Erwartungswerte werden hergeleitet, nicht abgeschrieben. Wer als
     Sollwert einsetzt, was die Funktion ohnehin liefert, prueft nichts.
     Diese Lehre hat das Vorgaengerprojekt einen Abend gekostet: ein Test
     liess einen echten Regelverstoss durch, weil der Sollwert aus der
@@ -64,7 +64,7 @@ local function testNamen()
     gleich("Anzeigename ohne Realm", Kern.Anzeigename("kaos-Thunderstrike"), "Kaos")
     gleich("Anzeigename gross", Kern.Anzeigename("timo"), "Timo")
 
-    -- ⚠️ Forever kennt Nachnamen: „Yondaime Kaos" ist EIN Charakter. Der
+    -- Achtung: Forever kennt Nachnamen: „Yondaime Kaos" ist EIN Charakter. Der
     -- Realm haengt weiterhin mit Bindestrich an, das Leerzeichen gehoert
     -- zum Namen und darf nicht abgeschnitten werden.
     gleich("Nachname bleibt erhalten",
@@ -98,7 +98,7 @@ local function testBilanz()
     gleich("Zweitbedarf getrennt", liste[2].zweit, 1)
     gleich("aeltester Zeitstempel", aeltester, 1000)
 
-    -- ⭐ „Zuletzt" muss dem Hauptbedarf folgen: Der Zweitbedarf bei 3000
+    -- „Zuletzt" muss dem Hauptbedarf folgen: Der Zweitbedarf bei 3000
     -- ist juenger, sagt ueber den Anspruch aber nichts aus.
     gleich("zuletzt ignoriert Zweitbedarf", liste[2].letzte, 2000)
 
@@ -120,7 +120,7 @@ local function testBilanz()
 end
 
 local function testPflichtnamen()
-    -- ⭐ Wer nichts bekommen hat, steht in der Historie nicht — und ist
+    -- Wer nichts bekommen hat, steht in der Historie nicht — und ist
     -- beim Wurf der Interessanteste. Er muss trotzdem erscheinen.
     local H = { a = { awardedTo = "Kaos", timestamp = 1000 } }
 
@@ -313,7 +313,7 @@ local function testMuster()
     local rollen = Kern.Muster("%s rolls %d (%d-%d)")
     local name, wurf, min, max = ("Yondaime Kaos rolls 42 (1-100)"):match(rollen)
 
-    -- ⭐ Der entscheidende Fall: Nachnamen enthalten ein Leerzeichen.
+    -- Der entscheidende Fall: Nachnamen enthalten ein Leerzeichen.
     gleich("Wurf: voller Name", name, "Yondaime Kaos")
     gleich("Wurf: Zahl",        wurf, "42")
     gleich("Wurf: Untergrenze", min, "1")
@@ -347,7 +347,7 @@ local function testBedarfsart()
     gleich("1-100 ist Hauptbedarf", Kern.Bedarfsart(1, 100), "haupt")
     gleich("1-50 ist Zweitbedarf",  Kern.Bedarfsart(1, 50), "zweit")
 
-    -- ⚠️ Alles andere ist kein Bedarfswurf. Lieber nichts erfassen als
+    -- Achtung: Alles andere ist kein Bedarfswurf. Lieber nichts erfassen als
     -- etwas Falsches erfassen.
     gleich("normaler Wurf zaehlt nicht", Kern.Bedarfsart(1, 1000), nil)
     gleich("Spasswurf zaehlt nicht",     Kern.Bedarfsart(1, 20), nil)
@@ -395,7 +395,7 @@ local function testPruefsumme()
     local nA, sA = Kern.Pruefsumme(A, {})
     local nB, sB = Kern.Pruefsumme(B, {})
     gleich("Anzahl", nA, 3)
-    -- ⭐ Dieselben Eintraege ergeben dieselbe Summe, egal in welcher Reihenfolge
+    -- Dieselben Eintraege ergeben dieselbe Summe, egal in welcher Reihenfolge
     gleich("Reihenfolge egal", sA, sB)
 
     local _, sOhneC = Kern.Pruefsumme({ a = A.a, b = A.b }, {})
@@ -458,7 +458,7 @@ local function testZusammenfuehren()
     gleich("zwei abgelehnt", abgelehnt, 2)
     gleich("kein Doppelgaenger", doppelt, 0)
 
-    -- ⭐ Nichts wird ueberschrieben
+    -- Nichts wird ueberschrieben
     gleich("vorhandener Eintrag bleibt unveraendert", H.alt.gruppe, "40er")
 
     -- Idempotent: zweimal dasselbe aendert nichts
@@ -489,7 +489,7 @@ local function testZusammenfuehren()
     gleich("anderer Gegenstand ist neu", neu4, 1)
 end
 
---- ⭐ Der entscheidende Fall: Zwei Spieler halten dasselbe Ereignis unter
+--- Der entscheidende Fall: Zwei Spieler halten dasselbe Ereignis unter
 --  verschiedenen Kennungen. Nach dem Abgleich muessen die Pruefsummen
 --  gleich sein — sonst meldet das Addon ewig „weicht ab".
 local function testKonvergenz()
@@ -517,7 +517,7 @@ local function testKonvergenz()
     gleich("Tagesstand gleich: keine abweichenden Tage", #Kern.AbweichendeTage(tA, tB), 0)
 end
 
---- ⭐ Pruefsummen reichen bis 2^32. Eine abgeschnittene Zahl (-2147483648) liess
+--- Pruefsummen reichen bis 2^32. Eine abgeschnittene Zahl (-2147483648) liess
 --  im Abgleich ganze Tage verschwinden.
 local function testGrosseSummen()
     local tage = {
@@ -547,7 +547,7 @@ local function testKodieren()
                 gruppe = "40er; Test|x", wurf = 87 }
     local zeile = Kern.Kodieren("blizz:12:3", e)
 
-    -- ⭐ Genau acht Feldtrenner (neun Felder, das letzte ist das Kennzeichen): alles andere muss geschuetzt sein
+    -- Genau acht Feldtrenner (neun Felder, das letzte ist das Kennzeichen): alles andere muss geschuetzt sein
     local trenner = select(2, zeile:gsub(";", ""))
     gleich("acht Feldtrenner", trenner, 8)
     gleich("kein Paketttrenner im Text", zeile:find("~", 1, true), nil)
@@ -623,7 +623,7 @@ local function testPakete()
     end
     gleich("alle Zeilen kommen an", table.concat(zurueck, "|"), table.concat(zeilen, "|"))
 
-    -- ⚠️ Eine zu lange Zeile wird NICHT gekappt: abgeschnitten waere sie falsch
+    -- Achtung: Eine zu lange Zeile wird NICHT gekappt: abgeschnitten waere sie falsch
     local lang = string.rep("x", 30)
     local p2 = Kern.Pakete({ lang }, 25)
     gleich("lange Zeile bleibt ganz", p2[1], lang)
@@ -641,7 +641,7 @@ local function testSchreiber()
     gleich("Pluendermeister schreibt",
         Kern.Schreiber({ ml, leiter, ich }, { pluenderer = true }), ml)
 
-    -- ⭐ Entscheid: Ohne Pluendermeister (oder ohne Addon bei ihm) der Leiter
+    -- Entscheid: Ohne Pluendermeister (oder ohne Addon bei ihm) der Leiter
     gleich("ohne Addon beim Pluendermeister: der Leiter",
         Kern.Schreiber({ ml, leiter, ich }, { leiter = true }), leiter)
 
@@ -1159,7 +1159,7 @@ local function testAbendAbschlussUndSpielerdetail()
     local altPflicht = ns.Gruppen and ns.Gruppen.Pflicht
     ns.Gruppen = ns.Gruppen or {}
     ns.Gruppen.Pflicht = function() return { "Kaos", "Timo", "Shadow", "Deters", "Protti" } end
-    -- ⭐ Der Test darf nicht von der echten Einteilung des Spielers abhängen (sonst gilt sie statt der Pflichtliste)
+    -- Der Test darf nicht von der echten Einteilung des Spielers abhängen (sonst gilt sie statt der Pflichtliste)
     local altEinteilung = ns.Gruppen.EinteilungVorhanden
     ns.Gruppen.EinteilungVorhanden = function() return false end
 
@@ -1169,7 +1169,7 @@ local function testAbendAbschlussUndSpielerdetail()
     gleich("AbendSchnitt: Raid-Spieler", raidSpieler, 2)
     gleich("AbendSchnitt: Schnitt", schnitt, 1.0)
 
-    -- 1b. ⭐ Wer weder im Raid noch zugeordnet ist, ist OFFEN und verhindert den Abschluss
+    -- 1b. Wer weder im Raid noch zugeordnet ist, ist OFFEN und verhindert den Abschluss
     local vOffen = Anw.AbendVorschau(abend)
     local offenMap = {}
     for _, p in ipairs(vOffen.spieler) do offenMap[p.schluessel] = p end
@@ -1557,7 +1557,7 @@ local function testProbeUIUndInteraktion()
 end
 
 -- =====================================================================
---  ⭐ 1.1.0: „Items pro Abend“, Heute-Regel, Korrektur
+--  1.1.0: „Items pro Abend“, Heute-Regel, Korrektur
 -- =====================================================================
 
 local function testItemsProAbend()
@@ -1676,7 +1676,7 @@ function Tests.Alle(ausgeben)
     local altH1, altH2 = Kern.BEREICHE.haupt[1], Kern.BEREICHE.haupt[2]
     local altZ1, altZ2 = Kern.BEREICHE.zweit[1], Kern.BEREICHE.zweit[2]
     Kern.BereicheSetzen(1, 100, 1, 50)
-    -- ⭐ Die automatische Anhebung ist im Betrieb aus (Kern.AUTO_ANHEBUNG); ihre Rechnung wird hier eingeschaltet geprüft.
+    -- Die automatische Anhebung ist im Betrieb aus (Kern.AUTO_ANHEBUNG); ihre Rechnung wird hier eingeschaltet geprüft.
     local altAuto = Kern.AUTO_ANHEBUNG
     Kern.AUTO_ANHEBUNG = true
 

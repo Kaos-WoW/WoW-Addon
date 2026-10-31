@@ -1,14 +1,14 @@
 --[[----------------------------------------------------------------------
     Wurf.lua  —  Eigenes Wuerfelfenster: Hauptbedarf oder Zweitbedarf (OS)
 
-    ⭐ Warum es das gibt (Nutzer, 14.10.2026): KaosLoot bietet selbst an,
+    Warum es das gibt (Nutzer, 14.10.2026): KaosLoot bietet selbst an,
     was die Gilde braucht:
 
       1. Der Pluendermeister (Leiter, Assistent) startet einen Wurf fuer einen
          Gegenstand: `/kl wurf <Link>`, der Knopf *Wurf starten* oder
          die Beute im offenen Beutefenster anklicken.
       2. Bei ALLEN in der Gruppe mit KaosLoot geht ein kleines Fenster auf:
-         Gegenstand, Restzeit, Knoepfe **Haupt**, **Zweit (OS)**, **Passen**.
+         Gegenstand, Restzeit, Knoepfe Haupt, Zweit (OS), Passen.
          Die Bereiche (Standard 1-100 und 1-99) sind einstellbar; der Leiter
          schickt seine mit jedem Wurf mit, damit alle gleich wuerfeln.
       3. Ein Klick wuerfelt (`RandomRoll`) im richtigen Bereich. Die Zahl
@@ -24,7 +24,7 @@
     Beide nur von Pluendermeister/Leiter/Assistent, nur aus der eigenen
     Gruppe und Gilde (Abgleich.Empfangen prueft das vorher).
 
-    ⚠️ Die Wuerfe selbst ordnet Erfassung.Systemmeldung dem Gegenstand zu:
+    Achtung: Die Wuerfe selbst ordnet Erfassung.Systemmeldung dem Gegenstand zu:
     Solange ein Wurf aktiv ist (und kurz danach), gilt jeder Bedarfswurf
     in der Gruppe diesem Gegenstand — auch der von Spielern ohne Addon,
     die einfach `/roll 1-100` tippen.
@@ -73,7 +73,7 @@ end
 local function sag(text) print(PRAEFIX .. text) end
 
 --- Den ersten Gegenstandslink aus einem Text holen.
---  ⚠️ Das Farbstueck ist nicht immer „|cffRRGGBB": Neuere Clients schreiben
+--  Achtung: Das Farbstueck ist nicht immer „|cffRRGGBB": Neuere Clients schreiben
 --  „|cnIQ4:" (Qualitaetsfarbe als Name). Im Spiel gesehen am 14.10.2026:
 --  mit dem alten Muster fand der Start keinen Gegenstand. Darum: alles bis
 --  zum naechsten „|" als Farbe, und die Farbe darf ganz fehlen.
@@ -176,7 +176,7 @@ end
 
 local popupAktualisieren
 
---- ⭐ „Passen" der Gruppe melden (Nachricht `P;<Kennung>`) und selbst vermerken. Dadurch sieht der Leiter, wer
+--- „Passen" der Gruppe melden (Nachricht `P;<Kennung>`) und selbst vermerken. Dadurch sieht der Leiter, wer
 --  nicht mitwürfelt, und der Wurf endet früh, sobald jeder gewählt hat.
 local function passMelden()
     if not aktiv then return end
@@ -304,7 +304,7 @@ local function popupBauen()
     p:Hide()
 end
 
---- ⭐ Wer hat in diesem Wurf schon gewählt? Gezählt werden alle in der Gruppe: Wer gewürfelt oder gepasst hat,
+--- Wer hat in diesem Wurf schon gewählt? Gezählt werden alle in der Gruppe: Wer gewürfelt oder gepasst hat,
 --  hat gewählt. Spieler ohne Addon können nur würfeln (kein „Passen"), sie halten den Wurf bis zum Zeitende offen.
 --  @return gewählt, gesamt, gepasst
 local function wurfStand()
@@ -400,7 +400,7 @@ local function beginnen(rid, link, dauer, selbst, bereiche)
     ergebnisVerstecken()
     if entz then entz:Hide() end
 
-    -- ⭐ Alle wuerfeln und erkennen mit den Bereichen des Leiters, solange der Wurf
+    -- Alle wuerfeln und erkennen mit den Bereichen des Leiters, solange der Wurf
     -- laeuft (nicht gespeichert; danach gelten wieder die eigenen).
     if bereiche and not selbst then
         local eigene = kopie(Kern.BEREICHE)
@@ -486,7 +486,7 @@ function Wurf.BeendenAlle(ohneErgebnis)
     return true
 end
 
---- ⭐ Wurf abbrechen (falscher Gegenstand verrollt): bei allen schliessen sich die
+--- Wurf abbrechen (falscher Gegenstand verrollt): bei allen schliessen sich die
 --  Fenster, es gibt kein Ergebnis, und die bisherigen Wuerfe zaehlen nirgends.
 --  Auch nach dem Ende eines Wurfs, solange das Ergebnis noch offen ist.
 function Wurf.Abbrechen()
@@ -509,7 +509,7 @@ function Wurf.Abbrechen()
     return false, L["Es läuft kein Wurf."]
 end
 
---- ⭐ Der Gegenstand ist vergeben (egal auf welchem Weg: Handel, Beutefenster,
+--- Der Gegenstand ist vergeben (egal auf welchem Weg: Handel, Beutefenster,
 --  Chat): Der laufende Wurf dafuer endet, das Ergebnisfenster geht zu.
 --  Sonst blieb „Wurf laeuft" stehen (Nutzerfund 14.10.2026).
 function Wurf.Vergeben(link)
@@ -547,7 +547,7 @@ function Wurf.Empfangen(typ, rest, sender, unit)
 
     local name = (GetUnitName and GetUnitName(unit, true)) or sender
 
-    -- ⭐ „Passen": darf jeder in der Gruppe melden (nur für den laufenden Wurf mit dieser Kennung)
+    -- „Passen": darf jeder in der Gruppe melden (nur für den laufenden Wurf mit dieser Kennung)
     if typ == "P" then
         if aktiv and type(rest) == "string" and rest:match("^[^;]*") == aktiv.rid then
             ns.Erfassung.WurfPasst(name, aktiv.link)
@@ -621,7 +621,7 @@ end
 
 local ZEILEN = 10
 
---- ⭐ Die Qualitaet eines Beuteplatzes (0 grau … 5 orange), nil wenn sie sich nicht lesen laesst.
+--- Die Qualitaet eines Beuteplatzes (0 grau … 5 orange), nil wenn sie sich nicht lesen laesst.
 --  Aus dem Link (Forever: `|cnIQ3:`), dann aus GetLootSlotInfo (Mainline: Qualitaet an 5. Stelle,
 --  Classic an 4.), dann aus der Linkfarbe. `Erfassung.Zaehlenswert` allein genuegt nicht: Kennt der
 --  Client den Gegenstand noch nicht, zaehlt dort „lieber erfassen“ — und graues Zeug oeffnete den Dialog.
@@ -668,7 +668,7 @@ end
 --  Rucksack: Beute, die der Pluendermeister eingesteckt hat
 -- =====================================================================
 
---- ⭐ Haeufigster Ablauf: Der Pluendermeister steckt die Beute selbst ein,
+--- Haeufigster Ablauf: Der Pluendermeister steckt die Beute selbst ein,
 --  damit er auf dem Weg zum naechsten Boss verrollen kann. Solche Stuecke
 --  tragen eine Handelsfrist („Du kannst diesen Gegenstand noch … mit
 --  Spielern handeln, die ihn auch plündern durften").
@@ -699,7 +699,7 @@ local function handelbar(bag, slot)
     if TU and TU.SurfaceArgs then pcall(TU.SurfaceArgs, daten) end
     for _, z in ipairs(daten.lines or {}) do
         if TU and TU.SurfaceArgs then pcall(TU.SurfaceArgs, z) end
-        -- ⚠️ Texte koennen „geheim" sein: nur im pcall vergleichen.
+        -- Achtung: Texte koennen „geheim" sein: nur im pcall vergleichen.
         local ok2, treffer = pcall(function()
             return type(z.leftText) == "string" and z.leftText:find(teil, 1, true) ~= nil
         end)
@@ -857,7 +857,7 @@ local function starterLinkSetzen(link)
 end
 
 local function starterStarten()
-    -- ⚠️ Das Feld zeigt einen Link nur als farbigen Namen („[Schwert]"); was
+    -- Achtung: Das Feld zeigt einen Link nur als farbigen Namen („[Schwert]"); was
     -- GetText() dann liefert, ist nicht verlaesslich der volle Link (so gesehen
     -- am 14.10.2026: „Kein Gegenstand erkannt"). Darum merkt sich der Dialog
     -- den gewaehlten Link selbst. Ein von Hand eingefuegter Link im Feld gilt.
@@ -893,7 +893,7 @@ local function starterBauen()
     t1:SetPoint("TOPLEFT", s, "TOPLEFT", 16, -46)
     t1:SetText(L["Gegenstand"])
 
-    -- ⭐ Die Dauer steht NEBEN dem Gegenstandsfeld, nicht unten: Dort lag sie bei
+    -- Die Dauer steht NEBEN dem Gegenstandsfeld, nicht unten: Dort lag sie bei
     -- der englischen (laengeren) Beschriftung unter dem Text und war nicht zu
     -- sehen (Nutzerfund 15.10.2026). Oben stimmt alles, das hat sich gezeigt.
     s.dauer = S.Text(s, 12, C.mu, "LEFT")
@@ -1015,7 +1015,7 @@ local function rangliste(link)
 
     local zuschlaegeDaten = ns.Anwesenheit and ns.Anwesenheit.ZuschlaegeDaten and ns.Anwesenheit.ZuschlaegeDaten()
     local liste = Kern.Bilanz(ns.Erfassung.Historie(), 0, R.namen, R.namen, zuschlaegeDaten)
-    -- ⭐ Proberaid, Neuling am 2. Abend, Gast (Regelwerk § 4). Der Starter schreibt den
+    -- Proberaid, Neuling am 2. Abend, Gast (Regelwerk § 4). Der Starter schreibt den
     -- Start des Neulings als Anhebung fest und verteilt sie.
     if ns.Anwesenheit and ns.Anwesenheit.Rollen then ns.Anwesenheit.Rollen(liste, true) end
     Kern.WurfReihenfolge(liste,
@@ -1100,7 +1100,7 @@ end
 --  Aus dem Rucksack (Handel)
 -- ---------------------------------------------------------------------
 
--- ⭐ Eine Zuteilung aus dem Rucksack ist erst fertig, wenn der Handel
+-- Eine Zuteilung aus dem Rucksack ist erst fertig, wenn der Handel
 -- stattgefunden hat — und der kann spaeter sein: Der Gewinner ist zu weit weg,
 -- schon offline, man trifft sich erst am naechsten Boss. Darum wird jede
 -- Zuteilung VORGEMERKT (gespeichert, ueberlebt /reload und Abmelden) und beim
@@ -1181,7 +1181,7 @@ end
 --- Das Handelsfenster ist offen.
 --  Vorgemerktes fuer genau diesen Partner wird eingelegt; sonst nur gemerkt,
 --  was im Rucksack liegt, um einen Handel von Hand spaeter zu erkennen.
---  ⚠️ Bestaetigen muss der Plündermeister selbst; das Addon drueckt nie „Handeln".
+--  Achtung: Bestaetigen muss der Plündermeister selbst; das Addon drueckt nie „Handeln".
 local function handelOffen()
     local ok, partner = pcall(function() return GetUnitName("NPC", true) end)
     if not ok or type(partner) ~= "string" or partner == "" then handel = nil return end
@@ -1198,7 +1198,7 @@ local function handelOffen()
     local rid = ergebnisDaten and idVon(ergebnisDaten.link)
     if rid and handel.vorher[rid] == nil then handel.vorher[rid] = anzahlImRucksack(rid) end
 
-    -- ⭐ Das Einlegen sucht jeden vorgemerkten Gegenstand selbst im Rucksack — ohne die Filter der
+    -- Das Einlegen sucht jeden vorgemerkten Gegenstand selbst im Rucksack — ohne die Filter der
     -- Auswahlliste (Qualitaet, Handelsfrist). Sonst blieb ein gruenes Stueck liegen (Nutzerfund 17.10.2026).
     -- Gleich nach TRADE_SHOW ist das Fenster manchmal noch nicht bereit: ohne Erfolg ein zweiter und
     -- dritter Versuch.
@@ -1239,7 +1239,7 @@ local function handelOffen()
                 if #handel.angeboten > 0 then
                     sag(string.format(L["Für %s liegen %d vorgemerkte Gegenstände im Handelsfenster – bitte prüfen und bestätigen."], partner, #handel.angeboten))
                 else
-                    -- ⭐ Nicht still scheitern: Warum lag nichts im Fenster? (Forever-API ungemessen)
+                    -- Nicht still scheitern: Warum lag nichts im Fenster? (Forever-API ungemessen)
                     sag(ROT .. string.format(L["Das Einlegen ins Handelsfenster hat nicht geklappt (%s). Bitte von Hand einlegen."],
                         tostring(fehler or L["kein Fehler gemeldet"])) .. "|r")
                 end
@@ -1297,7 +1297,7 @@ local function handelZu()
     angebotLesen(H, false)
     H.gebucht = {}
 
-    -- ⭐ Prüfen, was gehandelt wurde. Zwei Läufe: Der Rucksack meldet den Verlust manchmal erst nach einer Weile.
+    -- Prüfen, was gehandelt wurde. Zwei Läufe: Der Rucksack meldet den Verlust manchmal erst nach einer Weile.
     -- Auch wenn das Handelsfenster beim Schließen nicht mehr lesbar war (leeres Angebot), zählen die für diesen
     -- Partner VORGEMERKTEN Gegenstände mit (Nutzerfund 19.10.2026: Handel gelungen, Wertung nicht angepasst).
     local function pruefen()
@@ -1338,11 +1338,11 @@ function Wurf.Zuteilen(z)
     local D = ergebnisDaten
     if not D or not z then return end
     local link, name = D.link, z.name
-    -- ⭐ Weit suchen: Auch ein gruenes Stueck (unter der Schwelle) oder eines ohne Handelsfrist soll sich
+    -- Weit suchen: Auch ein gruenes Stueck (unter der Schwelle) oder eines ohne Handelsfrist soll sich
     -- uebergeben lassen — sonst wurde es nur eingetragen und das Handelsfenster ging nicht auf (Nutzerfund 17.10.2026).
     local ort = findeGegenstand(link, true)
 
-    -- ⭐ Weicht die Vergabe vom Ergebnis ab (nicht die oberste Zeile), wird das gekennzeichnet:
+    -- Weicht die Vergabe vom Ergebnis ab (nicht die oberste Zeile), wird das gekennzeichnet:
     -- bei Main „abweichend vom Ergebnis", bei OS neutral „OS nach Absprache" (Regelwerk § 5/§ 6).
     if z.abweichend then
         z.kennzeichen = (z.art == "zweit") and "S" or "A"
@@ -1362,7 +1362,7 @@ function Wurf.Zuteilen(z)
         if handelAnfragen(name) then
             sag(string.format(L["Handel mit %s angefragt – der Gegenstand wird eingelegt, sobald das Fenster offen ist."], name))
         end
-        -- ⭐ Auch wenn der Handel jetzt nicht klappt (zu weit weg, offline): Die
+        -- Auch wenn der Handel jetzt nicht klappt (zu weit weg, offline): Die
         -- Zuteilung bleibt vorgemerkt und wird beim naechsten Handel eingelegt.
         sag(GRAU .. string.format(L["Vorgemerkt: %s für %s. Ist der Spieler zu weit weg, wird der Gegenstand beim nächsten Handel mit ihm automatisch eingelegt. |cffffff78/kl wurf offen|r zeigt alle."], link, name) .. "|r")
     end
@@ -1486,7 +1486,7 @@ ergebnisZeigen = function(link)
             sag(GRAU .. L["Niemand hat gewürfelt."] .. "|r")
             if warum then print(GRAU .. "  (" .. warum .. ")|r") end     -- Entwicklerdiagnose, nur wenn doch Würfe da waren
         end
-        entzauberZeigen(link, true)          -- ⭐ Vorschlag: zum Entzaubern vergeben
+        entzauberZeigen(link, true)          -- Vorschlag: zum Entzaubern vergeben
         return
     end
     ergebnisBauen()
@@ -1515,13 +1515,13 @@ end
 --  Entzaubern: Gegenstand ohne Wurf an einen Verzauberer
 -- =====================================================================
 
---- ⭐ Wuerfelt niemand, geht der Gegenstand zum Entzaubern an einen Spieler mit
+--- Wuerfelt niemand, geht der Gegenstand zum Entzaubern an einen Spieler mit
 --  Verzauberkunst. Die Verzauberer stehen in den Einstellungen (`verzauberer`).
 --  Das Fenster erscheint, wenn die Wuerfelzeit ohne einen Wurf ablief, und
 --  laesst sich ueber den Knopf *Entzaubern* im Ergebnis oder `/kl wurf
 --  entzaubern` jederzeit oeffnen. Der Plündermeister bestaetigt mit *Vergeben*.
 --
---  ⚠️ Das zaehlt dem Verzauberer NICHT als Beute: Es kommt kein Eintrag in die
+--  Achtung: Das zaehlt dem Verzauberer NICHT als Beute: Es kommt kein Eintrag in die
 --  Historie (Beutemeldung und Handel werden dafuer uebergangen), nur eine Zeile
 --  im Gruppenchat.
 local ENT_ZEILEN = 6
@@ -1767,7 +1767,7 @@ if hooksecurefunc then
     if CFU and CFU.InsertLink then pcall(hooksecurefunc, CFU, "InsertLink", linkEinfuegen) end
 end
 
---- ⭐ Der Plündermeister öffnet ein Beutefenster: Ist etwas darin, das zählt
+--- Der Plündermeister öffnet ein Beutefenster: Ist etwas darin, das zählt
 --  (Qualität und Ort wie bei der Aufzeichnung), geht der Startdialog von selbst
 --  auf, damit er die Verteilung gleich anstoßen kann (Nutzerwunsch 15.10.2026).
 --  Nur im Dienst (Rolle.Aktiv), nur für den Plündermeister selbst, abschaltbar.
@@ -1806,7 +1806,7 @@ end)
 --  Diagnose: geht die Zuteilung ueber das Beutefenster?
 -- =====================================================================
 
---- ⭐ Fuer Stufe 2 (Item ueber das Addon zuteilen): Was sieht das Addon, solange
+--- Fuer Stufe 2 (Item ueber das Addon zuteilen): Was sieht das Addon, solange
 --  das Beutefenster offen ist? Nur lesen, es wird nichts zugeteilt.
 --  @return Liste von Zeilen
 function Wurf.Beutetest()
@@ -1844,7 +1844,7 @@ function Wurf.Beutetest()
     return z
 end
 
--- ⭐ Das Ende eines Wurfs darf nicht am Fenster haengen: Wer das Wuerfelfenster
+-- Das Ende eines Wurfs darf nicht am Fenster haengen: Wer das Wuerfelfenster
 -- mit dem Kreuz schliesst, hat keinen OnUpdate mehr — der Wurf liefe ewig weiter
 -- (und jeder spaetere /roll gehoerte noch zum alten Gegenstand).
 local ticker = CreateFrame("Frame")
@@ -1855,7 +1855,7 @@ ticker:SetScript("OnUpdate", function(s, dt)
     s.t = 0
     if aktiv and time() >= aktiv.ende then pcall(Wurf.Ende) end
 
-    -- ⭐ Hat jeder in der Gruppe gewählt (Haupt, Zweit oder Passen), endet der Wurf früh — nur beim Starter,
+    -- Hat jeder in der Gruppe gewählt (Haupt, Zweit oder Passen), endet der Wurf früh — nur beim Starter,
     -- der es allen meldet. Mindestens 2 s nach dem Start, damit nichts unterwegs verloren geht.
     if aktiv and aktiv.selbst and (time() - (aktiv.ende - aktiv.dauer)) >= 2 then
         local ok, gw, gs = pcall(wurfStand)

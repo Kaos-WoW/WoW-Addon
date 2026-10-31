@@ -5,7 +5,7 @@
     Events. Dadurch laeuft diese Datei im Spiel UND in einem gewoehnlichen
     Lua-Interpreter, und der Pruefstand kann sie ohne Client testen.
 
-    ⭐ **Alles Rechnerische liegt hier**, auch das Zusammenfuehren zweier
+    Alles Rechnerische liegt hier, auch das Zusammenfuehren zweier
     Historien, die Pruefsummen fuer den Abgleich und die Wahl des
     Schreibers. Dadurch ist es ohne Client pruefbar — und genau die Teile,
     bei denen ein Fehler still Daten verfaelscht, haben ihre Tests.
@@ -33,10 +33,10 @@ Kern.ENTZAUBERT = "||de||"
 
 --- Zaehlt diese Vergabe als Zuteilung an einen Spieler?
 --
---  ⚠️ Drei Faelle fallen heraus, und jeder aus einem eigenen Grund:
---  * **Entzaubert** — der Gegenstand ging an niemanden.
---  * **Bonus-Beute** — zusaetzliche Beute ausserhalb der Vergabe.
---  * **Unvollstaendig** — ohne Gewinner oder Zeitstempel nicht auswertbar.
+--  Achtung: Drei Faelle fallen heraus, und jeder aus einem eigenen Grund:
+--  * Entzaubert — der Gegenstand ging an niemanden.
+--  * Bonus-Beute — zusaetzliche Beute ausserhalb der Vergabe.
+--  * Unvollstaendig — ohne Gewinner oder Zeitstempel nicht auswertbar.
 --
 --  @return true, oder false und der Grund
 function Kern.Zaehlt(e)
@@ -51,7 +51,7 @@ end
 
 --- Schluessel, unter dem ein Spieler gefuehrt wird.
 --
---  ⚠️ Der Gewinner steht mal mit, mal ohne Realm — je nachdem,
+--  Achtung: Der Gewinner steht mal mit, mal ohne Realm — je nachdem,
 --  ob die Vergabe lokal entstand oder ueber die Gruppe hereinkam. Ohne
 --  Vereinheitlichung steht derselbe Spieler zweimal in der Liste.
 --  Das setzt eine Gilde auf einem Realm voraus; zwei Gleichnamige von
@@ -74,19 +74,19 @@ end
 
 --- Wer hat wie viel bekommen.
 --
---  Sortiert nach Hauptbedarf. ⚠️ Zweitbedarf wird getrennt gefuehrt und
+--  Sortiert nach Hauptbedarf. Achtung: Zweitbedarf wird getrennt gefuehrt und
 --  fliesst NICHT in die Reihenfolge ein: Wer einen Gegenstand fuer die
 --  Zweitrolle bekommt, hat damit keinen Anspruch verbraucht. Er steht
 --  trotzdem da, weil die Leitung ihn sehen will.
 --
---  ⚠️ **Wer nichts bekommen hat, steht in der Historie nicht.**
+--  Achtung: Wer nichts bekommen hat, steht in der Historie nicht.
 --  Ausgerechnet der ist aber der Interessanteste, wenn gerade gewuerfelt
 --  wird. Darum nimmt `pflicht` Namen entgegen, die auch mit null
 --  Vergaben in der Liste auftauchen muessen.
 --
 --  @param historie  Tabelle: Pruefsumme -> Eintrag
 --  @param seit      Zeitstempel, ab dem gezaehlt wird; nil = alles
---  ⭐ `nur` ist das Gegenstueck: Dann zaehlen und erscheinen AUSSCHLIESSLICH
+--  `nur` ist das Gegenstueck: Dann zaehlen und erscheinen AUSSCHLIESSLICH
 --  diese Namen (die Spieler, die gerade in der Gruppe stehen). Wer nicht
 --  dazugehoert, fehlt in Liste und Summe. Ein Name der Historie ohne
 --  Nachnamen wird dem Namen MIT Nachnamen aus `nur` zugeschlagen, damit
@@ -104,7 +104,7 @@ function Kern.Bilanz(historie, seit, pflicht, nur, daten)
 
     local nach, gesamt, aeltester = {}, 0, nil
     local gemerkt = {}
-    -- ⭐ „Items pro Abend“ (Verteilung.lua): Wertung = (Items im Fenster + Korrektur + Schnitt x k) / (Abende + k)
+    -- „Items pro Abend“ (Verteilung.lua): Wertung = (Items im Fenster + Korrektur + Schnitt x k) / (Abende + k)
     local ab = daten and daten.abend
 
     -- Mit `nur`: der passende Name aus der Liste oder nil
@@ -190,7 +190,7 @@ function Kern.Bilanz(historie, seit, pflicht, nur, daten)
     liste.regel = daten and daten.heuteRegel or nil
     liste.leicht = daten and daten.heuteLeicht or nil
 
-    -- ⭐ Wertung und Vorrang (Golf-Prinzip):
+    -- Wertung und Vorrang (Golf-Prinzip):
     -- Wer die niedrigste Wertung hat, hat Vorrang (Niedrig = zuerst).
     table.sort(liste, function(a, b)
         if a.wertung ~= b.wertung then return a.wertung < b.wertung end
@@ -229,7 +229,7 @@ end
 
 --- Verschiedene Kalendertage mit mindestens einer Vergabe.
 --
---  ⚠️ Das ist NICHT Anwesenheit. Wer da war und nichts bekam, steht in
+--  Achtung: Das ist NICHT Anwesenheit. Wer da war und nichts bekam, steht in
 --  den Daten nirgends. Die Zahl taugt als Bezugsgroesse fuer „viel"
 --  und „wenig", nicht als Teilnahmenachweis.
 --
@@ -250,8 +250,8 @@ end
 
 --- Reihenfolge waehrend eines Wurfs.
 --
---  ⭐ Wer gewuerfelt hat, steht oben — und dort **der mit den wenigsten
---  Stuecken zuerst**, bei gleicher Stueckzahl der mit dem hoechsten Wurf.
+--  Wer gewuerfelt hat, steht oben — und dort der mit den wenigsten
+--  Stuecken zuerst, bei gleicher Stueckzahl der mit dem hoechsten Wurf.
 --  Genau diese Frage stellt sich der Pluendermeister in dem Moment. Alle uebrigen folgen in der gewohnten Reihenfolge,
 --  damit der Ueberblick nicht verlorengeht.
 --
@@ -270,7 +270,7 @@ function Kern.WurfReihenfolge(liste, istWuerfler, wurfWert)
         return 2
     end
 
-    -- ⭐ Proberaid (§ 4): Wer am ersten Abend im Kader ist, hat keine Lootberechtigung
+    -- Proberaid (§ 4): Wer am ersten Abend im Kader ist, hat keine Lootberechtigung
     -- und gilt hier nie als Wuerfler.
     local function wuerfelt(e)
         if e.proberaid then return false end
@@ -339,7 +339,7 @@ function Kern.WurfReihenfolge(liste, istWuerfler, wurfWert)
 
         if ra >= 2 then
             -- Hauptbedarf:
-            -- 0. ⭐ „Heute schon ein Item“ (streng): Wer an diesem Abend noch keins hat, kommt zuerst;
+            -- 0. „Heute schon ein Item“ (streng): Wer an diesem Abend noch keins hat, kommt zuerst;
             --    die Wertung ordnet nur unter denen mit gleich vielen Items heute.
             if liste.regel == "streng" then
                 local ha, hb = a.heute or 0, b.heute or 0
@@ -398,19 +398,19 @@ end
 
 Kern.FENSTER_ABENDE = 6
 Kern.FAKTOR_UNENTSCHULDIGT = 1.5
--- ⭐ Wer angemeldet war und nicht erschien, bekommt mindestens so viele Wertungspunkte
+-- Wer angemeldet war und nicht erschien, bekommt mindestens so viele Wertungspunkte
 -- (Gildenleitung 17.10.2026): Faktor 1,5, aber nie weniger als 2 Punkte.
 Kern.MIN_ZUSCHLAG_UNENTSCHULDIGT = 2.0
--- ⭐ Anhebung (§ 3, Gildenleitung 17.10.2026): Wer weit hinter allen liegt, wird auf den Niedrigsten
+-- Anhebung (§ 3, Gildenleitung 17.10.2026): Wer weit hinter allen liegt, wird auf den Niedrigsten
 -- der Kaderspieler im Raid PLUS diesen Abstand gesetzt — hinter sie, ohne sicheres Item.
 Kern.ANHEBUNG_ABSTAND = 2
 
--- ⭐ Die AUTOMATISCHE Anhebung (§ 3: wer mehr als 1 Punkt unter dem Niedrigsten liegt, kommt auf Niedrigster + 2) ist
+-- Die AUTOMATISCHE Anhebung (§ 3: wer mehr als 1 Punkt unter dem Niedrigsten liegt, kommt auf Niedrigster + 2) ist
 -- seit dem 19.10.2026 AUS (Entscheid der Gildenleitung: die Zuschläge für Fehlen reichen, die Anhebung durfte keine
 -- Strafe für Anwesende sein). Es bleibt die manuelle Anhebung (Anwesenheit.AnhebungSetzen, Einstellungen → Gruppen,
 -- `/kl anhebung <Name>`) und der Einstieg der Neulinge am 2. Abend. Die Rechnung steht weiter hier und in den Tests.
 Kern.AUTO_ANHEBUNG = false
--- ⭐ „Anmeldung vergessen" (Gildenleitung 17.10.2026): Wer innerhalb von `VERGESSEN_FENSTER` Raidabenden
+-- „Anmeldung vergessen" (Gildenleitung 17.10.2026): Wer innerhalb von `VERGESSEN_FENSTER` Raidabenden
 -- MEHR als `VERGESSEN_SCHWELLE` Mal weder an- noch abgemeldet war und nicht kam, wird wie unentschuldigt
 -- behandelt (Faktor 1,5, mindestens 2 Punkte). Davor gilt der Abend wie eine normale Abmeldung.
 Kern.VERGESSEN_SCHWELLE = 2
@@ -467,7 +467,7 @@ function Kern.ZuschlagUnentschuldigt(schnitt)
 end
 
 --- Auf drei Nachkommastellen runden.
---  ⭐ Alle Clients muessen dieselbe Wertung ausrechnen: Zuschlaege werden mit drei
+--  Alle Clients muessen dieselbe Wertung ausrechnen: Zuschlaege werden mit drei
 --  Stellen uebertragen, und Summen in verschiedener Reihenfolge duerfen sich nicht
 --  in der letzten Gleitkommastelle unterscheiden (Gleichstand wird exakt verglichen).
 function Kern.Runde3(x)
@@ -548,12 +548,12 @@ end
 --
 --  Aus `"%s receives loot: %s."` wird `"^(.-) receives loot: (.-)%.$"`.
 --
---  ⭐ **`%s` wird zu `(.-)`, nicht zu `(%S+)`.** Das ist der Unterschied,
+--  `%s` wird zu `(.-)`, nicht zu `(%S+)`. Das ist der Unterschied,
 --  an dem ein Addon in Forever scheitern kann: Charakternamen duerfen dort ein
 --  Leerzeichen enthalten („Yondaime Kaos"). Ein Muster, das am ersten
 --  Leerzeichen abbricht, verliert den Nachnamen.
 --
---  ⚠️ Verankert mit ^ und $. Dadurch funktioniert auch das traege `(.-)`
+--  Achtung: Verankert mit ^ und $. Dadurch funktioniert auch das traege `(.-)`
 --  am Ende: es muss bis zum Zeilenende reichen.
 --
 --  @return Muster, Zahl der Fundstellen
@@ -574,7 +574,7 @@ function Kern.Muster(vorlage)
     -- 3. Platzhalter durch Fundstellen ersetzen
     roh = roh:gsub("\1(%d+)\2", function(i)
         local p = Platzhalter[tonumber(i)]
-        -- ⚠️ Der Rueckgabewert einer gsub-Funktion wird WOERTLICH eingesetzt;
+        -- Achtung: Der Rueckgabewert einer gsub-Funktion wird WOERTLICH eingesetzt;
         -- Lua verarbeitet darin keine %-Escapes. Also einfaches %, nicht %%.
         if p:sub(-1) == "d" then return "(%d+)" end
         return "(.-)"
@@ -586,7 +586,7 @@ end
 --- Wie Kern.Muster, sagt aber zusaetzlich, welches ARGUMENT der Vorlage jede
 --  Fundstelle ist.
 --
---  ⚠️ Uebersetzte Vorlagen duerfen die Reihenfolge umstellen
+--  Achtung: Uebersetzte Vorlagen duerfen die Reihenfolge umstellen
 --  (`%2$s ... %1$d`). Ohne diese Zuordnung landete der Gegenstand im
 --  Namensfeld. Die Wuerfelmeldungen von Blizzards Fenster
 --  (`Need Roll - %d for %s by %s`) brauchen das.
@@ -615,7 +615,7 @@ function Kern.Argumente(text, muster, nummern)
     return A
 end
 
--- ⭐ Die Bereiche, die als Haupt- und als Zweitbedarf gelten (einstellbar,
+-- Die Bereiche, die als Haupt- und als Zweitbedarf gelten (einstellbar,
 -- Standard 1-100 und 1-99). Erfassung.lua haelt sie in den gespeicherten Daten
 -- und setzt sie hier; Wurf.lua uebernimmt waehrend eines Wurfs die des Leiters.
 Kern.BEREICHE = { haupt = { 1, 100 }, zweit = { 1, 99 } }
@@ -643,7 +643,7 @@ end
 
 --- Der Wurfbereich sagt, wofuer gewuerfelt wurde.
 --  Die Gilde wuerfelt `/rnd 100` fuer Hauptbedarf und `/rnd 50` fuer
---  Zweitbedarf. ⚠️ Alles andere ist kein Bedarfswurf und zaehlt nicht —
+--  Zweitbedarf. Achtung: Alles andere ist kein Bedarfswurf und zaehlt nicht —
 --  lieber nichts erfassen als etwas Falsches.
 --  @return "haupt", "zweit" oder nil
 function Kern.Bedarfsart(min, max)
@@ -668,7 +668,7 @@ end
 
 --- Sind das derselbe Spieler?
 --
---  ⚠️ Forever kennt Nachnamen („Yondaime Kaos"). Manche Quellen nennen sie,
+--  Achtung: Forever kennt Nachnamen („Yondaime Kaos"). Manche Quellen nennen sie,
 --  andere nur den Vornamen. Fehlt auf EINER Seite der Nachname, genuegt der
 --  gleiche Vorname. Haben beide einen, muessen sie ganz uebereinstimmen —
 --  sonst waeren „Yondaime Kaos" und „Yondaime Nuhkomm" derselbe.
@@ -701,10 +701,10 @@ end
 
 --- Pruefsumme einer Historie.
 --
---  ⭐ Reihenfolgeunabhaengig (Summe), damit zwei Spieler mit denselben
+--  Reihenfolgeunabhaengig (Summe), damit zwei Spieler mit denselben
 --  Eintraegen dieselbe Zahl bekommen, egal wie ihre Tabelle gewachsen ist.
 --
---  ⚠️ `alias` sind Kennungen, die als Doppelgaenger verworfen wurden. Sie
+--  Achtung: `alias` sind Kennungen, die als Doppelgaenger verworfen wurden. Sie
 --  zaehlen MIT: Hat A „X" und kennt „Y" als Alias, B umgekehrt, kommt bei
 --  beiden dieselbe Summe heraus. Ohne das waeren sie fuer immer
 --  „verschieden", und der Abgleich liefe endlos.
@@ -714,7 +714,7 @@ function Kern.Pruefsumme(historie, alias)
     local n, summe = 0, 0
     for id, e in pairs(historie or {}) do
         n = n + 1
-        -- ⭐ Der Zustand „zurueckgenommen" gehoert in die Summe: Sonst saehe fuer
+        -- Der Zustand „zurueckgenommen" gehoert in die Summe: Sonst saehe fuer
         -- jemanden, der bei der Ruecknahme nicht dabei war, alles „gleich" aus
         -- und er erfuehre es nie.
         summe = (summe + Kern.Hash(e.zurueck and (id .. "!") or id)) % MODUL
@@ -726,7 +726,7 @@ function Kern.Pruefsumme(historie, alias)
 end
 
 --- Pruefsumme je Tag (Tagesschluessel kommt von `tagOf`).
---  ⚠️ Der Aufrufer nimmt UTC, nicht die Ortszeit: Wer in einer anderen
+--  Achtung: Der Aufrufer nimmt UTC, nicht die Ortszeit: Wer in einer anderen
 --  Zeitzone spielt, haette sonst andere Tage und damit nie dieselbe Summe.
 --  @return Tabelle Tag -> { n, summe }
 function Kern.Tagesstand(historie, alias, tagOf)
@@ -775,7 +775,7 @@ function Kern.TageKodieren(tage)
     table.sort(schluessel)
     local teile = {}
     for _, t in ipairs(schluessel) do
-        -- ⚠️ `%.0f`, nie `%d`: Summen reichen bis 2^32. `%d` schneidet in
+        -- Achtung: `%.0f`, nie `%d`: Summen reichen bis 2^32. `%d` schneidet in
         -- manchen Lua-Fassungen bei 2^31 ab (-2147483648), und die Gegenseite
         -- wuerde den Tag mit dem Minuszeichen verwerfen.
         teile[#teile + 1] = string.format("%s:%d:%.0f", t, tage[t].n, tage[t].summe)
@@ -796,7 +796,7 @@ end
 --  Zusammenfuehren
 -- =====================================================================
 
---- ⭐ Fuehrt eingehende Eintraege in eine Historie ein — ohne je etwas zu
+--- Fuehrt eingehende Eintraege in eine Historie ein — ohne je etwas zu
 --  ueberschreiben oder zu loeschen.
 --
 --  Drei Wege fuer einen eingehenden Eintrag:
@@ -805,12 +805,12 @@ end
 --      die Kennung wandert in `alias`, damit die Pruefsummen uebereinstimmen
 --    * sonst                                            -> neu
 --
---  ⚠️ Der Doppelgaenger-Weg ist eine Annaeherung: Gewinnt jemand denselben
+--  Achtung: Der Doppelgaenger-Weg ist eine Annaeherung: Gewinnt jemand denselben
 --  Gegenstand zweimal binnen `fenster` Sekunden, geht der zweite verloren.
 --  Das ist selten; systematisches Doppelzaehlen waere schlimmer.
 --
 --  Eine Ausnahme von „nichts aendern": Meldet der Eingehende einen Eintrag
---  als **zurueckgenommen**, wird das uebernommen. Das Merkmal kann nur von
+--  als zurueckgenommen, wird das uebernommen. Das Merkmal kann nur von
 --  „nein" auf „ja" wechseln und nie zurueck — so ist es ein Zusammenfuehren
 --  und kein Ueberschreiben, und alle Seiten kommen zum selben Ergebnis.
 --
@@ -892,7 +892,7 @@ end
 
 --- Ein Eintrag als Zeile.
 --  Felder: Kennung ; Name ; Gegenstand ; Zeit ; Art ; Gruppe ; Wurf ; Zurueck
---  ⚠️ Der Verweis (itemLink) wird NICHT mitgeschickt: Er ist lang und
+--  Achtung: Der Verweis (itemLink) wird NICHT mitgeschickt: Er ist lang und
 --  enthaelt `|`. Der Empfaenger holt ihn ueber die Gegenstandsnummer.
 function Kern.Kodieren(id, e)
     return table.concat({
@@ -910,7 +910,7 @@ function Kern.Kodieren(id, e)
 end
 
 --- Zeile -> id, Eintrag; oder nil und ein Grund.
---  ⚠️ Alles, was von aussen kommt, wird geprueft: Namenslaenge, Zahlen,
+--  Achtung: Alles, was von aussen kommt, wird geprueft: Namenslaenge, Zahlen,
 --  ein vernuenftiger Zeitraum. Eine kaputte oder boesartige Zeile darf
 --  hoechstens abgelehnt werden, nie die Historie verfaelschen.
 function Kern.Dekodieren(zeile, jetzt)
@@ -951,7 +951,7 @@ end
 
 --- Packt Zeilen in Nachrichten bis `grenze` Zeichen.
 --  Trenner ist `~` (innerhalb der Zeilen immer geschuetzt).
---  ⚠️ Eine einzelne Zeile, die allein schon zu lang ist, bekommt eine
+--  Achtung: Eine einzelne Zeile, die allein schon zu lang ist, bekommt eine
 --  eigene Nachricht und wird vom Sender abgelehnt — nicht gekappt: eine
 --  abgeschnittene Zeile waere ein falscher Eintrag.
 function Kern.Pakete(zeilen, grenze)
@@ -1061,7 +1061,7 @@ function Kern.BuchAnhebungKodieren(id, h)
 end
 
 --- Zeile -> Satz (Tabelle mit `typ`), oder nil und ein Grund.
---  ⚠️ Alles von aussen wird geprueft und begrenzt; eine kaputte Zeile darf
+--  Achtung: Alles von aussen wird geprueft und begrenzt; eine kaputte Zeile darf
 --  hoechstens abgelehnt werden, nie die Wertung verfaelschen.
 function Kern.BuchDekodieren(zeile, jetzt)
     if type(zeile) ~= "string" or #zeile > 250 then return nil, "kein Text" end
@@ -1312,14 +1312,14 @@ end
 --  Wer zeichnet auf?
 -- =====================================================================
 
---- ⭐ Wer in der Gruppe fuehrt die Historie?
+--- Wer in der Gruppe fuehrt die Historie?
 --
 --  Nur EINER soll mitschreiben. Sonst entstuende fuer jeden Drop ein
 --  Eintrag je Teilnehmer, und der Abgleich muesste sie wieder
 --  zusammenfuehren. Entscheid des Gildenleiters (14.10.2026): der
 --  Pluendermeister, und gibt es keinen, der Schlachtzugsleiter.
 --
---  ⚠️ Die Wahl haengt daran, WER das Addon hat. Hat der Pluendermeister es
+--  Achtung: Die Wahl haengt daran, WER das Addon hat. Hat der Pluendermeister es
 --  nicht, springt die Reihenfolge weiter (Leiter, dann Assistenten) —
 --  sonst ginge der ganze Abend verloren.
 --

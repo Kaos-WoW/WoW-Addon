@@ -1,7 +1,7 @@
 --[[----------------------------------------------------------------------
     Rolle.lua  —  Wer in der Gruppe zeichnet auf?
 
-    ⭐ Entscheid des Gildenleiters (14.10.2026): **nur der Pluendermeister**
+    Entscheid des Gildenleiters (14.10.2026): nur der Pluendermeister
     fuehrt die Historie; gibt es keinen, der Schlachtzugsleiter (als
     Rueckfall). Alle anderen empfangen nur.
 
@@ -12,7 +12,7 @@
     Die Wahl selbst steht in Kern.Schreiber (ohne WoW-API, getestet). Hier
     wird nur die Gruppe gelesen und in Kandidaten uebersetzt.
 
-    ⚠️ Der Pluendermeister wird nur gewaehlt, wenn er das Addon auch hat.
+    Achtung: Der Pluendermeister wird nur gewaehlt, wenn er das Addon auch hat.
     Das wissen wir aus den Hallo-Meldungen (Abgleich.lua). Bis sie
     eintreffen, schreibt zur Not auch der Leiter mit — eine doppelte
     Zeile faengt der Abgleich ab, eine fehlende nicht.
@@ -57,7 +57,7 @@ end
 Rolle.Einheiten = einheiten
 
 --- Die Beutemethode als Text: "master", "group", ...
---  ⚠️ Versionsbewusst: Classic liefert den Text, die Mainline-Fassung eine
+--  Achtung: Versionsbewusst: Classic liefert den Text, die Mainline-Fassung eine
 --  Zahl (2 = Meisterplünderer). Gemessen wird, was da ist.
 local function lootMethode()
     local roh = rawget(_G, "GetLootMethod")
@@ -157,7 +157,7 @@ end
 --  Entscheid
 -- =====================================================================
 
---- ⭐ Ist das Addon gerade im Dienst? Nur in einer Gruppe mit Plündermeister
+--- Ist das Addon gerade im Dienst? Nur in einer Gruppe mit Plündermeister
 --  als Beutemethode (Entscheid des Gildenleiters, 15.10.2026). Bei Gruppen-
 --  beute, Bedarf/Gier & Co. tut es nichts: keine Aufzeichnung, kein
 --  aufspringendes Fenster, keine Wurfanzeige. Die Methode wird bei jedem
@@ -175,7 +175,7 @@ function Rolle.Aktiv()
     if nutzung == "nein" then
         return false, L["Du hast KaosLoot für diese Gruppe abgelehnt – das Addon schläft"]
     elseif nutzung ~= "ja" then
-        -- ⭐ Fragen muss nur der Plündermeister; alle anderen warten auf seine Antwort (Nutzung.lua)
+        -- Fragen muss nur der Plündermeister; alle anderen warten auf seine Antwort (Nutzung.lua)
         if Rolle.IchBinPluendermeister() then
             return false, L["KaosLoot wartet auf deine Antwort – /kl nutzung"]
         end
@@ -189,7 +189,7 @@ function Rolle.Methode()
     return (lootMethode())
 end
 
---- ⭐ Die Antwort auf „KaosLoot nutzen?" (Nutzung.lua) für die aktuelle Gruppe.
+--- Die Antwort auf „KaosLoot nutzen?" (Nutzung.lua) für die aktuelle Gruppe.
 --  @return "ja", "nein" oder nil (noch nicht gefragt/beantwortet)
 function Rolle.Nutzung()
     local v = ns.Erfassung.Einstellungen().nutzung
@@ -205,7 +205,7 @@ function Rolle.NutzungSetzen(wert, quelle)
     d.nutzung = (wert == "ja" or wert == "nein") and wert or nil
     d.nutzungQuelle = d.nutzung and (quelle == "leiter" and "leiter" or "selbst") or nil
     if ns.Nutzung then ns.Nutzung.Entschieden(d.nutzung) end
-    -- ⭐ Antwortet der Plündermeister, gilt es für alle in der Gruppe mit dem Addon
+    -- Antwortet der Plündermeister, gilt es für alle in der Gruppe mit dem Addon
     if d.nutzung and quelle ~= "leiter" and ns.Nutzung and ns.Nutzung.Verkuenden then
         pcall(ns.Nutzung.Verkuenden)
     end
@@ -225,7 +225,7 @@ function Rolle.IchSchreibe()
     local d = ns.Erfassung.Einstellungen()
     local modus = d.schreiben or "auto"
 
-    -- ⭐ Ohne Gruppe wird NIE mitgeschrieben — auch nicht bei „immer"
+    -- Ohne Gruppe wird NIE mitgeschrieben — auch nicht bei „immer"
     -- (Entscheid des Gildenleiters, 14.10.2026): Das Addon ist fuer
     -- Gruppeninhalt gedacht. Wer allein etwas Seltenes bekommt, gehoert
     -- nicht in die Historie, und Fuenfer-Instanzen dienen nur dem Erproben
@@ -287,14 +287,14 @@ function Rolle.Berechtigt(sender)
 end
 
 --- Ist der Absender in unserer Gruppe — und in unserer Gilde?
---  ⚠️ Gilde, weil Fremde im Raid (Gaeste) keine Eintraege einschleusen
+--  Achtung: Gilde, weil Fremde im Raid (Gaeste) keine Eintraege einschleusen
 --  duerfen. Findet sich der Absender nicht, ist die Antwort Nein: lieber
 --  einen Abgleich verpassen als fremde Daten annehmen.
 --  @return gilde (bool), unit oder nil
 function Rolle.Absender(sender)
     for _, E in ipairs(einheiten()) do
         if Kern.GleicherSpieler(nameVon(E.unit), sender) then
-            -- ⚠️ Fehlt die Pruefung im Client, laesst sie sich nicht
+            -- Achtung: Fehlt die Pruefung im Client, laesst sie sich nicht
             -- erzwingen; dann gilt der Absender als Mitglied.
             local gilde = true
             if UnitIsInMyGuild then gilde = UnitIsInMyGuild(E.unit) and true or false end
@@ -306,7 +306,7 @@ end
 
 --- Namen der aktuellen Gruppe (ohne Gruppe: nur man selbst).
 --  @param nurGilde  nur Mitglieder der eigenen Gilde (keine Gaeste).
---                   ⚠️ Fehlt die Pruefung im Client, gelten alle als Mitglied.
+--                   Achtung: Fehlt die Pruefung im Client, gelten alle als Mitglied.
 function Rolle.Namen(nurGilde)
     local liste = {}
     for _, E in ipairs(einheiten()) do

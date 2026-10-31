@@ -1,7 +1,7 @@
 --[[----------------------------------------------------------------------
     Befehle.lua  —  /kl
 
-    ⭐ **Kein Befehl darf still scheitern.** WoW verschluckt Laufzeitfehler
+    Kein Befehl darf still scheitern. WoW verschluckt Laufzeitfehler
     in Addons, solange scriptErrors aus ist — und das ist die
     Voreinstellung. Der Befehl tut dann scheinbar ueberhaupt nichts, und
     man sucht an der falschen Stelle. Darum laeuft jeder Unterbefehl
@@ -75,13 +75,13 @@ end
 
 -- =====================================================================
 
---- ⭐ Historie leeren: erst fragen, dann tun, vorher sichern.
+--- Historie leeren: erst fragen, dann tun, vorher sichern.
 local resetBereit, resetGildeBereit = nil, nil
 
 befehle["reset"] = function(arg)
     arg = (arg or ""):lower()
 
-    -- ⭐ Gildenweit: leert die Daten bei allen (Reset-Marke, siehe Erfassung.GildenReset)
+    -- Gildenweit: leert die Daten bei allen (Reset-Marke, siehe Erfassung.GildenReset)
     local gilde = arg:match("^gilde%s*(.*)$") or arg:match("^guild%s*(.*)$")
     if gilde then
         if not (ns.Konfig.DarfWurzel and ns.Konfig.DarfWurzel()) then
@@ -423,9 +423,9 @@ befehle["bench"] = befehle["bank"]
 befehle["abwesenheit"] = befehle["bank"]
 befehle["absence"] = befehle["bank"]
 
---- ⭐ Ausdrückliche Abmeldung: `/kl abmeldung <Name>` setzt oder hebt sie auf, `/kl abmeldung alle`
+--- Ausdrückliche Abmeldung: `/kl abmeldung <Name>` setzt oder hebt sie auf, `/kl abmeldung alle`
 --  setzt alle noch offenen Spieler als abgemeldet.
---- ⭐ Einteilung je Tag und Gruppe: `/kl einteilung` oeffnet die Ansicht, `/kl einteilung status` zeigt die
+--- Einteilung je Tag und Gruppe: `/kl einteilung` oeffnet die Ansicht, `/kl einteilung status` zeigt die
 --  letzten Meldungen, `/kl raidkader [Rangnummer]` liest den Raidkader bis zum Rang ein.
 befehle["invite"] = function(rest)
     if not ns.Anwesenheit or not ns.Anwesenheit.GruppeEinladen then
@@ -460,7 +460,7 @@ befehle["einteilung"] = function(rest)
 end
 befehle["assignment"] = befehle["einteilung"]
 
---- ⭐ Wochenabschluss: `/kl woche` zeigt, wer als abgemeldet oder „Keine Meldung“ gebucht würde, `/kl woche ja` bucht,
+--- Wochenabschluss: `/kl woche` zeigt, wer als abgemeldet oder „Keine Meldung“ gebucht würde, `/kl woche ja` bucht,
 --  `/kl woche zurueck` nimmt zurück.
 local function wocheAusgeben(v)
     sag(string.format(L["Woche ab %s: %d Abende je Spieler, Schnitt je Abend %s"], v.montag, v.n,
@@ -593,7 +593,7 @@ befehle["unentschuldigt"] = function(rest)
 end
 befehle["unent"] = befehle["unentschuldigt"]
 
---- ⭐ Anmeldung vergessen (Gildenleitung): weder an- noch abgemeldet und nicht erschienen.
+--- Anmeldung vergessen (Gildenleitung): weder an- noch abgemeldet und nicht erschienen.
 befehle["vergessen"] = function(rest)
     rest = rest and rest:match("^%s*(.-)%s*$") or ""
     if rest == "" then
@@ -738,7 +738,7 @@ end
 
 befehle["role"] = befehle["rolle"]
 
---- ⭐ KaosLoot nur mit Plündermeister und Zustimmung (Nutzung.lua).
+--- KaosLoot nur mit Plündermeister und Zustimmung (Nutzung.lua).
 befehle["nutzung"] = function(arg)
     local wort = (arg or ""):lower():match("^%s*(%S*)")
     local methode = ns.Rolle.Methode()
@@ -785,7 +785,7 @@ befehle["gilde"] = function()
 end
 befehle["guild"] = befehle["gilde"]
 
---- ⭐ Eigenes Wuerfelfenster: `/kl wurf <Link>` startet, `/kl wurf` oeffnet den Dialog,
+--- Eigenes Wuerfelfenster: `/kl wurf <Link>` startet, `/kl wurf` oeffnet den Dialog,
 --  `/kl wurf ende` beendet.
 befehle["wurf"] = function(arg)
     arg = arg or ""
@@ -848,7 +848,7 @@ befehle["wurf"] = function(arg)
 end
 befehle["roll"] = befehle["wurf"]
 
---- ⭐ Verzauberer fuers Entzaubern: anzeigen, eintragen, entfernen.
+--- Verzauberer fuers Entzaubern: anzeigen, eintragen, entfernen.
 --    /kl verzauberer                    zeigt die Liste
 --    /kl verzauberer add Name, Name     tragen ein (Komma trennt)
 --    /kl verzauberer del Name|Nummer    entfernt
@@ -889,7 +889,7 @@ befehle["beutetest"] = function()
 end
 befehle["lootcheck"] = befehle["beutetest"]
 
---- ⭐ Die letzte Vergabe zuruecknehmen: erst zeigen, dann (binnen einer Minute) bestaetigen.
+--- Die letzte Vergabe zuruecknehmen: erst zeigen, dann (binnen einer Minute) bestaetigen.
 --  Einzelne Vergaben nimmt man im Verlauf oder im Spielerdetail zurueck (Knopf „Rückgängig").
 local undoBereit = nil
 
@@ -920,7 +920,7 @@ befehle["rueckgaengig"] = function(arg)
 end
 befehle["undo"] = befehle["rueckgaengig"]
 
---- ⭐ Zurueckgegebene Items, die noch niemand bekommen hat (Regelwerk § 1): Der Punkt bleibt, bis das Item
+--- Zurueckgegebene Items, die noch niemand bekommen hat (Regelwerk § 1): Der Punkt bleibt, bis das Item
 --  neu vergeben oder entzaubert ist. Ist es anderweitig weitergegeben worden, schliesst man es hier ab.
 befehle["rueckgabe"] = function(rest)
     local liste = ns.Erfassung.OffeneRueckgaben()
@@ -950,7 +950,7 @@ end
 befehle["returned"] = befehle["rueckgabe"]
 befehle["revert"] = befehle["rueckgaengig"]
 
---- ⭐ Einstellungen teilen (Konfig.lua)
+--- Einstellungen teilen (Konfig.lua)
 befehle["anhebung"] = function(arg)
     local name = tostring(arg or ""):match("^%s*(.-)%s*$")
     if name == "" then
@@ -985,7 +985,7 @@ befehle["einladewort"] = function(arg)
 end
 befehle["invitekeyword"] = befehle["einladewort"]
 
---- ⭐ Korrektur der Leitung: `/kl korrektur <Name> <Wert> <Kommentar>` (Name mit Leerzeichen in Anfuehrungszeichen).
+--- Korrektur der Leitung: `/kl korrektur <Name> <Wert> <Kommentar>` (Name mit Leerzeichen in Anfuehrungszeichen).
 befehle["korrektur"] = function(arg)
     arg = tostring(arg or "")
     local name, wert, text = arg:match('^%s*"([^"]+)"%s+([%-%+]?[%d%.,]+)%s+(.+)$')
@@ -1002,7 +1002,7 @@ befehle["korrektur"] = function(arg)
 end
 befehle["correction"] = befehle["korrektur"]
 
---- ⭐ Wie die Wertung zustande kommt: `/kl verfahren` zeigt, `/kl verfahren zuschlag|abend` stellt um (nur Leitung).
+--- Wie die Wertung zustande kommt: `/kl verfahren` zeigt, `/kl verfahren zuschlag|abend` stellt um (nur Leitung).
 befehle["verfahren"] = function(arg)
     local V = ns.Verteilung
     local was = tostring(arg or ""):lower():match("^%s*(.-)%s*$")

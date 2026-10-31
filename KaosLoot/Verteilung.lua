@@ -19,7 +19,7 @@
     Die Korrektur der Leitung (Plus oder Minus mit Pflichtkommentar) liegt in Anwesenheit.lua; sie wird
     wie eine Anhebung als Satz des Datenbuchs verteilt (Kennung `k_…`).
 
-    ⚠️ Die Rechnung selbst steht in Kern.Bilanz; hier werden nur die Einstellungen gelesen und die Zahlen
+    Achtung: Die Rechnung selbst steht in Kern.Bilanz; hier werden nur die Einstellungen gelesen und die Zahlen
     zusammengesucht (`Verteilung.AbendDaten`, aufgerufen aus Anwesenheit.ZuschlaegeDaten).
 ------------------------------------------------------------------------]]
 

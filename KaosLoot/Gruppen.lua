@@ -2,17 +2,17 @@
     Gruppen.lua  —  Beschriftung und Kader
 
     Eine Gruppe ist zweierlei:
-      * eine **Beschriftung** (z. B. „40er", „10er"): Jede Vergabe merkt
+      * eine Beschriftung (z. B. „40er", „10er"): Jede Vergabe merkt
         sich die beim Eintragen aktive Gruppe, die Ansicht laesst sich
         auf eine Gruppe einschraenken;
-      * ein **Kader**: eine Namensliste, die ohne Gruppe in der Liste
+      * ein Kader: eine Namensliste, die ohne Gruppe in der Liste
         steht — auch fuer Spieler ohne Vergabe.
 
-    ⭐ In einer Gruppe zeigt die Uebersicht nur die Spieler, die gerade bei
+    In einer Gruppe zeigt die Uebersicht nur die Spieler, die gerade bei
     dir sind (Fenster.lua, Kern.Bilanz mit `nur`). Der Kader zaehlt dann
     nicht; er ist die Grundlage, wenn man ausserhalb einer Gruppe nachsieht.
 
-    ⭐ **Mitgliederabgleich** (frueher „Auffuellen"): Sind Gildenraenge
+    Mitgliederabgleich (frueher „Auffuellen"): Sind Gildenraenge
     gewaehlt, ist der Kader GENAU die Mitglieder dieser Raenge — wer neu
     hinzukommt, wird aufgenommen, wer die Gilde oder den Rang verlaesst,
     faellt weg. Das ist sicher, weil die Raenge die Quelle sind und nicht
@@ -23,7 +23,7 @@
       * `extra`  von Hand ergaenzt, bleibt immer erhalten
     Die Liste, die man sieht, ist beides zusammen.
 
-    ⚠️ Schutz vor einer halb geladenen Gildenliste: Wuerde der Abgleich
+    Achtung: Schutz vor einer halb geladenen Gildenliste: Wuerde der Abgleich
     ploetzlich auffaellig viele entfernen, fragt er erst nach (Antwort:
     gleiche Taste nochmal innerhalb von zwei Minuten). Das automatische
     Abgleichen beim Anmelden entfernt in dem Fall gar nichts.
@@ -43,7 +43,7 @@ local function db()
     return d
 end
 
---- ⚠️ Alte Staende (vor dem Mitgliederabgleich) hatten nur `kader`, von Hand
+--- Achtung: Alte Staende (vor dem Mitgliederabgleich) hatten nur `kader`, von Hand
 --  gepflegt oder gefuellt. Das alles gilt jetzt als Handarbeit (`extra`),
 --  damit der erste Abgleich nichts davon loescht.
 local function migriere(G)
@@ -83,11 +83,11 @@ function Gruppen.Aktiv()
 end
 
 --- @return true, oder false und ein Grund
---- ⭐ Der reservierte „Gruppenname“ für die Bench in der Einteilung (Entscheid 18.10.2026): Wer dort steht, wird
+--- Der reservierte „Gruppenname“ für die Bench in der Einteilung (Entscheid 18.10.2026): Wer dort steht, wird
 --  in keiner Gruppe erwartet, erscheint aber in der Abwesenheit jeder Gruppe, falls er einspringen muss.
 Gruppen.BENCH = "Bench"
 
---- ⭐ Zweites reserviertes Ziel in der Einteilung: Spieler, die sich weder an- noch abgemeldet haben („No notice“).
+--- Zweites reserviertes Ziel in der Einteilung: Spieler, die sich weder an- noch abgemeldet haben („No notice“).
 Gruppen.KEINEMELDUNG = "Keine Meldung"
 
 --- Liefert den Namen der Bench für eine Raid-Größe (z. B. „Bench (10er)“).
@@ -122,16 +122,6 @@ function Gruppen.Groesse(name)
     return 40
 end
 
---- Setzt die Raid-Größe einer Gruppe (10, 20 oder 40).
-function Gruppen.GroesseSetzen(name, groesse)
-    groesse = tonumber(groesse)
-    if not (groesse == 10 or groesse == 20 or groesse == 40) then return false end
-    local G = Gruppen.Holen(name)
-    if not G then return false end
-    G.groesse = groesse
-    return true
-end
-
 --- Ist das ein reservierter Name (Bench oder Keine Meldung)?
 function Gruppen.Reserviert(name)
     local n = tostring(name or ""):lower()
@@ -143,7 +133,7 @@ function Gruppen.Anlegen(name, groesse)
     if name == "" then return false, L["kein Name"] end
     if Gruppen.Reserviert(name) then return false, L["Dieser Name ist reserviert."] end
     if #name > 40 then return false, L["Name zu lang (höchstens 40 Zeichen)"] end
-    -- ⚠️ Kein Semikolon und keine Steuerzeichen: Der Name geht beim Abgleich
+    -- Achtung: Kein Semikolon und keine Steuerzeichen: Der Name geht beim Abgleich
     -- mit auf die Reise. Kodieren schuetzt zwar, aber Ruhe ist besser.
     if name:find("[;~|%c]") then return false, L["Zeichen nicht erlaubt"] end
 
@@ -246,7 +236,7 @@ end
 --  Gilde lesen
 -- =====================================================================
 
---- ⭐ Ist jemand im Spiel online? Aus `info.presence` der Gildenliste (C_Club).
+--- Ist jemand im Spiel online? Aus `info.presence` der Gildenliste (C_Club).
 --  Die Werte sind `Enum.ClubMemberPresence`: Online, OnlineMobile (nur die App, nicht im Spiel), Offline,
 --  Away, Busy, Unknown. Frueher zaehlten Offline-Spieler als online (Nutzerfund 17.10.2026: „31 online“,
 --  obwohl fast niemand da war). Fehlt die Enum, gelten die bekannten Zahlen (1 Online, 4 Away, 5 Busy).
@@ -330,7 +320,7 @@ end
 local infoCache = { t = -100, nach = {} }
 
 --- Rang (kleiner = hoeher) und Klasse eines Gildenmitglieds, oder nil.
---  ⚠️ Fuenf Sekunden gemerkt: Die Listen fragen es je Zeile und je Vergleich.
+--  Achtung: Fuenf Sekunden gemerkt: Die Listen fragen es je Zeile und je Vergleich.
 --  @return { rangIndex, klasse } oder nil
 function Gruppen.MitgliedInfo(name)
     local k = Kern.Schluessel(name)
@@ -384,7 +374,7 @@ end
 local rangCache = { t = -100 }
 
 --- Die Raenge der Gilde, vom hoechsten zum niedrigsten.
---  ⚠️ Fuenf Sekunden gemerkt: Das Einstellungsfenster fragt sie je Zeile
+--  Achtung: Fuenf Sekunden gemerkt: Das Einstellungsfenster fragt sie je Zeile
 --  mehrfach, und die Gildenliste durchzugehen ist nicht billig.
 --  @return Liste aus { index, name } oder nil und ein Grund
 function Gruppen.Raenge()
@@ -427,7 +417,7 @@ end
 --  Mitgliederabgleich
 -- =====================================================================
 
---- ⭐ Gleicht den Kader mit den Gildenraengen ab.
+--- Gleicht den Kader mit den Gildenraengen ab.
 --
 --  Mit gewaehlten Raengen: Kader = genau deren Mitglieder (hinzufuegen UND
 --  entfernen). Ohne Raenge: nichts, was sich sicher entfernen liesse — dann
@@ -444,7 +434,7 @@ function Gruppen.Synchronisieren(name, still)
     for _ in pairs(G.raenge) do gewaehlt = true break end
 
     if not gewaehlt then
-        -- ⚠️ Nur in einer Gruppe: Ohne Gruppe liefert Rolle.Namen den Spieler
+        -- Achtung: Nur in einer Gruppe: Ohne Gruppe liefert Rolle.Namen den Spieler
         -- selbst, und der wuerde ungefragt aufgenommen.
         if not (IsInGroup and IsInGroup()) then
             return nil, L["Keine Gruppe und keine Gildenränge gewählt – nichts zum Synchronisieren."]
@@ -518,12 +508,12 @@ function Gruppen.AutoSynchronisieren()
 end
 
 -- =====================================================================
---  ⭐ Raidkader (Pool) und Einteilung je Abend und Gruppe (Entscheid 17.10.2026)
+--  Raidkader (Pool) und Einteilung je Abend und Gruppe (Entscheid 17.10.2026)
 --
 --  Die Gruppen wechseln von Woche zu Woche. Darum gibt es
---    * den **Raidkader**: ein Knopf liest die Gildenliste bis zu einem gewaehlten Gildenrang ein; daraus
+--    * den Raidkader: ein Knopf liest die Gildenliste bis zu einem gewaehlten Gildenrang ein; daraus
 --      laesst sich anklicken, wer in eine Gruppe kommt (statt Namen zu tippen), und
---    * die **Einteilung** je Kalendertag: fuer jeden Spieler steht, in welcher Gruppe er an diesem Tag ist
+--    * die Einteilung je Kalendertag: fuer jeden Spieler steht, in welcher Gruppe er an diesem Tag ist
 --      (hoechstens in einer). Sie wird an alle mit dem Addon verteilt (Nachricht `T`).
 --
 --  Verteilen ohne Streit: Je Spieler und Tag gibt es EINEN Eintrag { Gruppe, Zeit, Urheber }; der juengere
@@ -537,12 +527,6 @@ local function ichName()
         if n and n ~= "" then return n end
     end
     return (UnitName and UnitName("player")) or "Spieler"
-end
-
-local function tabelleKopie(t)
-    local k = {}
-    for a, b in pairs(t or {}) do k[a] = b end
-    return k
 end
 
 --- Die gewählten Ränge für den Raidkader als Set-Tabelle: { [rangIndex] = true }.
@@ -646,7 +630,7 @@ function Gruppen.RaidkaderRang()
     return d.raidkaderRang
 end
 
---- ⭐ Liest die Gildenliste für die gewählten Ränge ein: das ist der Raidkader.
+--- Liest die Gildenliste für die gewählten Ränge ein: das ist der Raidkader.
 --  @param param  Optional: Zahl (bis zu diesem Rang), Tabelle (Ränge), oder nil (die gemerkten)
 --  @return Zahl der Mitglieder, oder nil und ein Grund
 function Gruppen.RaidkaderSync(param)
@@ -697,7 +681,7 @@ end
 local TAG = 86400
 
 -- ---------------------------------------------------------------------
---  ⭐ Raid-ID (Entscheid 22.10.2026): Die Einteilung gilt einmal je Raid-ID statt je Tag. Die ID wechselt an einem
+--  Raid-ID (Entscheid 22.10.2026): Die Einteilung gilt einmal je Raid-ID statt je Tag. Die ID wechselt an einem
 --  einstellbaren Wochentag (Standard Mittwoch, geteilte Einstellung); ihr Schlüssel ist das Datum ihres ersten Tages.
 -- ---------------------------------------------------------------------
 
@@ -832,7 +816,7 @@ function Gruppen.EinteilungVon(datum, name, kat)
 end
 
 -- ---------------------------------------------------------------------
---  ⭐ Raidtage JE GRUPPE (Entscheid 18.10.2026): Jede Gruppe hat ihre eigenen Raidtage, das ist ihre Raid-ID.
+--  Raidtage JE GRUPPE (Entscheid 18.10.2026): Jede Gruppe hat ihre eigenen Raidtage, das ist ihre Raid-ID.
 --  Die Gruppen raiden an verschiedenen oder an denselben Tagen; die Einteilung eines Tages gibt es für jeden Tag,
 --  an dem irgendeine Gruppe raidet.
 -- ---------------------------------------------------------------------
@@ -874,7 +858,7 @@ function Gruppen.RaidtageText(gruppe)
     return table.concat(teile, ", ")
 end
 
---- ⭐ Die Tage, für die es eine Einteilung gibt: das nächste Vorkommen (ab heute) jedes Raidtags irgendeiner Gruppe,
+--- Die Tage, für die es eine Einteilung gibt: das nächste Vorkommen (ab heute) jedes Raidtags irgendeiner Gruppe,
 --  nach Datum sortiert, mit den Gruppen, die an dem Tag raiden. Hat keine Gruppe Raidtage: heute und morgen.
 --  „Heute“ steht immer vorn.
 --  @return Liste aus { datum, label }
@@ -974,7 +958,7 @@ function Gruppen.EinteilungVorhanden(datum)
     return false
 end
 
---- ⭐ Wer darf einteilen? Nur wer laut Einstellungen schreiben darf (Gildenrang wie beim Teilen der
+--- Wer darf einteilen? Nur wer laut Einstellungen schreiben darf (Gildenrang wie beim Teilen der
 --  Einstellungen, Entscheid 17.10.2026) — Raidleiter und Assistenten allein genügen nicht.
 function Gruppen.EinteilungDarf(name)
     name = name or ichName()
@@ -1108,7 +1092,7 @@ function Gruppen.EinteilungSenden(datum, schluessel, sendeKat, sendeGruppe)
     return #teile > 0
 end
 
---- ⭐ Teilt einen Spieler fuer einen Tag einer Gruppe zu (leer/nil = nicht eingeteilt).
+--- Teilt einen Spieler fuer einen Tag einer Gruppe zu (leer/nil = nicht eingeteilt).
 --  Spieler können je Raid-Größe (10er, 20er, 40er) in einer Gruppe eingeteilt sein.
 --  @return true, oder nil und ein Grund
 function Gruppen.EinteilungSetzen(datum, name, gruppe, von, zielKat)
@@ -1151,7 +1135,7 @@ end
 function Gruppen.EinteilungEmpfangen(rest, sender, kanalName)
     if type(rest) ~= "string" or Kern.GleicherSpieler(sender, ichName()) then return end
 
-    -- ⭐ Frage nach aktueller Einteilung (z. B. wenn jemand das Addon frisch öffnet)
+    -- Frage nach aktueller Einteilung (z. B. wenn jemand das Addon frisch öffnet)
     if rest:find("^%?") then
         if Gruppen.EinteilungDarf() then
             local datum = Gruppen.IdStart()
@@ -1205,7 +1189,7 @@ rahmen:SetScript("OnEvent", function(self)
     self:UnregisterEvent("PLAYER_ENTERING_WORLD")
     -- Die Gildenliste braucht einen Moment.
     if C_Timer then
-        -- ⭐ Der Raidkader wird beim Anmelden von selbst eingelesen (Rang als geteilte Einstellung, Entscheid 22.10.2026)
+        -- Der Raidkader wird beim Anmelden von selbst eingelesen (Rang als geteilte Einstellung, Entscheid 22.10.2026)
         C_Timer.After(25, function() pcall(Gruppen.RaidkaderAuto) end)
     end
 end)

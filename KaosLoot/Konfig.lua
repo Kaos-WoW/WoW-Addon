@@ -1,7 +1,7 @@
 --[[----------------------------------------------------------------------
     Konfig.lua  —  Einstellungen teilen
 
-    ⭐ Wunsch (Nutzer, 15.10.2026): Nur EINER stellt sein Addon ein
+    Wunsch (Nutzer, 15.10.2026): Nur EINER stellt sein Addon ein
     (Würfelbereiche, Verzauberer, Gruppen, …) und schickt das an alle; so
     raiden mehrere 10er- und 20er-Raids mit denselben Einstellungen, und alle
     Verzauberer sind überall gelistet.
@@ -13,16 +13,16 @@
       * Wer später kommt, fragt beim Anmelden und beim Beitritt zu einer Gruppe
         (`A;<mein Stand>`). Hat jemand einen neueren Stand, schickt er ihn
         nach (zufällig verzögert; wer hört, dass es schon da ist, schweigt).
-        Weitergegeben wird immer der **unveränderte** Text des Absenders, nie
+        Weitergegeben wird immer der unveränderte Text des Absenders, nie
         die eigenen (vielleicht geänderten) Einstellungen.
 
-    ⚠️ Vertrauen: Angenommen wird nur, wenn (1) der Absender in der eigenen Gilde
+    Achtung: Vertrauen: Angenommen wird nur, wenn (1) der Absender in der eigenen Gilde
     ist und (2) der URSPRUNGSAUTOR (`von`) einen Rang hat, der senden darf
     (`konfigRang`, Standard: nur der Gildenleiter; gehört selbst zu den geteilten
     Einstellungen, ändern kann es also nur, wer ohnehin senden darf). Der Rang
     kommt aus der Gildenliste; ist sie nicht geladen, wird nichts angenommen.
 
-    ⚠️ Was geteilt wird (Liste unten in `Sammeln`): Würfelbereiche, Würfelzeit,
+    Achtung: Was geteilt wird (Liste unten in `Sammeln`): Würfelbereiche, Würfelzeit,
     Verzauberer, Gruppen (Beschriftung, Ränge, von Hand ergänzte Namen), Qualität,
     Ort, Ansage, Abgleich und die Rangstufe. NICHT geteilt wird, was persönlich
     ist: Fenstergröße und -lage, „selbst öffnen", wer aufzeichnet (`schreiben`),
@@ -74,7 +74,7 @@ end
 -- =====================================================================
 
 --- Die Stufe, bis zu der Absender gelten (1 = nur der Gildenleiter).
---- ⭐ Wurzel des Vertrauens (Entscheid 17.10.2026): Stufe 1 (Gildenmeister) und Stufe 2 (Offiziere) dürfen
+--- Wurzel des Vertrauens (Entscheid 17.10.2026): Stufe 1 (Gildenmeister) und Stufe 2 (Offiziere) dürfen
 --  immer senden und einteilen, auf jedem Client, egal was dort eingestellt ist. Sonst käme eine Meldung nie an,
 --  solange der Empfänger noch auf einer alten Grenze steht. Die Grenze erweitert das nur nach unten.
 Konfig.WURZEL = 2
@@ -85,7 +85,7 @@ function Konfig.RangGrenze()
 end
 
 --- Stufe eines Spielers in der Gilde: 1 = hoechster Rang.
---  ⚠️ Forever (C_Club) zaehlt ab 1, die alte Gildenliste ab 0 — darum die
+--  Achtung: Forever (C_Club) zaehlt ab 1, die alte Gildenliste ab 0 — darum die
 --  Stufe aus der Reihenfolge der vorkommenden Raenge, nicht aus der Rohzahl.
 --  @return Stufe, oder nil und ein Grund ("liste" = Gildenliste fehlt, "mitglied" = nicht in der Gilde)
 function Konfig.RangStufe(name)
@@ -112,7 +112,7 @@ function Konfig.DarfWurzel(name)
     return stufe ~= nil and stufe <= Konfig.WURZEL
 end
 
---- ⭐ Ist die Bedienung der geteilten Einstellungen für DIESEN Spieler gesperrt? Nur wenn sein Rang bekannt ist
+--- Ist die Bedienung der geteilten Einstellungen für DIESEN Spieler gesperrt? Nur wenn sein Rang bekannt ist
 --  und nicht reicht (ohne Gilde oder bei noch nicht geladener Gildenliste bleibt es offen — die Sicherheit liegt
 --  bei den Empfängern, das hier ist Bequemlichkeit).
 --  @param wurzel  true: gesperrt, wenn er nicht zur Wurzel gehört (die Rangstufe selbst)
@@ -257,7 +257,7 @@ function Konfig.Kodieren(s)
     return z
 end
 
---- ⭐ Prueft und baut aus Zeilen die Einstellungen. Alles Fremde wird begrenzt:
+--- Prueft und baut aus Zeilen die Einstellungen. Alles Fremde wird begrenzt:
 --  Zahlen auf ihren Bereich, Namen auf Laenge und Zeichen, Listen auf eine
 --  Obergrenze; Unbekanntes bleibt unbeachtet (spaetere Fassungen duerfen mehr senden).
 --  @return Tabelle wie von Sammeln, oder nil und ein Grund
@@ -456,7 +456,7 @@ local function zeilenGleich(a, b)
     return table.concat(x, "\n") == table.concat(y, "\n")
 end
 
---- ⭐ Selbstheilung: Wer nicht schreiben darf, bekommt die geteilten Einstellungen beim Anmelden und beim
+--- Selbstheilung: Wer nicht schreiben darf, bekommt die geteilten Einstellungen beim Anmelden und beim
 --  Gruppenbeitritt auf den letzten offiziellen Stand zurückgesetzt (der steht in `konfigRoh`). Eine heimliche
 --  Änderung der Datei hält so nur bis dahin. Bei unbekanntem Rang (Gildenliste noch nicht geladen) passiert nichts.
 --  @return true, wenn etwas zurückgesetzt wurde
@@ -498,7 +498,7 @@ local function paketeSenden(zeilen, stand, von, kanalName)
     return #pakete
 end
 
---- ⭐ Die eigenen Einstellungen an alle Gildenmitglieder schicken, die online sind.
+--- Die eigenen Einstellungen an alle Gildenmitglieder schicken, die online sind.
 --  @return Zahl der Nachrichten, oder nil und ein Grund
 function Konfig.Senden()
     if not (IsInGuild and IsInGuild()) then return nil, L["Du bist in keiner Gilde."] end
@@ -521,7 +521,7 @@ function Konfig.Senden()
     return n
 end
 
---- ⭐ Automatisch senden (Entscheid 22.10.2026): Ändert jemand mit Schreibrecht eine geteilte Einstellung, geht sie
+--- Automatisch senden (Entscheid 22.10.2026): Ändert jemand mit Schreibrecht eine geteilte Einstellung, geht sie
 --  nach wenigen Sekunden von selbst an alle (mehrere Änderungen hintereinander werden zu einer Sendung). Gesendet wird
 --  nur, wenn sich gegenüber dem zuletzt gesendeten oder übernommenen Stand etwas geändert hat.
 local autoWartet = false
@@ -536,7 +536,7 @@ function Konfig.AutoSenden()
         local n, grund = Konfig.Senden()
         if n then
             print("|cff1B6B57KaosLoot|r: " .. L["Geänderte Einstellungen wurden an alle gesendet."])
-            -- ⭐ Einmal nachsenden: Addon-Nachrichten in der Gilde können verloren gehen (Drosselung). Wer den Stand
+            -- Einmal nachsenden: Addon-Nachrichten in der Gilde können verloren gehen (Drosselung). Wer den Stand
             -- schon hat, ignoriert die Wiederholung (gleicher Stand).
             C_Timer.After(15, function()
                 local dd = db()
@@ -578,7 +578,7 @@ local function sitzungAbschliessen(S)
             sGrund == "liste" and L["Gildenliste nicht geladen"] or L["Absender nicht in der Gilde"]))
         return
     end
-    -- ⭐ Wurde es nicht vom Urheber selbst geschickt, sondern weitergereicht, nehme ich
+    -- Wurde es nicht vom Urheber selbst geschickt, sondern weitergereicht, nehme ich
     -- es nur an, wenn ich gerade danach gefragt habe. Sonst koennte sich ein
     -- beliebiges Gildenmitglied in einer Weitergabe als Leiter ausgeben.
     if not Kern.GleicherSpieler(S.sender, S.von) and (jetzt() - letzteAnfrage) > 180 then
@@ -603,14 +603,14 @@ local function sitzungAbschliessen(S)
         merke(string.format(L["Einstellungen von %s abgelehnt: %s"], tostring(S.von), tostring(grund)))
         return
     end
-    -- ⭐ Wer überhaupt senden darf, bestimmt nur die Wurzel (Stufe 1 und 2). Von anderen Rängen wird die
+    -- Wer überhaupt senden darf, bestimmt nur die Wurzel (Stufe 1 und 2). Von anderen Rängen wird die
     -- Angabe ignoriert, alles andere gilt.
     if vStufe > Konfig.WURZEL and s.konfigRang then
         s.konfigRang = nil
         merke(string.format(L["Rangstufe von %s ignoriert: nur Stufe 1 und 2 dürfen sie ändern"], tostring(S.von)))
     end
 
-    -- ⭐ Eine Reset-Marke (gildenweit alles löschen) gilt nur von Stufe 1 und 2.
+    -- Eine Reset-Marke (gildenweit alles löschen) gilt nur von Stufe 1 und 2.
     if vStufe > Konfig.WURZEL and s.resetZeit then
         s.resetZeit = nil
         merke(string.format(L["Reset-Marke von %s ignoriert: nur Stufe 1 und 2 dürfen die Daten gildenweit zurücksetzen"], tostring(S.von)))
@@ -716,7 +716,7 @@ pcall(function() rahmen:RegisterEvent("PARTY_LOOT_METHOD_CHANGED") end)
 rahmen:SetScript("OnEvent", function(_, ereignis)
     local ok, fehler = pcall(function()
         if not C_Timer then return end
-        -- ⭐ Die geteilten Einstellungen sind Sache der Gilde, nicht der Beutemethode: Sie werden auch von einem
+        -- Die geteilten Einstellungen sind Sache der Gilde, nicht der Beutemethode: Sie werden auch von einem
         -- Addon abgeglichen, das gerade schläft (Entscheid 17.10.2026; sonst kamen Einstellungen nie an).
         if ereignis == "PLAYER_ENTERING_WORLD" then
             if not angefragtGilde then

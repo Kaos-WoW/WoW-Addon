@@ -3,14 +3,14 @@
 
     Dunkle, flache Flaechen, Petrol als Akzent, Inter als Schrift, runde
     Ecken ohne Grafikdatei. Dasselbe Aussehen wie das Optionsfenster von
-    KaosUI, aber **ohne Abhaengigkeit zu KaosUI**: Die Bausteine sind hier
+    KaosUI, aber ohne Abhaengigkeit zu KaosUI: Die Bausteine sind hier
     neu geschrieben, damit KaosLoot allein funktioniert.
 
-    ⚠️ Nur eigene Frames, keine Blizzard-Vorlagen (kein UIDropDownMenu,
+    Achtung: Nur eigene Frames, keine Blizzard-Vorlagen (kein UIDropDownMenu,
     kein UIPanelButtonTemplate) — ein Teil weniger, das beim naechsten
     Patch bricht, und es sieht ueberall gleich aus.
 
-    ⚠️ Runde Ecken: drei Streifen plus vier Viertelkreise, die eine
+    Achtung: Runde Ecken: drei Streifen plus vier Viertelkreise, die eine
     Kreis-Maske bekommen. Fehlt `CreateMaskTexture`, bleiben die Ecken eckig
     — es sieht dann schlichter aus, funktioniert aber.
 ------------------------------------------------------------------------]]
@@ -113,7 +113,7 @@ Stil.Schrift = Schrift
 local Texte = setmetatable({}, { __mode = "k" })
 
 local function Text(eltern, groesse, c, ausrichtung, umbruch)
-    -- ⭐ Mit Schriftvorlage anlegen, DANN die eigene Schrift setzen (so macht
+    -- Mit Schriftvorlage anlegen, DANN die eigene Schrift setzen (so macht
     -- es KaosUI): Das Feld hat von Anfang an eine geladene Grundschrift,
     -- und der Wechsel auf Inter zeigt nie leeren Text.
     local fs = eltern:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -124,7 +124,7 @@ local function Text(eltern, groesse, c, ausrichtung, umbruch)
     c = c or C.tx
     fs:SetTextColor(c[1], c[2], c[3], c[4] or 1)
     fs:SetWordWrap(umbruch and true or false)
-    -- ⚠️ Ein umbrechender Text ohne Breite wird mit Breite 0 gesetzt und
+    -- Achtung: Ein umbrechender Text ohne Breite wird mit Breite 0 gesetzt und
     -- zeichnet dann unter Umstaenden nichts. Darum von Anfang an eine
     -- vernuenftige Breite; das Layout setzt spaeter die richtige.
     if umbruch then fs:SetWidth(300) end
@@ -132,7 +132,7 @@ local function Text(eltern, groesse, c, ausrichtung, umbruch)
 end
 Stil.Text = Text
 
---- ⭐ Setzt Schrift und Text aller Textfelder neu.
+--- Setzt Schrift und Text aller Textfelder neu.
 --
 --  Hintergrund (KaosUI, OptionsKit.lua): Eine Schriftdatei, die der Client
 --  noch nie geladen hat, zeigt beim ersten Setzen leeren Text, bis der Text
@@ -149,7 +149,7 @@ function Stil.Auffrischen()
     end
 end
 
---- ⭐ Schriftdatei früh laden lassen: Ein unsichtbares Textfeld mit der Schrift in den gebräuchlichen Größen, sobald
+--- Schriftdatei früh laden lassen: Ein unsichtbares Textfeld mit der Schrift in den gebräuchlichen Größen, sobald
 --  man angemeldet ist. Der Client lädt eine Schriftdatei erst beim ersten Gebrauch; öffnet man das Fenster zum
 --  ersten Mal, ist sie sonst noch nicht da und die Texte bleiben leer (Nutzerfund 18.10.2026: „alles leer, beim
 --  zweiten Öffnen kommen die Daten“).
@@ -172,7 +172,7 @@ function Stil.SchriftVorladen()
     Stil.vorladeRahmen = f
 end
 
---- ⭐ Frischt die Texte in einem festen Zeitplan auf (länger als zweimal): Die Schriftdatei lädt beim ersten Öffnen
+--- Frischt die Texte in einem festen Zeitplan auf (länger als zweimal): Die Schriftdatei lädt beim ersten Öffnen
 --  nach dem Anmelden manchmal erst nach Sekunden. Eine Prüfung „wird gezeichnet?“ gibt es nicht — die Breite
 --  eines Textes stimmt auch dann, wenn er nicht gezeichnet wird. Nur beim ersten Öffnen je Sitzung.
 function Stil.AuffrischenBisFertig()
@@ -410,7 +410,7 @@ function Stil.Segment(eltern, beiWahl)
     return f
 end
 
---- ⭐ Ausklappliste (Entscheid 22.10.2026): ein Knopf zeigt die Wahl, ein Klick klappt die Liste darunter auf.
+--- Ausklappliste (Entscheid 22.10.2026): ein Knopf zeigt die Wahl, ein Klick klappt die Liste darunter auf.
 --  `b:SetOptionen(liste, wahl, beiWahl)`: liste = { { wert, label, farbe }, … }; `b:SetLabel(text)` beschriftet den Knopf.
 --  Ein Klick neben die Liste schließt sie.
 function Stil.Dropdown(eltern, hoehe)
@@ -530,7 +530,7 @@ end
 
 --- Macht ein Fenster in der Groesse verstellbar und merkt Groesse und Lage.
 --
---  ⭐ Der Anker ist OBEN LINKS an UIParent, nie die Mitte: Bei einem
+--  Der Anker ist OBEN LINKS an UIParent, nie die Mitte: Bei einem
 --  Mittenanker waechst ein Fenster beim Ziehen nach beiden Seiten und
 --  springt. (Erfahrung KaosUI.)
 --

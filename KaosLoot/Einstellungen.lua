@@ -10,15 +10,15 @@
       * Würfeln & Abgleich  Wuerfelbereiche, Wuerfelfenster, Abgleich
       * Gruppen            Kader und Raidgruppen
 
-    ⚠️ Gelesen und geschrieben wird immer direkt in den Einstellungstisch
+    Achtung: Gelesen und geschrieben wird immer direkt in den Einstellungstisch
     von Erfassung.lua und in Gruppen.lua. Das Fenster haelt keine eigene
     Kopie; sonst liefe es auseinander, sobald jemand den Befehl benutzt.
 
-    ⚠️ Jede Zeile hat `update()`. Aenderungen laufen immer ueber
+    Achtung: Jede Zeile hat `update()`. Aenderungen laufen immer ueber
     `Einstellungen.Aktualisieren()`, das Texte, Zustand und Hoehen neu setzt.
     So gibt es keine Anker zwischen den Zeilen, die sich verschieben koennten.
 
-    ⚠️ Beim ersten Zeigen zeichnete der Client einen Teil der Texte nicht
+    Achtung: Beim ersten Zeigen zeichnete der Client einen Teil der Texte nicht
     (neue Schriftdatei). `Stil.Auffrischen` setzt sie kurz danach neu.
 ------------------------------------------------------------------------]]
 
@@ -54,7 +54,7 @@ local function farbig(c, text) return S.Code(c) .. text .. "|r" end
 --  Zeilen
 -- =====================================================================
 
---- ⭐ Ist diese Zeile für diesen Spieler gesperrt? Geteilte Einstellungen (`def.geteilt`) darf nur ändern, wer
+--- Ist diese Zeile für diesen Spieler gesperrt? Geteilte Einstellungen (`def.geteilt`) darf nur ändern, wer
 --  senden darf; die Rangstufe (`def.geteilt == "wurzel"`) nur Stufe 1 und 2.
 local function gesperrt(def)
     if not def.geteilt or not ns.Konfig or not ns.Konfig.Gesperrt then return false end
@@ -155,7 +155,7 @@ local function zeile(karte, def)
         end
 
     elseif art == "korrektur" then
-        -- ⭐ Korrektur der Leitung: Spieler, Wert (Plus oder Minus) und Pflichtkommentar, zwei Zeilen
+        -- Korrektur der Leitung: Spieler, Wert (Plus oder Minus) und Pflichtkommentar, zwei Zeilen
         local f = CreateFrame("Frame", nil, r)
         local e1 = S.Eingabe(f, 150, 26)
         e1:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
@@ -425,7 +425,7 @@ local function seiteDaten(P, k)
                     Meldung.reset = nil
                 end
             end } })
-    -- ⭐ Gildenweit zurücksetzen: nur Stufe 1 und 2 (gesperrt für alle anderen)
+    -- Gildenweit zurücksetzen: nur Stufe 1 und 2 (gesperrt für alle anderen)
     zeile(k, { geteilt = "wurzel", art = "knopf", label = L["Daten gildenweit zurücksetzen"],
         beschr = function()
             if gildeResetBereit then
@@ -541,7 +541,7 @@ local function bereichZeile(k, art, label)
 end
 
 local function seiteWuerfeln(P)
-    -- ⭐ Die Bereiche gelten fuer das eigene Wuerfelfenster und fuer die Erkennung aller Wuerfe.
+    -- Die Bereiche gelten fuer das eigene Wuerfelfenster und fuer die Erkennung aller Wuerfe.
     local kb = karte(P, L["Würfelbereiche"],
         L["Welche Wurfzahlen als Hauptbedarf und als Zweitbedarf (OS) gelten. Beim Start eines Wurfs gehen sie an alle in der Gruppe."])
     bereichZeile(kb, "haupt", L["Bereich für Hauptbedarf"])
@@ -574,7 +574,7 @@ local function seiteWuerfeln(P)
             aktiv = function() return ns.Wurf.DarfStarten() end,
             klick = function() ns.Wurf.Dialog() end } })
 
-    -- ⭐ Verzauberer: An sie geht ein Gegenstand, auf den niemand wuerfelt (Entzaubern).
+    -- Verzauberer: An sie geht ein Gegenstand, auf den niemand wuerfelt (Entzaubern).
     local function verz() return ns.Wurf.Verzauberer() end
     local kv = karte(P, L["Verzauberer"],
         L["Spieler mit Verzauberkunst. Würfelt niemand auf einen Gegenstand, wird er zum Entzaubern an einen von ihnen vergeben."])
@@ -609,7 +609,7 @@ local function seiteWuerfeln(P)
         get = function() return ns.Fenster.AutoOeffnen() end,
         set = function(v) ns.Fenster.AutoSetzen(v) end })
 
-    -- ⭐ Einstellungen teilen (Konfig.lua): nur einer stellt ein, alle bekommen es
+    -- Einstellungen teilen (Konfig.lua): nur einer stellt ein, alle bekommen es
     local ks = karte(P, L["Einstellungen teilen"],
         L["Gildenmeister und Offiziere (Stufe 1 und 2) stellen das Addon ein und schicken es an alle: Würfelbereiche, Würfelzeit, Verzauberer, Gruppen samt ihren Raidtagen und die Erfassungs-Einstellungen. Wer nicht schreiben darf, bekommt sie nur zum Lesen und beim Anmelden wieder auf den offiziellen Stand gesetzt. Persönliches (Fenster, wer aufzeichnet) bleibt unberührt."])
     zeile(ks, { art = "info",
@@ -697,7 +697,7 @@ end
 local function seiteGruppen(P)
     local G = ns.Gruppen
 
-    -- ⭐ Seit dem 22.10.2026: Gruppen sind nur noch Namen; wer wann in welcher Gruppe spielt, steht in der Einteilung
+    -- Seit dem 22.10.2026: Gruppen sind nur noch Namen; wer wann in welcher Gruppe spielt, steht in der Einteilung
     -- (einmal je Raid-ID). Den Raidkader gibt es einmal, unabhängig von den Gruppen.
     local k1 = karte(P, L["Gruppen"],
         L["Eine Gruppe ist ein Raid mit eigenem Namen, zum Beispiel 40er oder 10er. Wer in welcher Gruppe spielt, stellst du unter „Einteilung“ ein, einmal je Raid-ID."])
@@ -753,7 +753,7 @@ local function seiteGruppen(P)
                 Meldung.neu = ok and farbig(C.ok, L["Angelegt."]) or farbig(C.bad, tostring(grund))
             end } })
 
-    -- ⭐ Manuelle Anhebung (die automatische ist aus, Entscheid 19.10.2026)
+    -- Manuelle Anhebung (die automatische ist aus, Entscheid 19.10.2026)
     local ka = karte(P, L["Anhebung"],
         L["Die Anhebung gibt es nicht mehr automatisch. Die Raid- oder Gildenleitung kann hier einen Spieler anheben, der im Raid ist: Er kommt auf den Niedrigsten der anderen Kaderspieler im Raid plus 2 (nie nach unten)."])
     zeile(ka, { art = "eingabe", label = L["Spieler anheben"],
@@ -771,7 +771,7 @@ local function seiteGruppen(P)
                 end
             end } })
 
-    -- ⭐ Einladen per Flüstern (persönlich, nicht geteilt)
+    -- Einladen per Flüstern (persönlich, nicht geteilt)
     local ke = karte(P, L["Einladen per Flüstern"],
         L["Wer dir genau dieses Stichwort flüstert, wird in deine Gruppe eingeladen. Das gilt nur für dich und wird nicht geteilt."])
     zeile(ke, { art = "schalter", label = L["Einladen per Flüstern"],
@@ -788,7 +788,7 @@ local function seiteGruppen(P)
                 Meldung.einlade = ok and farbig(C.ok, L["Stichwort gespeichert."]) or farbig(C.bad, tostring(grund))
             end } })
 
-    -- ⭐ Der Raidkader: alle Gildenmitglieder der gewählten Ränge; wird beim Anmelden von selbst eingelesen
+    -- Der Raidkader: alle Gildenmitglieder der gewählten Ränge; wird beim Anmelden von selbst eingelesen
     local kk = karte(P, L["Raidkader"],
         L["Alle Gildenmitglieder der gewählten Ränge bilden den Raidkader, aus dem du in der Einteilung die Gruppen zusammenstellst. Er wird beim Anmelden von selbst eingelesen; die Ränge gelten für alle, sobald sie geteilt werden."])
     zeile(kk, { art = "info", sichtbar = function() return not G.Raenge() end,
@@ -824,7 +824,7 @@ local function seiteGruppen(P)
                                   or farbig(C.bad, tostring(grund))
             end } })
 
-    -- ⭐ Die Raid-ID: eine Woche, beginnt an einem einstellbaren Wochentag
+    -- Die Raid-ID: eine Woche, beginnt an einem einstellbaren Wochentag
     local kw = karte(P, L["Raid-ID"],
         L["Eine Raid-ID umfasst eine Woche; die Einteilung gilt für die ganze ID. Hier steht, an welchem Wochentag eine neue beginnt (Standard Mittwoch). Gilt für alle, sobald es geteilt wird."])
     local tage = {}
@@ -1020,7 +1020,7 @@ local kruemel, titel, beschr, fussText
 
 local function fensterBauen()
     win = CreateFrame("Frame", "FairshareEinstellungen", UIParent)
-    -- ⭐ Immer UEBER der Uebersicht: andere Ebene UND hoeher gelegene
+    -- Immer UEBER der Uebersicht: andere Ebene UND hoeher gelegene
     -- Rahmenstufe. Nur die Ebene zu waehlen genuegt nicht — die Unterelemente
     -- beider Fenster haben sonst gleiche Stufen und mischen sich beim
     -- Ueberlappen. Die Stufe muss vor dem Anlegen der Kinder stehen.

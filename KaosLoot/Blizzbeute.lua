@@ -1,9 +1,9 @@
 --[[----------------------------------------------------------------------
     Blizzbeute.lua  —  Blizzards eigenes Würfelfenster auslesen
 
-    ⭐ **Die beste Quelle, die es gibt.** Der Mainline-Client fuehrt selbst
+    Die beste Quelle, die es gibt. Der Mainline-Client fuehrt selbst
     Buch ueber Gruppenbeute: `C_LootHistory` kennt je Gegenstand den
-    Gewinner, alle Wuerfe und — entscheidend — die **Bedarfsart**:
+    Gewinner, alle Wuerfe und — entscheidend — die Bedarfsart:
 
         Enum.EncounterLootDropRollState
           NeedMainSpec = 0   NeedOffSpec = 1   Transmog = 2
@@ -13,12 +13,12 @@
     noch das Zerlegen von Chattexten. Und die Namen kommen aus der API —
     das umgeht die Nachnamen-Falle in Forever vollstaendig.
 
-    ⚠️ Deckt nur ab, was ueber Blizzards Wuerfelfenster laeuft. Zuteilungen
+    Achtung: Deckt nur ab, was ueber Blizzards Wuerfelfenster laeuft. Zuteilungen
     per Meisterpluenderer oder Freie-Beute bleiben Sache der Chat-Mitschrift
     in Erfassung.lua. Beide Wege schreiben in dieselbe Historie; die
     Dublettenpruefung dort verhindert doppelte Zeilen.
 
-    ⚠️ Gibt es nicht in jeder Client-Fassung. Alles feature-geprueft.
+    Achtung: Gibt es nicht in jeder Client-Fassung. Alles feature-geprueft.
 ------------------------------------------------------------------------]]
 
 local ADDON, ns = ...
@@ -49,7 +49,7 @@ function Blizzbeute.Verfuegbar()
 end
 
 --- Uebersetzt Blizzards Wurfzustand in unsere Bedarfsart.
---  ⚠️ Transmog und Gier sind kein Hauptbedarf — sie kosten den Anspruch
+--  Achtung: Transmog und Gier sind kein Hauptbedarf — sie kosten den Anspruch
 --  nicht. Pass und NoRoll gewinnen nichts und tauchen hier nie als
 --  Gewinner auf.
 --  @return "haupt", "zweit" oder nil
@@ -87,7 +87,7 @@ function Blizzbeute.Gegenstand(encounterID, lootListKey)
     local art = Blizzbeute.Bedarfsart(Gewinner.state)
     local zeit = (GetServerTime and GetServerTime()) or time()
 
-    -- ⚠️ Der Schluessel muss bei allen Beteiligten gleich herauskommen,
+    -- Achtung: Der Schluessel muss bei allen Beteiligten gleich herauskommen,
     -- sonst haelt ein spaeterer Abgleich dieselbe Vergabe fuer zwei.
     -- Begegnung und Beuteplatz leisten das; die Zeit taete es nicht.
     local kennung = string.format("blizz:%s:%s", tostring(encounterID), tostring(lootListKey))
@@ -108,27 +108,6 @@ function Blizzbeute.WuerfeMerken(Drop)
             if art then
                 ns.Erfassung.WurfMerken(W.playerName, W.roll, nil, nil, art, Drop.itemHyperlink)
                 n = n + 1
-            end
-        end
-    end
-    return n
-end
-
---- Holt alles nach, was gerade offen ist.
---  Nuetzlich nach einem /reload mitten im Raid.
-function Blizzbeute.Nachholen()
-    if not Blizzbeute.Verfuegbar() then return 0 end
-
-    local ok, Infos = pcall(C_LootHistory.GetAllEncounterInfos)
-    if not ok or type(Infos) ~= "table" then return 0 end
-
-    local n = 0
-    for _, Begegnung in ipairs(Infos) do
-        local id = Begegnung.encounterID
-        local ok2, Drops = pcall(C_LootHistory.GetSortedDropsForEncounter, id)
-        if ok2 and type(Drops) == "table" then
-            for _, D in ipairs(Drops) do
-                if Blizzbeute.Gegenstand(id, D.lootListKey) then n = n + 1 end
             end
         end
     end
