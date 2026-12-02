@@ -79,7 +79,7 @@ local function lootMethode()
 end
 
 --- Ist diese Einheit Pluendermeister?
-local function istPluendermeister(E, partei)
+local function istPluendermeister(E, partei, schlachtzug)
     -- Selbst: die Weiche, die es in Classic gibt
     if E.unit == "player" or (UnitIsUnit and UnitIsUnit(E.unit, "player")) then
         local f = rawget(_G, "IsMasterLooter")
@@ -89,10 +89,13 @@ local function istPluendermeister(E, partei)
         end
     end
 
-    if E.index and GetRaidRosterInfo then
-        local ok, _, _, _, _, _, _, _, _, _, _, ml = pcall(GetRaidRosterInfo, E.index)
-        if ok and ml then return true end
-        return false
+    -- Schlachtzug: das Merkmal der Raidliste, sonst die Raidnummer aus der Beutemethode
+    if E.index then
+        if GetRaidRosterInfo then
+            local ok, _, _, _, _, _, _, _, _, _, _, ml = pcall(GetRaidRosterInfo, E.index)
+            if ok and ml then return true end
+        end
+        return type(schlachtzug) == "number" and E.index == schlachtzug
     end
 
     -- Fuenfergruppe: die Nummer 0 ist man selbst, 1-4 sind party1-4.
@@ -114,7 +117,7 @@ end
 --- Die Rangfolge der Schreiber: Pluendermeister, Leiter, Assistenten.
 --  @return Liste { name, ich, rolle }, Beutemethode
 function Rolle.Kandidaten()
-    local methode, partei = lootMethode()
+    local methode, partei, schlachtzug = lootMethode()
     local Alle = einheiten()
 
     local ml, leiter, assist = nil, nil, {}
@@ -124,7 +127,7 @@ function Rolle.Kandidaten()
             ich  = UnitIsUnit and UnitIsUnit(E.unit, "player") and true or false,
             unit = E.unit,
         }
-        if methode == "master" and not ml and istPluendermeister(E, partei) then
+        if methode == "master" and not ml and istPluendermeister(E, partei, schlachtzug) then
             k.rolle = L["Plündermeister"]
             k.ml = true
             ml = k

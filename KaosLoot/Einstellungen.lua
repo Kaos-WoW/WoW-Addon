@@ -568,6 +568,14 @@ local function seiteWuerfeln(P)
         beschr = L["Als Plündermeister geht der Dialog zum Wurf starten auf, sobald das Beutefenster etwas Verteilbares zeigt."],
         get = function() return d().startAuto ~= false end,
         set = function(v) d().startAuto = v end })
+    zeile(kw, { art = "schalter", label = L["Blizzards Plündermeister-Menü ausblenden"],
+        beschr = L["Ein Klick auf ein Stück im Beutefenster setzt es in den Startdialog, statt „Beute zuweisen / Um Wurf bitten“ zu öffnen. Mit gedrückter Alt-Taste erscheint Blizzards Menü wie gewohnt."],
+        get = function() return d().pmMenue ~= false end,
+        set = function(v) d().pmMenue = v end })
+    zeile(kw, { art = "schalter", label = L["Shift-Klick im Rucksack öffnet den Wurf-Dialog"],
+        beschr = L["Als Plündermeister, Leiter oder Assistent öffnet Shift+Linksklick auf einen Gegenstand im Rucksack den Dialog zum Wurf starten. Nicht, solange das Chat-Eingabefeld offen ist oder ein Händler-, Handels- oder Auktionsfenster steht."],
+        get = function() return d().shiftWurf ~= false end,
+        set = function(v) d().shiftWurf = v end })
     zeile(kw, { art = "knopf", label = L["Wurf starten"],
         beschr = L["Öffnet den Dialog: Gegenstand per Shift-Klick einfügen oder aus der Beute wählen. Auch: /kl wurf <Link>."],
         knopf = { text = L["Öffnen"], art = "primary",
@@ -773,24 +781,28 @@ local function seiteGruppen(P)
 
     -- Einladen per Flüstern (persönlich, nicht geteilt)
     local ke = karte(P, L["Einladen per Flüstern"],
-        L["Wer dir genau dieses Stichwort flüstert, wird in deine Gruppe eingeladen. Das gilt nur für dich und wird nicht geteilt."])
+        L["Wer dir genau eines deiner Stichwörter flüstert, wird in deine Gruppe eingeladen. Das gilt nur für dich und wird nicht geteilt."])
     zeile(ke, { art = "schalter", label = L["Einladen per Flüstern"],
         get = function() local _, an = ns.Anwesenheit.EinladeWort() return an end,
         set = function(v) ns.Anwesenheit.EinladeAn(v) end })
-    zeile(ke, { art = "eingabe", label = L["Stichwort"],
+    zeile(ke, { art = "schalter", label = L["Nur für Gildenmitglieder"],
+        beschr = L["Aus: Auch Spieler außerhalb deiner Gilde werden eingeladen."],
+        get = function() return ns.Anwesenheit.EinladeNurGilde() end,
+        set = function(v) ns.Anwesenheit.EinladeNurGildeSetzen(v) end })
+    zeile(ke, { art = "eingabe", label = L["Stichwörter"],
         beschr = function()
             local wort = ns.Anwesenheit.EinladeWort()
-            return Meldung.einlade or string.format(L["Aktuell: „%s“. Neues Stichwort eintragen und „Setzen“ klicken."], wort)
+            return Meldung.einlade or string.format(L["Aktuell: „%s“. Neue Stichwörter eintragen (mehrere mit Komma getrennt) und „Setzen“ klicken."], wort)
         end,
         knopf = { text = L["Setzen"],
             klick = function(text)
                 local ok, grund = ns.Anwesenheit.EinladeWortSetzen(text)
-                Meldung.einlade = ok and farbig(C.ok, L["Stichwort gespeichert."]) or farbig(C.bad, tostring(grund))
+                Meldung.einlade = ok and farbig(C.ok, L["Stichwörter gespeichert."]) or farbig(C.bad, tostring(grund))
             end } })
 
     -- Der Raidkader: alle Gildenmitglieder der gewählten Ränge; wird beim Anmelden von selbst eingelesen
     local kk = karte(P, L["Raidkader"],
-        L["Alle Gildenmitglieder der gewählten Ränge bilden den Raidkader, aus dem du in der Einteilung die Gruppen zusammenstellst. Er wird beim Anmelden von selbst eingelesen; die Ränge gelten für alle, sobald sie geteilt werden."])
+        L["Alle Gildenmitglieder der gewählten Ränge auf Stufe 60 bilden den Raidkader, aus dem du in der Einteilung die Gruppen zusammenstellst. Er wird beim Anmelden von selbst eingelesen; die Ränge gelten für alle, sobald sie geteilt werden."])
     zeile(kk, { art = "info", sichtbar = function() return not G.Raenge() end,
         label = L["Gildenliste nicht geladen"],
         beschr = function() local _, grund = G.Raenge() return tostring(grund or "") end })

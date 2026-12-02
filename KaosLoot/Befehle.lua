@@ -54,10 +54,11 @@ local function hilfe()
     print(L["  |cffffff78/kl abmeldung|r    – ausdrücklich abgemeldet (|cffffff78/kl abmeldung <Name>|r, |cffffff78alle|r = alle Offenen)"])
     print(L["  |cffffff78/kl einteilung|r   – Raidkader und Einteilung je Raid-ID und Gruppe (|cffffff78/kl raidkader <Rang>|r liest den Raidkader ein)"])
     print(L["  |cffffff78/kl rueckgabe|r    – zurückgegebene Items, noch nicht neu vergeben (|cffffff78/kl rueckgabe <Nr>|r schließt ab)"])
+    print(L["  |cffffff78/kl nachtragen <Name> <Itemlink> [os]|r – eine nicht aufgezeichnete Vergabe nachtragen"])
     print(L["  |cffffff78/kl bereiche|r     – Würfelbereiche (|cffffff78bereiche haupt 1 100|r, |cffffff78zweit 1 99|r)"])
     print(L["  |cffffff78/kl auto|r         – Fenster bei Wurfbeginn automatisch öffnen (an/aus)"])
     print(L["  |cffffff78/kl anhebung <Name>|r – Spieler manuell auf Niedrigster + 2 anheben (Raid- oder Gildenleitung)"])
-    print(L["  |cffffff78/kl einladewort [Wort|an|aus]|r – wer dir das Stichwort flüstert, wird eingeladen"])
+    print(L["  |cffffff78/kl einladewort [Wort, Wort|an|aus|nurgilde an|aus]|r – wer dir ein Stichwort flüstert, wird eingeladen"])
     print(L["  |cffffff78/kl neu|r          – was ist neu in dieser Version"])
     print(L["  |cffffff78/kl verfahren|r    – wie die Wertung zustande kommt (|cffffff78zuschlag|r oder |cffffff78abend|r)"])
     print(L["  |cffffff78/kl korrektur <Name> <Wert> <Kommentar>|r – Plus oder Minus mit Kommentar (Leitung)"])
@@ -948,6 +949,31 @@ befehle["rueckgabe"] = function(rest)
     end
 end
 befehle["returned"] = befehle["rueckgabe"]
+
+--- Eine Vergabe nachtragen, die nicht aufgezeichnet wurde: /kl nachtragen <Name> <Itemlink> [os].
+--  Wie jede Vergabe löst sie eine offene Rückgabe desselben Items auf, der Punkt wandert also mit.
+befehle["nachtragen"] = function(rest)
+    rest = rest or ""
+    local vor, link, nach = rest:match("^(.-)(|c.-|Hitem:.-|h.-|h|r)(.*)$")
+    if not link then vor, link, nach = rest:match("^(.-)(|Hitem:.-|h.-|h)(.*)$") end
+    local name = vor and vor:match("^%s*(.-)%s*$") or ""
+    if not link or name == "" then
+        sag(L["Aufruf: |cffffff78/kl nachtragen <Name> <Itemlink> [os]|r (Item per Shift-Klick einfügen)"])
+        return
+    end
+    local _, unit = ns.Rolle.Absender(name)
+    if unit and GetUnitName then name = GetUnitName(unit, true) or name end
+    local wort = (nach or ""):lower()
+    local art = (wort:find("os", 1, true) or wort:find("zweit", 1, true)) and "zweit" or "haupt"
+    local ok, grund = ns.Erfassung.Eintragen(name, link, nil, art, nil, { herkunft = "wurf" })
+    if ok then
+        sag(GRUEN .. string.format(L["Nachgetragen: %s für %s"], link, name) .. "|r")
+        if Fenster.Sichtbar() then Fenster.Aktualisieren() end
+    else
+        sag(ROT .. string.format(L["Nicht eingetragen: %s"], tostring(grund)) .. "|r")
+    end
+end
+befehle["add"] = befehle["nachtragen"]
 befehle["revert"] = befehle["rueckgaengig"]
 
 --- Einstellungen teilen (Konfig.lua)
@@ -964,23 +990,40 @@ befehle["anhebung"] = function(arg)
 end
 befehle["raise"] = befehle["anhebung"]
 
---- Einladen per Flüstern: `/kl einladewort` zeigt, `an`/`aus` schaltet, ein Wort setzt es und schaltet ein.
+--- Einladen per Flüstern: `/kl einladewort` zeigt, `an`/`aus` schaltet, Wörter (mit Komma getrennt) setzen die Stichwörter
+--  und schalten ein; `nurgilde an|aus` beschränkt die Einladung auf Gildenmitglieder.
 befehle["einladewort"] = function(arg)
     local A = ns.Anwesenheit
     local was = tostring(arg or ""):match("^%s*(.-)%s*$")
     local kl = was:lower()
-    if kl == "an" or kl == "on" then
+    local gilde = kl:match("^nurgilde%s+(%a+)$") or kl:match("^guildonly%s+(%a+)$")
+    if gilde then
+        if gilde == "an" or gilde == "on" then
+            A.EinladeNurGildeSetzen(true)
+        elseif gilde == "aus" or gilde == "off" then
+            A.EinladeNurGildeSetzen(false)
+        else
+            sag(ROT .. L["Bitte „an“ oder „aus“ angeben."] .. "|r")
+            return
+        end
+    elseif kl == "an" or kl == "on" then
         A.EinladeAn(true)
     elseif kl == "aus" or kl == "off" then
         A.EinladeAn(false)
+    elseif kl == "status" then
+        local liste = A.FluesterProtokoll()
+        sag(L["Letzte Einlade-Versuche per Flüstern:"])
+        if #liste == 0 then print(L["  Keine."]) end
+        for _, t in ipairs(liste) do print("  " .. t) end
     elseif was ~= "" then
         local ok, grund = A.EinladeWortSetzen(was)
         if not ok then sag(ROT .. tostring(grund) .. "|r") return end
         A.EinladeAn(true)
     end
     local wort, an = A.EinladeWort()
-    sag(string.format(L["Einladen per Flüstern ist %s, Stichwort „%s“. Wer dir genau dieses Wort flüstert, wird in deine Gruppe eingeladen."],
-        an and (GRUEN .. L["an"] .. "|r") or (GRAU .. L["aus"] .. "|r"), wort))
+    sag(string.format(L["Einladen per Flüstern ist %s, Stichwörter: %s. Wer dir genau eines dieser Wörter flüstert, wird in deine Gruppe eingeladen (%s)."],
+        an and (GRUEN .. L["an"] .. "|r") or (GRAU .. L["aus"] .. "|r"), wort,
+        A.EinladeNurGilde() and L["nur Gildenmitglieder"] or L["auch Spieler außerhalb der Gilde"]))
     if ns.Einstellungen and ns.Einstellungen.Aktualisieren then pcall(ns.Einstellungen.Aktualisieren) end
 end
 befehle["invitekeyword"] = befehle["einladewort"]

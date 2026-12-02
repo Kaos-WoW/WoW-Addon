@@ -282,6 +282,7 @@ function Gruppen.GildenMitglieder()
                             rang = info.guildRank,
                             rangIndex = info.guildRankOrder,
                             klasse = Gruppen.KlasseAusId(info.classID),
+                            stufe = tonumber(info.level),
                             online = online and true or false,
                         }
                     end
@@ -295,13 +296,14 @@ function Gruppen.GildenMitglieder()
         local info = rawget(_G, "GetGuildRosterInfo")
         if anzahl and info then
             for i = 1, (anzahl() or 0) do
-                local name, rang, rangIndex, _, _, _, _, _, isOnline, _, klasse = info(i)
+                local name, rang, rangIndex, stufe, _, _, _, _, isOnline, _, klasse = info(i)
                 if name then
                     liste[#liste + 1] = {
                         name = name,
                         rang = rang,
                         rangIndex = rangIndex,
                         klasse = type(klasse) == "string" and klasse ~= "" and klasse or nil,
+                        stufe = tonumber(stufe),
                         online = isOnline and true or false,
                     }
                 end
@@ -630,7 +632,10 @@ function Gruppen.RaidkaderRang()
     return d.raidkaderRang
 end
 
---- Liest die Gildenliste für die gewählten Ränge ein: das ist der Raidkader.
+--- Mindeststufe für den Raidkader.
+Gruppen.RAIDKADER_STUFE = 60
+
+--- Liest die Gildenliste für die gewählten Ränge ein (nur Spieler auf Stufe 60): das ist der Raidkader.
 --  @param param  Optional: Zahl (bis zu diesem Rang), Tabelle (Ränge), oder nil (die gemerkten)
 --  @return Zahl der Mitglieder, oder nil und ein Grund
 function Gruppen.RaidkaderSync(param)
@@ -646,9 +651,11 @@ function Gruppen.RaidkaderSync(param)
     local M, grund = Gruppen.GildenMitglieder()
     if not M then return nil, grund end
 
+    -- Nur Spieler auf Höchststufe gehören in den Raidkader (Wunsch 02.12.2026). Ist die Stufe
+    -- nicht lesbar, zählt der Rang allein, sonst fiele bei einer halb geladenen Liste der ganze Kader weg.
     local liste = {}
     for _, m in ipairs(M) do
-        if m.rangIndex ~= nil and raenge[m.rangIndex] then
+        if m.rangIndex ~= nil and raenge[m.rangIndex] and (m.stufe == nil or m.stufe >= Gruppen.RAIDKADER_STUFE) then
             liste[#liste + 1] = { name = m.name, rang = tostring(m.rang or m.rangIndex), rangIndex = m.rangIndex }
         end
     end

@@ -213,8 +213,8 @@ end
 local function zeigeWurf(W, liste)
     setzeBasis(WURF_OBEN)
     itemText:SetText(W.link)
-    local rest = math.max(0, W.ende - time())
-    local anteil = W.dauer > 0 and (rest / W.dauer) or 0
+    local rest = W.ende and math.max(0, W.ende - time()) or 0
+    local anteil = (W.dauer or 0) > 0 and (rest / W.dauer) or 0
     balken:SetWidth(math.max(1, (BREITE - 24) * anteil))
 
     local n = math.min(#liste, MAXZEILEN)
@@ -225,10 +225,16 @@ local function zeigeWurf(W, liste)
             i == 1 and "dran" or ((e.ich or (not vorschau and Kern.GleicherSpieler(e.name, ichName()))) and "ich" or nil))
     end
     zeilenAus(n + 1)
-    local text = string.format(L["Gewählt %d von %d · Passt %d"], W.gewaehlt, W.gesamt, W.gepasst) .. " · " .. math.ceil(rest) .. " s"
+    local text
+    if W.erkannt then
+        text = string.format(L["%d Würfe erkannt"], W.erkannt)
+    else
+        text = string.format(L["Gewählt %d von %d · Passt %d"], W.gewaehlt, W.gesamt, W.gepasst) .. " · " .. math.ceil(rest) .. " s"
+    end
     if vorschau then text = L["Vorschau mit Beispieldaten"] .. " · " .. math.ceil(rest) .. " s" end
     fuss:SetText(GRAU .. text .. "|r")
     rahmen:SetHeight(WURF_OBEN + math.max(n, 1) * ZEILE + unten())
+    if W.erkannt then return W.link end
     return W.link .. " " .. GRAU .. math.ceil(rest) .. " s|r"
 end
 
@@ -254,12 +260,23 @@ function Kompakt.Aktualisieren()
         W, liste = demoWurf()
     elseif not vorschau and ns.Wurf and ns.Wurf.Laufend then
         W = ns.Wurf.Laufend()
-        if W then liste = ns.Wurf.RangListe(W.link) or {} end
+        if W then
+            liste = ns.Wurf.RangListe(W.link) or {}
+        else
+            -- Kein Wurf aus dem Addon (oder er ist vorbei): Würfe aus dem Chat, aus Blizzards Fenster
+            -- oder das Ergebnis des letzten Wurfs zeigen, bis der Gegenstand vergeben ist.
+            local R = Quelle.Wurf()
+            local rl = R and ns.Wurf.RangListe(R.link)
+            if rl and #rl > 0 then
+                W = { link = R.link or L["Wurf läuft"], erkannt = #rl }
+                liste = rl
+            end
+        end
     end
 
     -- Wurf starten: wer starten darf (Plündermeister, Leiter, Assistent), ohne das grosse Fenster zu brauchen
     local darfStarten = vorschau ~= nil or (ns.Wurf and ns.Wurf.DarfStarten and ns.Wurf.DarfStarten()) and true or false
-    startBtn:SetShown(not leiste and W == nil and darfStarten)
+    startBtn:SetShown(not leiste and (W == nil or W.erkannt ~= nil) and darfStarten)
 
     itemText:SetShown(W ~= nil and not leiste)
     balkenBahn:SetShown(W ~= nil and not leiste)

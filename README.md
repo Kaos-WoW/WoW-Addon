@@ -2,17 +2,17 @@
 
 WoW-Addon für die Gilde **Resurrected** (WoW Forever). Faire Beuteverteilung: Es hält fest, **wer welches Item bekommen hat**, rechnet für jeden Wurf eine **faire Reihenfolge** und bringt ein eigenes **Würfelfenster** mit. Wer die niedrigste Wertung hat, bekommt das Item zuerst; nur bei Gleichstand entscheidet der Wurf.
 
-Version **1.1.1**. Sprache: Deutsch und Englisch (nach dem Client).
+Version **1.1.2**. Sprache: Deutsch und Englisch (nach dem Client).
 
 ## Kurz erklärt
 
 * **Wertung** = erhaltene Main-Items + Zuschläge für verpasste Abende. Bank/Bench kostet nichts, Unentschuldigt mindestens 2 Punkte. Die Anhebung gibt es nur von Hand (`/kl anhebung <Name>`).
 * **Eigenes Würfelfenster:** Haupt (1-100), OS (1-99), Passen. Der erste Wurf zählt.
-* **Zuteilen** aus dem Beutefenster oder per Handel, Entzaubern, Rückgängig.
+* **Zuteilen** aus dem Beutefenster oder per Handel, Entzaubern, Rückgängig. Plündert der Plündermeister ein Item ab der Qualitätsschwelle, öffnet sich der Startdialog von selbst; ein Klick auf ein Item im Beutefenster oder Shift+Klick im Rucksack setzt es dort ein. KaosLoot prüft, ob die Übergabe angekommen ist. Verpasste Vergaben trägt `/kl nachtragen <Name> <Itemlink> [os]` nach.
 * **Historie** für alle in der Gruppe, automatischer Abgleich (es kommt nur hinzu). Offiziere gleichen gildenweit ab.
-* **Gruppen** für 10, 20 und 40: Raidkader aus Gildenrängen, Einteilung einmal je Raid-ID, Reiter *Anwesenheit*, Wochenabschluss, Gruppe mit einem Klick einladen.
+* **Gruppen** für 10, 20 und 40: Raidkader aus Gildenrängen (nur Stufe 60), Einteilung einmal je Raid-ID, Reiter *Anwesenheit*, Wochenabschluss, Gruppe mit einem Klick einladen.
 * **Kompaktfenster** für den Raid (`/kl kompakt`): nur die Wertung und der laufende Wurf, mit Knopf *Wurf starten*; Vorschau mit `/kl kompakt test`.
-* **Einladen per Flüstern** (persönlich, standardmäßig aus): Wer dir dein Stichwort flüstert (`/kl einladewort`, Einstellungen → Gruppen), wird in deine Gruppe eingeladen; eine volle normale Gruppe wird dafür zum Raid.
+* **Einladen per Flüstern** (persönlich, standardmäßig aus): Wer dir eines deiner Stichwörter flüstert (bis zu 8, `/kl einladewort`, Einstellungen → Gruppen), wird in deine Gruppe eingeladen; auf Wunsch nur Gildenmitglieder. Eine volle normale Gruppe wird dafür zum Raid. `/kl einladewort status` zeigt die letzten Versuche.
 * **Zwei Verfahren für die Wertung** (Einstellungen → Verteilung): *Punkte mit Zuschlägen* (wie bisher) und *Items pro Abend* (die letzten 8 Raid-IDs, gleitend, Fehlen kostet nichts). Dazu die Regel *Heute schon ein Item* und die *Korrektur der Leitung* (Plus oder Minus mit Kommentar, `/kl korrektur`). `/kl vergleich` zeigt beide nebeneinander.
 * **Neu in KaosLoot** (`/kl neu`): Änderungsliste je Version, mit „!“ am Knopf und an Einstellungsseiten mit Neuem.
 * **Geteilte Einstellungen** (Gildenmeister und Offiziere), gildenweiter Reset (`/kl reset gilde`), Übungsmodus (`/kl probe`).

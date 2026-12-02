@@ -28,6 +28,18 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 
 -- Neueste Version zuerst. Gezeigt werden alle Abschnitte, das „!“ gilt nur für den ersten.
 Neu.LISTE = {
+    { version = "1.1.2", eintraege = {
+        { text = L["Neu: Plündert der Plündermeister ein Item ab der Qualitätsschwelle, öffnet sich der Startdialog mit dem Item."], seite = "wuerfeln" },
+        { text = L["Neu: Ein Klick auf ein Item im Beutefenster setzt es in den Startdialog statt Blizzards Plündermeister-Menü (Alt+Klick: Blizzards Menü)."], seite = "wuerfeln" },
+        { text = L["Neu: Shift+Klick auf ein Item im Rucksack öffnet den Startdialog."], seite = "wuerfeln" },
+        { text = L["Neu: Mehrere Stichwörter zum Einladen per Flüstern und die Option „Nur für Gildenmitglieder“."], seite = "gruppen" },
+        { text = L["Neu: /kl nachtragen trägt eine Vergabe nach, die nicht aufgezeichnet wurde."] },
+        { text = L["Behoben: Bei einem Wurf zählt nur noch der erste Wurf jedes Spielers."] },
+        { text = L["Behoben: Zugeteilte Items kommen beim Gewinner an, auch beim Plündermeister selbst. Klappt eine Übergabe nicht, meldet KaosLoot das und öffnet das Ergebnis wieder."] },
+        { text = L["Behoben: Über KaosLoot zugeteilte Items werden immer eingetragen, auch in Fünfer-Instanzen."] },
+        { text = L["Behoben: Das Kompaktfenster zeigt, wer was gewürfelt hat."] },
+        { text = L["Geändert: Im Raidkader stehen nur Spieler auf Stufe 60. Ohne Einteilung zeigt die Anwesenheit den Raidkader statt der ganzen Gilde."], seite = "gruppen" },
+    } },
     { version = "1.1.1", eintraege = {
         { text = L["Neu: In der Spielerliste stehen die erhaltenen Main-Items und die Wertung jetzt in getrennten Spalten, auch im Kompaktfenster."] },
     } },
@@ -47,17 +59,6 @@ Neu.LISTE = {
         { text = L["KaosLoot ist Version 1.0.0: Die Beta ist vorbei."] },
         { text = L["Geändert: Aus Fairshare wird KaosLoot. Der Befehl /kl und deine Daten bleiben."] },
         { text = L["Neu: „Neu in KaosLoot“ (/kl neu) zeigt die Änderungen jeder Version, ein „!“ markiert Neues."] },
-    } },
-    { version = "0.9.2", eintraege = {
-        { text = L["Neu: Einladen per Flüstern – lege ein Stichwort fest, wer es dir flüstert, wird in deine Gruppe eingeladen (Einstellungen → Gruppen)."], seite = "gruppen" },
-        { text = L["Geändert: Eine normale Gruppe wird erst zum Raid, wenn sie 5 Mitglieder hat und noch jemand eingeladen wird."] },
-        { text = L["Behoben: Die Einteilung listet links nur noch die Spieler des Raidkaders."] },
-    } },
-    { version = "0.9.1", eintraege = {
-        { text = L["Neu: Kompaktfenster für den Raid (/kl kompakt) mit Wertung, laufendem Wurf und Knopf Wurf starten; Vorschau mit /kl kompakt test."] },
-        { text = L["Neu: Einteilung und Anwesenheit nach Gildenrang sortiert, Namen in Klassenfarben (auch bei Spieler und Verlauf)."] },
-        { text = L["Neu: Item-Tooltip beim Überfahren eines Items im Verlauf."] },
-        { text = L["Behoben: Knöpfe ragten bei schmalem Fenster über den Rand."] },
     } },
 }
 

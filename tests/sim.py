@@ -270,6 +270,19 @@ GetMasterLootCandidate = function(slot, i)
     return namen[i]
 end
 GiveMasterLoot = function(slot, i) __geben[#__geben + 1] = { slot, i } end
+-- Blizzards Menüsystem (nur, was Wurf.lua nutzt) und das Plündermeister-Menü des Beutefensters
+LootFrame = { selectedSlot = nil }
+__menue = { zu = 0 }
+Menu = {
+    ModifyMenu = function(tag, cb) __menue[tag] = cb end,
+    GetManager = function() return { CloseMenu = function() __menue.zu = __menue.zu + 1 end } end,
+}
+function __menueOeffnen(tag)
+    local erworben = {}
+    local beschreibung = { AddMenuAcquiredCallback = function(_, f) erworben[#erworben + 1] = f end }
+    if __menue[tag] then __menue[tag](LootFrame, beschreibung, nil) end
+    for _, f in ipairs(erworben) do f({}) end
+end
 IsInGuild = function() return true end
 __chat = {}
 SendChatMessage = function(t, kanal) __chat[#__chat + 1] = { t, kanal } end

@@ -239,6 +239,19 @@ local function runde(link, anlegen)
     return r
 end
 
+--- Der Eintrag eines Spielers in einer Runde. Dieselbe Person kann mit und ohne Nachnamen gemeldet
+--  werden („Timo" / „Timo Weber"), darum zaehlt auch ein gleicher Spieler nach Kern.GleicherSpieler.
+--  @return Schluessel, Eintrag  oder nil
+local function spielerIn(r, name)
+    local k = Kern.Schluessel(name)
+    if not k then return nil end
+    if r.Spieler[k] then return k, r.Spieler[k] end
+    for k2, X in pairs(r.Spieler) do
+        if Kern.GleicherSpieler(X.name, name) then return k2, X end
+    end
+    return k, nil
+end
+
 --- Fenster auffrischen, bei Bedarf (neue Runde) von selbst oeffnen.
 local function fensterAnstossen(oeffnen)
     if not ns.Fenster then return end
@@ -257,8 +270,7 @@ function Erfassung.WurfMerken(name, wert, min, max, art, link)
     art = art or Kern.Bedarfsart(min, max)
     if not art then return false end
 
-    local k = Kern.Schluessel(name)
-    if not k then return false end
+    if not Kern.Schluessel(name) then return false end
 
     -- Beginnt hier eine neue Wurfrunde? Dann darf sich das Fenster oeffnen.
     local ersterDerRunde = Erfassung.AktuelleWuerfe() == nil
@@ -269,7 +281,7 @@ function Erfassung.WurfMerken(name, wert, min, max, art, link)
     if zahl and zahl <= 0 then zahl = nil end
 
     local r = runde(link, true)
-    local S = r.Spieler[k]
+    local k, S = spielerIn(r, name)
 
     -- Wer gepasst hat, hat sich entschieden: ein späterer Wurf ändert das nicht.
     if S and S.art == "pass" and art ~= "pass" then return false, L["passt"] end
@@ -285,7 +297,8 @@ function Erfassung.WurfMerken(name, wert, min, max, art, link)
     end
 
     r.zeit = time()
-    r.Spieler[k] = { name = name, art = art, wert = zahl or 0, zeit = time() }
+    -- Bei einer zweiten Namensform bleibt die erste: Fenster und Rangliste leiten den Schluessel aus dem Namen ab.
+    r.Spieler[k] = { name = S and S.name or name, art = art, wert = zahl or 0, zeit = time() }
 
     local alt = Wuerfe[k]
     Wuerfe[k] = { art = art, zeit = time(), wert = zahl or (alt and alt.wert) or 0, name = name }
@@ -330,12 +343,11 @@ end
 --  steht aber nie in der Rangliste. Wer schon gewürfelt hat, bleibt dabei.
 --  @return true, wenn eingetragen
 function Erfassung.WurfPasst(name, link)
-    local k = Kern.Schluessel(name)
-    local r = k and runde(link, false)
+    local r = Kern.Schluessel(name) and runde(link, false)
     if not r then return false end
-    local S = r.Spieler[k]
+    local k, S = spielerIn(r, name)
     if S and (S.wert or 0) > 0 then return false end
-    r.Spieler[k] = { name = name, art = "pass", wert = 0, zeit = time() }
+    r.Spieler[k] = { name = S and S.name or name, art = "pass", wert = 0, zeit = time() }
     r.zeit = time()
     fensterAnstossen(false)
     return true
@@ -343,10 +355,10 @@ end
 
 --- Ein Spieler verzichtet („passt") auf den Gegenstand.
 function Erfassung.WurfZurueckziehen(name, link)
-    local k = Kern.Schluessel(name)
-    if not k then return end
-    local r = runde(link, false)
-    if r and r.Spieler[k] then
+    local r = Kern.Schluessel(name) and runde(link, false)
+    if not r then return end
+    local k, S = spielerIn(r, name)
+    if S then
         r.Spieler[k] = nil
         fensterAnstossen(false)
     end
@@ -391,9 +403,19 @@ function Erfassung.AktuelleWuerfe(fenster, link)
     fenster = fenster or 120
     local jetzt = time()
 
+    -- Die Runde des laufenden Wurfs und die gerade verlangte laeuft nicht ab: Bei langer Wurfzeit
+    -- (bis 300 s) wuerde sonst nach 2 Minuten Stille der erste Wurf vergessen, und ein zweiter zaehlte.
+    local behalten = {}
+    local function schuetzen(l)
+        local key = gegenstandsKey(l)
+        if key ~= "" then behalten[key] = true end
+    end
+    schuetzen(link)
+    if ns.Wurf and ns.Wurf.AktuellerLink then schuetzen(ns.Wurf.AktuellerLink()) end
+
     local beste
     for key, r in pairs(Runden) do
-        if (jetzt - r.zeit) > fenster then
+        if (jetzt - r.zeit) > fenster and not behalten[key] then
             Runden[key] = nil
         elseif not beste or r.zeit > beste.zeit then
             beste = r
@@ -670,7 +692,18 @@ function Erfassung.ZusatzMerken(name, link, zusatz)
     Zusaetze[#Zusaetze + 1] = {
         id = id, name = name, zeit = time(),
         kennzeichen = zusatz.kennzeichen, anhebung = zusatz.anhebung, wertung = zusatz.wertung,
+        art = zusatz.art, wurf = zusatz.wurf,
     }
+end
+
+--- Wurde dieses Stück gerade über KaosLoot zugeteilt? (ohne zu verbrauchen)
+function Erfassung.ZusatzSehen(name, id)
+    local jetzt = time()
+    for i = #Zusaetze, 1, -1 do
+        local z = Zusaetze[i]
+        if (jetzt - z.zeit) <= 600 and id and z.id == id and Kern.GleicherSpieler(z.name, name) then return z end
+    end
+    return nil
 end
 
 --- Das gemerkte Zusatzwissen zu dieser Vergabe (wird dabei verbraucht).
@@ -770,7 +803,7 @@ function Erfassung.Eintragen(name, link, zeit, art, kennung, extra)
         herkunft  = (extra and extra.herkunft)
                     or (kennung:find("^blizz:") and "blizzard" or "chat"),
         gruppe    = ns.Gruppen and ns.Gruppen.AktivName() or nil,
-        wurf      = extra and extra.wurf or nil,
+        wurf      = (extra and extra.wurf) or zusatz.wurf or nil,
         -- „A" = abweichend vom Ergebnis, „S" = OS nach Absprache (Regelwerk § 5/§ 6)
         kennzeichen = (zusatz.kennzeichen == "A" or zusatz.kennzeichen == "S") and zusatz.kennzeichen or nil,
     }
@@ -970,6 +1003,40 @@ local function eingesteckt(name)
     return Kern.GleicherSpieler(name, eigenerName()) and true or false
 end
 
+-- Die letzten Beutemeldungen, die nicht eingetragen wurden, mit Grund (`/kl beutetest`).
+local abgelehnt = {}
+
+function Erfassung.Abgelehnt()
+    return abgelehnt
+end
+
+local function ablehnen(wer, was, grund)
+    table.insert(abgelehnt, 1, string.format("%s  %s  %s: %s", date("%H:%M:%S"), tostring(wer), tostring(was), tostring(grund)))
+    while #abgelehnt > 5 do table.remove(abgelehnt) end
+end
+
+--- Eine Beutemeldung „X bekommt Beute: …“ verbuchen.
+--  Hat der Plündermeister das Stück über KaosLoot zugeteilt, ist es eine gewollte Vergabe: Ort und
+--  Qualität zählen dann nicht (sonst ging z. B. in einer Fünfer-Instanz bei Ort „Schlachtzug“ jede
+--  Zuteilung still verloren). Scheitert das Eintragen trotzdem, steht der Grund im Chat.
+local function beuteVerbuchen(wer, was)
+    if Erfassung.EntzauberungPruefen(wer, was) then return end
+    local id = tonumber(tostring(was):match("item:(%d+)"))
+    local zugeteilt = Erfassung.ZusatzSehen(wer, id)
+    if not zugeteilt then
+        local ok, grund = Erfassung.Zaehlenswert(was, wer)
+        if not ok then return ablehnen(wer, was, grund) end
+        if eingesteckt(wer) then return ablehnen(wer, was, L["vom Plündermeister eingesteckt"]) end
+    end
+    local ok, grund = Erfassung.Eintragen(wer, was, nil, zugeteilt and zugeteilt.art or nil)
+    if not ok then
+        ablehnen(wer, was, grund)
+        if zugeteilt then
+            print(PRAEFIX .. "|cffff5555" .. string.format(L["Zuteilung von %s an %s nicht eingetragen: %s"], tostring(was), tostring(wer), tostring(grund)) .. "|r")
+        end
+    end
+end
+
 --- Eine Beutemeldung auswerten.
 function Erfassung.Beutemeldung(text)
     if not db().erfassen or type(text) ~= "string" then return end
@@ -978,21 +1045,14 @@ function Erfassung.Beutemeldung(text)
         if M.mitName then
             local wer, was = text:match(M.muster)
             if wer and was then
-                local entz = Erfassung.EntzauberungPruefen(wer, was)
-                if not entz and Erfassung.Zaehlenswert(was, wer) and not eingesteckt(wer) then
-                    Erfassung.Eintragen(wer, was)
-                end
+                beuteVerbuchen(wer, was)
                 Erfassung.RundeBeenden(was)   -- vergeben: die Wurfanzeige endet
                 return
             end
         else
             local was = text:match(M.muster)
             if was then
-                local ich = eigenerName()
-                local entz = Erfassung.EntzauberungPruefen(ich, was)
-                if not entz and Erfassung.Zaehlenswert(was, ich) and not eingesteckt(ich) then
-                    Erfassung.Eintragen(ich, was)
-                end
+                beuteVerbuchen(eigenerName(), was)
                 Erfassung.RundeBeenden(was)
                 return
             end
@@ -1034,6 +1094,11 @@ function Erfassung.Systemmeldung(text)
     if wer then
         -- Laeuft ein Wurf aus Wurf.lua, gehoert der Wurf zu dessen Gegenstand.
         local link = ns.Wurf and ns.Wurf.AktuellerLink()
+        if not link and ns.Wurf and ns.Wurf.letzterLink then
+            -- Der Wurf ist vorbei: Wer darin schon gewuerfelt hat, wuerfelt nicht noch einmal mit.
+            local alt = Erfassung.WurfVon(wer, ns.Wurf.letzterLink)
+            if alt and alt > 0 then return end
+        end
         Erfassung.WurfMerken(wer, wert, min, max, nil, link)
     end
 end

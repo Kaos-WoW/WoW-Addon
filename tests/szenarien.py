@@ -917,10 +917,100 @@ fest(T1["ns"].Wurf.Dialog() is False, "fuer ein Mitglied oeffnet er sich nicht")
 zeilen = L0["ns"].Wurf.Beutetest()
 fest(len(list(zeilen.values())) >= 3, "Beutetest liefert Zeilen")
 
+print("== 20b. Zweite Wuerfe zaehlen nie ==")
+
+
+def wurf20b(dauer=30):
+    w2 = gruppe(3)
+    w2.ereignis("PLAYER_ENTERING_WORLD")
+    w2.weiter(15)
+    w2.clients[0]["ns"].Wurf.Starten(LINK, dauer)
+    w2.weiter(2)
+    return w2, w2.clients[0]["ns"]
+
+
+def sys20b(w2, wer, wert, bereich=100):
+    for cl in w2.clients:
+        cl["g"]["__ereignis"]("CHAT_MSG_SYSTEM", "%s rolls %d (1-%d)" % (wer, wert, bereich))
+
+
+def wert20b(ns0, name):
+    R = ns0.Erfassung.AktuelleWuerfe(None, LINK)
+    return R["Wuerfe"][name] if R else None
+
+
+# Derselbe Spieler unter zwei Namensformen (mit und ohne Nachnamen)
+w2, ns0 = wurf20b()
+sys20b(w2, "Leiter", 40)
+sys20b(w2, "Leiter Kaos", 95)
+fest(wert20b(ns0, "leiter") == 40 and wert20b(ns0, "leiter kaos") is None,
+     "Name mit und ohne Nachnamen: ein Spieler, der erste Wurf (40) bleibt")
+rl = ns0.Wurf.RangListe(LINK)
+fest(len(list(rl.keys())) == 1 and rl[1]["wert"] == 40, "Rangliste: ein Eintrag mit dem ersten Wurf")
+
+# Wer gepasst hat, wuerfelt nicht mehr mit (auch nicht unter anderer Namensform)
+w2, ns0 = wurf20b()
+ns0.Erfassung.WurfPasst("Timo Weber", LINK)
+sys20b(w2, "Timo", 88)
+fest(wert20b(ns0, "timo weber") == 0 and wert20b(ns0, "timo") is None, "gepasst unter anderer Form: kein Wurf mehr")
+
+# Lange Wurfzeit: nach zwei Minuten Stille bleibt der erste Wurf erhalten
+w2, ns0 = wurf20b(180)
+sys20b(w2, "Timo", 40)
+w2.weiter(60)
+ns0.Fenster.Aktualisieren()
+w2.weiter(65)
+ns0.Fenster.Aktualisieren()
+sys20b(w2, "Timo", 95)
+fest(wert20b(ns0, "timo") == 40, "lange Wurfzeit: der zweite Wurf (95) zaehlt nicht (%s)" % wert20b(ns0, "timo"))
+
+# Nach dem Ende des Wurfs: kein Wurf mehr fuer den Gegenstand, auch nicht nach der Nachlaufzeit
+w2, ns0 = wurf20b()
+sys20b(w2, "Timo", 40)
+ns0.Wurf.BeendenAlle()
+w2.weiter(10)
+sys20b(w2, "Timo", 98)
+R = ns0.Erfassung.AktuelleWuerfe()
+fest(R is None or R["Wuerfe"]["timo"] != 98, "Wurf nach dem Ende (nach der Nachlaufzeit): wird nicht angezeigt")
+fest(wert20b(ns0, "timo") == 40, "Wurf nach dem Ende: der erste Wurf bleibt")
+
+print("== 20c. Shift-Klick im Rucksack oeffnet den Startdialog ==")
+w3 = gruppe(3)
+w3.ereignis("PLAYER_ENTERING_WORLD")
+w3.weiter(15)
+lead, mitglied = w3.clients[0], w3.clients[1]
+GRAU = "|cff9d9d9d|Hitem:7200::::::::60:::::|h[Lumpen]|h|r"
+
+
+def shift(cl, link, **zustand):
+    """Ein Shift-Klick auf einen Gegenstand; zustand setzt Tasten und Fenster fuer diesen Klick."""
+    g = cl["g"]
+    g["IsShiftKeyDown"] = lambda: zustand.get("shift", True)
+    g["IsControlKeyDown"] = lambda: zustand.get("strg", False)
+    g["IsAltKeyDown"] = lambda: False
+    g["ChatEdit_GetActiveWindow"] = lambda: zustand.get("chat", False)
+    cl["ns"].Wurf.StarterSchliessen()
+    cl["ns"].Wurf.ShiftKlick(link)
+    return cl["ns"].Wurf.StarterSichtbar()
+
+
+fest(shift(lead, LINK) is True, "Shift-Klick: der Startdialog geht auf")
+fest(len(list(lead["g"]["__text"]("Schwert der Probe").values())) > 0, "der Gegenstand steht im Dialog")
+fest(shift(mitglied, LINK) is False, "ein Mitglied ohne Recht: nichts passiert")
+fest(shift(lead, LINK, shift=False) is False, "ohne Shift: nichts")
+fest(shift(lead, LINK, strg=True) is False, "mit Strg: nichts")
+fest(shift(lead, LINK, chat=True) is False, "bei offenem Chat-Eingabefeld: der Link gehoert in den Chat")
+fest(shift(lead, GRAU) is False, "unter der Qualitaetsschwelle: nichts")
+lead["ns"].Erfassung.Einstellungen()["shiftWurf"] = False
+fest(shift(lead, LINK) is False, "Schalter aus: nichts")
+lead["ns"].Erfassung.Einstellungen()["shiftWurf"] = None
+fest(shift(lead, "kein link") is False, "ohne Gegenstandslink: nichts")
+lead["ns"].Wurf.StarterSchliessen()
+
 print("== 21. Zuteilen: Rucksack (Handel), Beutefenster, nur eintragen; Einstecken zaehlt nicht ==")
 
 
-def runde(tasche=True, mit=("Timo", "Lina"), loot=False):
+def runde(tasche=True, mit=("Timo", "Lina"), loot=False, wuerfe=(("Timo", 77, 100), ("Lina", 91, 100), ("Moe", 12, 99))):
     """Neue Gruppe, der Leiter startet einen Wurf, zwei wuerfeln, der Wurf endet."""
     w = gruppe(3)
     w.ereignis("PLAYER_ENTERING_WORLD")
@@ -936,7 +1026,7 @@ def runde(tasche=True, mit=("Timo", "Lina"), loot=False):
     ns.Wurf.Starten(LINK)
     lua.execute("__chat = {}")   # die Startzeile im Chat prueft Szenario 35, nicht die Folgeszenarien
     w.weiter(3)
-    for wer, wert, bereich in (("Timo", 77, 100), ("Lina", 91, 100), ("Moe", 12, 99)):
+    for wer, wert, bereich in wuerfe:
         for c in w.clients:
             c["g"]["__ereignis"]("CHAT_MSG_SYSTEM", "%s rolls %d (1-%d)" % (wer, wert, bereich))
     w.weiter(1)
@@ -1014,6 +1104,66 @@ w, cl, g, ns, lua = runde(tasche=False, loot=True)
 fest(len(texte_von(g, "Gegenstand liegt im Beutefenster")) > 0, "Gegenstand im Beutefenster erkannt")
 g["__klick"]("Zuteilen")
 fest(len(g["__geben"]) == 1 and g["__geben"][1][1] == 1 and g["__geben"][1][2] == 2, "GiveMasterLoot(Platz 1, Empfaenger Timo)")
+# Der Server lehnt ab: das Stueck liegt nach 1,5 s noch im Platz
+g["__ereignis"]("UI_ERROR_MESSAGE", 1, "Inventar ist voll.")
+w.weiter(2)
+aus = [str(x) for x in g["__ausgabe"].values()]
+fest(any("NICHT an Timo" in t and "Inventar ist voll" in t for t in aus), "abgelehnte Uebergabe: rote Meldung mit Grund")
+fest(len(texte_von(g, "Gegenstand liegt im Beutefenster")) > 0,
+     "abgelehnte Uebergabe: Ergebnis wieder offen")
+# Zweiter Versuch klappt: der Platz wird geleert
+g["__klick"]("Zuteilen")
+lua.execute("__loot = {}")
+g["__ereignis"]("LOOT_SLOT_CLEARED", 1)
+w.weiter(2)
+aus2 = [str(x) for x in g["__ausgabe"].values()]
+fest(sum(1 for t in aus2 if "NICHT an" in t) == 1, "gelungene Uebergabe: keine Fehlermeldung")
+
+# --- Beutefenster waehrend des Wurfs geschlossen: nicht still nur eintragen -------
+w, cl, g, ns, lua = runde(tasche=False, loot=True)
+lua.execute("__loot = {}")          # Beutefenster zu, ohne dass das Ergebnis es schon weiss
+g["__klick"]("Zuteilen")
+treffer = [v for v in w.hist(0).values() if v["itemID"] == 7100]
+aus = [str(x) for x in g["__ausgabe"].values()]
+fest(len(treffer) == 0 and any("nicht mehr im offenen Beutefenster" in t for t in aus),
+     "Stueck weg: Zuteilen traegt nicht ein, sondern meldet es")
+fest(g["__klick"]("Nur eintragen") is True, "danach heisst der Knopf Nur eintragen")
+w, cl, g, ns, lua = runde(tasche=False, loot=True)
+lua.execute("__loot = {}")
+g["__ereignis"]("LOOT_CLOSED")
+fest(len(texte_von(g, "Gegenstand nicht gefunden")) > 0, "LOOT_CLOSED aktualisiert das Ergebnisfenster")
+
+# --- Zuteilung in einer Fuenfer-Instanz bei Ort „Schlachtzug“: wird trotzdem eingetragen (Fund 02.12.2026) ---
+w, cl, g, ns, lua = runde(tasche=False, loot=True)
+ns.Erfassung.Einstellungen()["ort"] = "raid"
+lua.execute('IsInInstance = function() return true, "party" end')
+g["__klick"]("Zuteilen")
+g["__ereignis"]("CHAT_MSG_LOOT", "Timo receives loot: " + LINK + ".")
+treffer = [v for v in w.hist(0).values() if v["itemID"] == 7100]
+fest(len(treffer) == 1 and treffer[0]["awardedTo"] == "Timo" and treffer[0]["wurf"] == 77,
+     "Zuteilung in der Instanz eingetragen, mit Wurf (%d)" % len(treffer))
+NEBEN = "|cff0070dd|Hitem:7700::::::::60:::::|h[Nebenbei]|h|r"
+g["__ereignis"]("CHAT_MSG_LOOT", "Lina receives loot: " + NEBEN + ".")
+nicht = " ".join(str(x) for x in ns.Erfassung.Abgelehnt().values())
+fest(not [v for v in w.hist(0).values() if v["itemID"] == 7700] and "Nebenbei" in nicht,
+     "nicht zugeteiltes Stueck in der Instanz: nicht eingetragen, Grund gemerkt")
+bt = " ".join(str(x) for x in ns.Wurf.Beutetest().values())
+fest("Nebenbei" in bt, "/kl beutetest zeigt nicht eingetragene Beutemeldungen")
+
+# --- /kl nachtragen: verpasste Neuvergabe nachholen, der Punkt der Rueckgabe wandert mit ---
+kennung_timo = [k for k, v in w.hist(0).items() if v["itemID"] == 7100][0]
+ok_r = tup(ns.Erfassung.Zuruecknehmen(kennung_timo))[0]
+sl = g["SlashCmdList"]["FAIRSHARE"]
+sl("nachtragen Lina " + LINK)
+h = w.hist(0)
+lina = [v for v in h.values() if v["itemID"] == 7100 and v["awardedTo"] == "Lina"]
+fest(ok_r and len(lina) == 1 and not lina[0]["OS"] and h[kennung_timo]["zurueck"],
+     "nachgetragen an Lina, Timos Rueckgabe ist aufgeloest")
+sl("nachtragen Moe " + NEBEN + " os")
+moe = [v for v in w.hist(0).values() if v["itemID"] == 7700]
+fest(len(moe) == 1 and moe[0]["awardedTo"] == "Moe" and moe[0]["OS"], "nachtragen mit os: Zweitbedarf")
+sl("nachtragen Moe")
+fest(any("Aufruf" in str(x) for x in g["__ausgabe"].values()), "ohne Link: Aufruf erklaert")
 
 # --- Behalten: der Plündermeister selbst gewinnt -----------------------------
 w, cl, g, ns, lua = runde()
@@ -1021,6 +1171,17 @@ ns.Erfassung.WurfMerken("Leiter Kaos", 99, 1, 100, None, LINK)
 w.weiter(1)
 ns.Wurf.ErgebnisOeffnen()
 fest(g["__handel"] is None, "kein Handel begonnen, bevor jemand geklickt hat")
+
+# --- Der Plündermeister gewinnt, das Stueck liegt noch im Beutefenster: GiveMasterLoot an sich selbst ---
+w, cl, g, ns, lua = runde(tasche=False, loot=True,
+                          wuerfe=(("Leiter Kaos", 99, 100), ("Timo", 77, 100), ("Lina", 91, 100)))
+oben = [roh(x) for x in g["__text"]("Leiter Kaos").values()]
+g["__klick"]("Zuteilen")
+fest(len(g["__geben"]) == 1 and g["__geben"][1][2] == 1, "Plündermeister gewinnt: GiveMasterLoot an ihn selbst (%s)" % oben)
+fest(not [v for v in w.hist(0).values() if v["itemID"] == 7100], "noch nichts eingetragen, bevor die Beutemeldung kommt")
+g["__ereignis"]("CHAT_MSG_LOOT", "You receive loot: " + LINK + ".")
+treffer = [v for v in w.hist(0).values() if v["itemID"] == 7100]
+fest(len(treffer) == 1 and treffer[0]["awardedTo"] == "Leiter Kaos", "eigene Beutemeldung traegt die Zuteilung ein (%d)" % len(treffer))
 
 # --- Dialog zeigt den Rucksack -------------------------------------------------
 w, cl, g, ns, lua = runde()
@@ -2124,6 +2285,79 @@ lua0.execute('__loot = { { link = "%s" } }' % L34)
 ns0.Rolle.NutzungSetzen("nein")
 g0["__ereignis"]("LOOT_OPENED")
 fest(not ns0.Wurf.StarterSichtbar(), "nach „Nein“: kein Dialog")
+aus34 = [str(x) for x in g0["__ausgabe"].values()]
+fest(any("Startdialog nicht geöffnet" in t for t in aus34), "nach „Nein“: Hinweis im Chat mit Grund")
+n_hinweis = sum(1 for t in aus34 if "Startdialog nicht geöffnet" in t)
+g0["__ereignis"]("LOOT_READY")
+g0["__ereignis"]("LOOT_OPENED")
+fest(sum(1 for t in [str(x) for x in g0["__ausgabe"].values()] if "Startdialog nicht geöffnet" in t) == n_hinweis,
+     "Hinweis nur einmal je Beutefenster")
+g0["__ereignis"]("LOOT_CLOSED")
+ns0.Rolle.NutzungSetzen(None)
+g0["__ereignis"]("LOOT_OPENED")
+aus34 = [str(x) for x in g0["__ausgabe"].values()]
+fest(not ns0.Wurf.StarterSichtbar() and any("Startdialog nicht geöffnet" in t and "nutzung" in t for t in aus34),
+     "„KaosLoot nutzen?“ unbeantwortet: Hinweis auf /kl nutzung")
+bt34 = " ".join(str(x) for x in ns0.Wurf.Beutetest().values())
+fest("Startdialog öffnet sich von selbst" in bt34 and "nutzung" in bt34, "Beutetest nennt den Grund")
+ns0.Rolle.NutzungSetzen("ja")
+g0["__ereignis"]("LOOT_READY")
+fest(ns0.Wurf.StarterSichtbar(), "LOOT_READY allein oeffnet den Dialog auch")
+ns0.Wurf.StarterSchliessen()
+ns0.Erfassung.Einstellungen()["ort"] = "raid"
+lua0.execute('__altInstanz = IsInInstance; IsInInstance = function() return true, "party" end')
+g0["__ereignis"]("LOOT_CLOSED")
+g0["__ereignis"]("LOOT_OPENED")
+fest(ns0.Wurf.StarterSichtbar(), "Instanz bei Ort Schlachtzug: Dialog geht trotzdem auf")
+txt34 = [str(t) for t in g0["__text"]("").values()]
+fest(any("Gewählt" in t and "Lootding" in t for t in txt34), "das Stueck aus dem Beutefenster ist gleich gewaehlt")
+ns0.Wurf.StarterSchliessen()
+lua0.execute('IsInInstance = __altInstanz')
+# Gruenes Stueck: nur mit Schwelle Selten (2)
+GRUEN34 = "|cff1eff00|Hitem:9344::::::::60:::::|h[Axtding]|h|r"
+lua0.execute('__loot = { { link = "%s" } }' % GRUEN34)
+g0["__ereignis"]("LOOT_CLOSED")
+g0["__ereignis"]("LOOT_OPENED")
+fest(not ns0.Wurf.StarterSichtbar(), "gruen bei Schwelle Rar: kein Dialog")
+ns0.Erfassung.Einstellungen()["mindestQualitaet"] = 2
+g0["__ereignis"]("LOOT_CLOSED")
+g0["__ereignis"]("LOOT_OPENED")
+txt34 = [str(t) for t in g0["__text"]("").values()]
+fest(ns0.Wurf.StarterSichtbar() and any("Axtding" in t for t in txt34), "gruen bei Schwelle Selten: Dialog mit dem Stueck")
+ns0.Wurf.StarterSchliessen()
+ns0.Erfassung.Einstellungen()["mindestQualitaet"] = 3
+lua0.execute('__loot = { { link = "%s" } }' % L34)
+# Blizzards Plündermeister-Menü: Klick auf ein Stück setzt es in den Startdialog, das Menü geht zu
+L34b = "|cffa335ee|Hitem:9345::::::::60:::::|h[Zweitding]|h|r"
+lua0.execute('__loot = { { link = "%s" }, { link = "%s" } }; LootFrame.selectedSlot = 2' % (L34, L34b))
+lua0.execute('__menueOeffnen("MENU_GROUP_LOOT")')
+w.weiter(1)
+txt34 = [str(t) for t in g0["__text"]("").values()]
+fest(ns0.Wurf.StarterSichtbar() and any("Gewählt" in t and "Zweitding" in t for t in txt34),
+     "Klick im Beutefenster: Startdialog mit dem angeklickten Stueck")
+fest(g0["__menue"]["zu"] == 1, "Blizzards Menue wird geschlossen")
+lua0.execute('LootFrame.selectedSlot = 1; __menueOeffnen("MENU_GROUP_LOOT")')
+w.weiter(1)
+txt34 = [str(t) for t in g0["__text"]("").values()]
+fest(any("Gewählt" in t and "Lootding" in t for t in txt34) and g0["__menue"]["zu"] == 2,
+     "offener Dialog: zweiter Klick tauscht das Stueck")
+ns0.Wurf.StarterSchliessen()
+g0["IsAltKeyDown"] = lambda: True
+lua0.execute('__menueOeffnen("MENU_GROUP_LOOT")')
+w.weiter(1)
+fest(g0["__menue"]["zu"] == 2 and not ns0.Wurf.StarterSichtbar(), "mit Alt: Blizzards Menue bleibt")
+g0["IsAltKeyDown"] = lambda: False
+ns0.Erfassung.Einstellungen()["pmMenue"] = False
+lua0.execute('__menueOeffnen("MENU_GROUP_LOOT")')
+w.weiter(1)
+fest(g0["__menue"]["zu"] == 2, "Schalter aus: Blizzards Menue bleibt")
+ns0.Erfassung.Einstellungen()["pmMenue"] = None
+lua1.execute('LootFrame.selectedSlot = 1; __menueOeffnen("MENU_GROUP_LOOT")')
+w.weiter(1)
+fest(g1["__menue"]["zu"] == 0 and not ns1.Wurf.StarterSichtbar(), "kein Plündermeister: nichts")
+lua0.execute('__loot = { { link = "%s" } }' % L34)
+ns0.Erfassung.Einstellungen()["ort"] = "ueberall"
+ns0.Rolle.NutzungSetzen("nein")
 for c in w.clients:
     c["g"]["__welt"]["ml"] = None
 g0["__ereignis"]("PARTY_LOOT_METHOD_CHANGED")
@@ -2850,6 +3084,21 @@ fest(n == 4, "bis Rang 3: vier Mitglieder, Leiter Kaos (Rang 1) eingeschlossen (
 kader = [str(x["name"]) for x in tup3(ns0.Gruppen.Raidkader())[0].values()]
 fest("Neuling" not in kader and "Gildenleiter" in kader and "Raider Eins" in kader, "Neuling (Rang 5) ist nicht im Raidkader (%s)" % (kader,))
 fest(ns0.Gruppen.RaidkaderRang() == 3, "der gewaehlte Rang wird gemerkt")
+# Nur Stufe 60 (Wunsch 02.12.2026); ohne lesbare Stufe zaehlt der Rang allein
+w.clients[0]["lua"].execute("__gilde[12].level = 60; __gilde[13].level = 42")
+n = tup3(ns0.Gruppen.RaidkaderSync())[0]
+kader = [str(x["name"]) for x in tup3(ns0.Gruppen.Raidkader())[0].values()]
+fest(n == 3 and "Raider Eins" in kader and "Raider Zwei" not in kader and "Gildenleiter" in kader,
+     "Raidkader: Stufe 42 faellt heraus, Stufe 60 und unbekannte Stufe bleiben (%s)" % (kader,))
+w.clients[0]["lua"].execute("__gilde[13].level = nil")
+tup3(ns0.Gruppen.RaidkaderSync())
+# Anwesenheit ohne Einteilung: der Raidkader, nicht die ganze Gilde (Wunsch 02.12.2026)
+gruppe_vorher = ns0.Gruppen.AktivName()
+ns0.Gruppen.Aktivieren(None)
+anw = sorted(str(e["name"]) for e in tup3(ns0.Anwesenheit.KandidatenListe(None, True))[0].values())
+fest("Neuling" not in anw and "Timo" not in anw and "Raider Eins" in anw,
+     "Anwesenheit ohne Gruppe und Einteilung zeigt den Raidkader, nicht die Gilde (%s)" % (anw,))
+ns0.Gruppen.Aktivieren(gruppe_vorher)
 
 heute = str(ns0.Gruppen.EinteilungTag(0))
 # Der Leiter teilt Timo ein, alle erfahren es
@@ -4174,6 +4423,17 @@ w.weiter(2)
 ns.Kompakt.Aktualisieren()
 fest(ns.Wurf.Laufend() is None, "nach dem Abbruch ist wieder alles beim Alten")
 
+# Wuerfe ohne Wurf des Addons (Chat, Blizzards Fenster): das Kompaktfenster zeigt sie trotzdem
+for c2 in w.clients:
+    c2["g"]["__ereignis"]("CHAT_MSG_SYSTEM", "Timo rolls 64 (1-100)")
+    c2["g"]["__ereignis"]("CHAT_MSG_SYSTEM", "Lina rolls 12 (1-100)")
+w.weiter(2)
+ns.Kompakt.Aktualisieren()
+fest(ns.Wurf.Laufend() is None and zeile_von("Timo") and zeile_von("Lina"), "Chat-Wuerfe ohne Addon-Wurf: beide Namen stehen im Kompaktfenster")
+fest(len(texte_von(g, "64")) > 0 and len(texte_von(g, "12")) > 0, "und ihre Wurfzahlen")
+fest(len(texte_von(g, "2 Würfe erkannt")) > 0, "die Fusszeile nennt die Zahl der Wuerfe")
+fest(g["__klick"]("Wurf starten") is True, "der Knopf Wurf starten bleibt daneben klickbar")
+
 # Gross und klein schliessen sich gegenseitig
 ns.Fenster.Zeigen(False)
 fest(ns.Fenster.Sichtbar() and not ns.Kompakt.Sichtbar(), "das grosse Fenster oeffnen schliesst das kleine")
@@ -4264,6 +4524,62 @@ fest(len(eingeladen()) == n_vor, "im Raid ohne Leitungsrecht wird nicht eingelad
 lua.execute("UnitIsGroupAssistant = function() return true end")
 fluestern("komm", "Carla")
 fest(len(eingeladen()) == n_vor + 1, "als Assistent im Raid schon")
+
+# Mehrere Stichwoerter (mit Komma getrennt), Duplikate und Fehler
+r2 = tup(ns.Anwesenheit.EinladeWortSetzen("komm, Treffen ; INVITE,komm"))
+fest(r2[0] is True and tup(ns.Anwesenheit.EinladeWort())[0] == "komm, Treffen, INVITE", "drei Stichwoerter, Duplikat ohne Gross-/Kleinschreibung faellt weg (%s)" % (tup(ns.Anwesenheit.EinladeWort())[0],))
+fest(list(ns.Anwesenheit.EinladeWoerter().values()) == ["komm", "Treffen", "INVITE"], "EinladeWoerter liefert die Liste")
+w.weiter(20)
+fluestern("treffen", "Dora")
+fest(eingeladen()[-1] == "Dora", "das zweite Stichwort laedt ein")
+w.weiter(20)
+fluestern("invite", "Emil")
+fest(eingeladen()[-1] == "Emil", "auch das dritte")
+fest(tup(ns.Anwesenheit.EinladeWortSetzen("gut, x"))[0] is False and tup(ns.Anwesenheit.EinladeWort())[0] == "komm, Treffen, INVITE",
+     "ein zu kurzes Wort in der Liste: alles abgelehnt, die alte Liste bleibt")
+fest(tup(ns.Anwesenheit.EinladeWortSetzen("a1,b2,c3,d4,e5,f6,g7,h8,i9"))[0] is False, "mehr als 8 Stichwoerter werden abgelehnt")
+fest(tup(ns.Anwesenheit.EinladeWortSetzen(" , "))[0] is False, "nur Trennzeichen: abgelehnt")
+
+# Nur Gildenmitglieder: ein Fremder wird still uebergangen, ein Gildenmitglied nicht
+lua.execute("""
+__gilde = { [1] = { name = 'Gildenfreund', guildRank = 'Raider', guildRankOrder = 3 } }
+C_Club = {
+  GetGuildClubId = function() return 1 end,
+  GetClubMembers = function() return { 1 } end,
+  GetMemberInfo = function(club, id) return __gilde[id] end,
+}
+""")
+fest(ns.Anwesenheit.EinladeNurGilde() is False, "Standard: auch Spieler von ausserhalb")
+ns.Anwesenheit.EinladeNurGildeSetzen(True)
+n_vor = len(eingeladen())
+w.weiter(20)
+fluestern("komm", "Fremder")
+fest(len(eingeladen()) == n_vor, "nur Gilde: ein Fremder wird nicht eingeladen")
+fest(any("Fremder" in str(x) and "nicht in deiner Gilde" in str(x) for x in g["__ausgabe"].values()),
+     "nur Gilde: der Grund steht im eigenen Chat")
+g["SlashCmdList"]["FAIRSHARE"]("einladewort status")
+fest(any("Fremder: nicht in deiner Gilde" in str(x) for x in g["__ausgabe"].values()), "/kl einladewort status zeigt den Versuch")
+fluestern("komm", "Gildenfreund")
+fest(eingeladen()[-1] == "Gildenfreund", "nur Gilde: ein Gildenmitglied schon")
+ns.Anwesenheit.EinladeNurGildeSetzen(False)
+w.weiter(20)
+fluestern("komm", "Fremder")
+fest(eingeladen()[-1] == "Fremder", "Schalter aus: auch der Fremde wird eingeladen")
+w.weiter(20)
+fluestern("komm", "Max Muster")
+fest(eingeladen()[-1] == "Max Muster", "Forever-Name mit Nachnamen wird eingeladen")
+lua.execute("UnitInParty = function(n) if type(n) == 'string' and n:find(' ') then error('Invalid unit') end end")
+w.weiter(20)
+fluestern("komm", "Erna Beispiel")
+fest(eingeladen()[-1] == "Erna Beispiel", "auch wenn UnitInParty mit dem Namen einen Fehler wirft")
+g["SlashCmdList"]["FAIRSHARE"]("einladewort nurgilde an")
+fest(ns.Anwesenheit.EinladeNurGilde() is True, "/kl einladewort nurgilde an")
+g["SlashCmdList"]["FAIRSHARE"]("einladewort nurgilde aus")
+fest(ns.Anwesenheit.EinladeNurGilde() is False, "/kl einladewort nurgilde aus")
+
+# Altes Format (ein Stichwort `wort`) wird uebernommen
+lua.execute("FairshareDB.einladen = { an = true, wort = 'altwort' }")
+fest(tup(ns.Anwesenheit.EinladeWort())[0] == "altwort", "altes Einzel-Stichwort wird das erste der Liste")
 
 # Befehl
 g["SlashCmdList"]["FAIRSHARE"]("einladewort aus")

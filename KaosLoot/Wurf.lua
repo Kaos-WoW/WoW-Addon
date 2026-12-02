@@ -639,12 +639,23 @@ local function beuteQualitaet(platz, link)
     return hex and FARBE_QUALITAET[hex:lower()] or nil
 end
 
---- Zaehlt dieser Beuteplatz (Qualitaet ab der eingestellten Schwelle, Ort wie bei der Aufzeichnung)?
+--- Erreicht dieser Beuteplatz die eingestellte Qualitaetsschwelle? Der Ort zaehlt hier nicht:
+--  Der Startdialog soll jedes verteilbare Stueck anbieten; was ueber KaosLoot zugeteilt wird,
+--  traegt Erfassung unabhaengig vom Ort ein.
+--  Laesst sich die Qualitaet gar nicht lesen, steht das Stueck lieber in der Liste.
+--  @return true, oder false und der Grund
 local function beuteZaehlt(e)
     local q = beuteQualitaet(e.platz, e.link)
-    local mind = db().mindestQualitaet or 3
-    if q and q < mind then return false end
-    return (ns.Erfassung.Zaehlenswert(e.link)) and true or false
+    if q == nil then
+        local CI = rawget(_G, "C_Item")
+        local f = (CI and CI.GetItemInfo) or rawget(_G, "GetItemInfo")
+        if type(f) == "function" then
+            local ok, _, _, q2 = pcall(f, e.link)
+            if ok and type(q2) == "number" then q = q2 end
+        end
+    end
+    if q and q < (db().mindestQualitaet or 3) then return false, L["Qualität zu niedrig"] end
+    return true
 end
 
 --- Die Beute im offenen Beutefenster (nur Gegenstaende mit Link).
@@ -812,6 +823,13 @@ local function starterBeute()
         else
             z.link = nil
             z:Hide()
+        end
+    end
+    if #liste == 0 then
+        if #beuteListe() > 0 then
+            starter.leer:SetText(L["Im Beutefenster liegt nichts ab der eingestellten Qualität, und im Rucksack ist nichts mehr tauschbar."])
+        else
+            starter.leer:SetText(L["Nichts zum Verteilen gefunden: kein Beutefenster offen und nichts im Rucksack, das noch tauschbar ist."])
         end
     end
     starter.leer:SetShown(#liste == 0)
@@ -1078,6 +1096,34 @@ end
 --  Aus dem Beutefenster (Plündermeister-Zuteilung)
 -- ---------------------------------------------------------------------
 
+-- GiveMasterLoot meldet nicht, ob der Server die Übergabe annimmt (Taschen voll, Spieler nicht
+-- berechtigt …). Darum wird nach kurzer Zeit nachgesehen: Liegt das Stück noch im Platz, hat es nicht
+-- geklappt, und das Ergebnisfenster geht wieder auf. Die letzte Fehlermeldung des Spiels nennt den Grund.
+local uebergabe          -- { platz, link, name, geleert }
+local letzterFehler      -- { text, zeit }
+
+local function platzLink(platz)
+    local f = rawget(_G, "GetLootSlotLink")
+    if type(f) ~= "function" then return nil end
+    local ok, l = pcall(f, platz)
+    return (ok and type(l) == "string" and l ~= "") and l or nil
+end
+
+local function uebergabePruefen(u)
+    if uebergabe ~= u then return end
+    uebergabe = nil
+    if u.geleert then return end
+    local l = platzLink(u.platz)
+    if l and idVon(l) == idVon(u.link) then
+        local grund = ""
+        if letzterFehler and (time() - letzterFehler.zeit) <= 3 then grund = " (" .. letzterFehler.text .. ")" end
+        sag(ROT .. string.format(L["%s wurde NICHT an %s übergeben%s. Das Ergebnis ist wieder offen."], u.link, u.name, grund) .. "|r")
+        pcall(Wurf.ErgebnisOeffnen)
+    elseif not l and not u.geleert and not (rawget(_G, "GetNumLootItems") and (GetNumLootItems() or 0) > 0) then
+        sag(GELB .. string.format(L["Ob %s bei %s angekommen ist, ließ sich nicht prüfen: Das Beutefenster wurde geschlossen."], u.link, u.name) .. "|r")
+    end
+end
+
 local function ausBeutefenster(name, ort, link)
     local kand = rawget(_G, "GetMasterLootCandidate")
     local geben = rawget(_G, "GiveMasterLoot")
@@ -1090,6 +1136,11 @@ local function ausBeutefenster(name, ort, link)
             if not pcall(geben, ort.platz, i) then return false, L["Zuteilen fehlgeschlagen."] end
             -- Eingetragen wird ueber die Beutemeldung („X erhält Beute").
             sag(string.format(L["Zugeteilt: %s an %s"], link, n))
+            local u = { platz = ort.platz, link = link, name = n }
+            uebergabe = u
+            if C_Timer and C_Timer.After then
+                C_Timer.After(1.5, function() pcall(uebergabePruefen, u) end)
+            end
             return true
         end
     end
@@ -1350,11 +1401,21 @@ function Wurf.Zuteilen(z)
         z.kennzeichen = nil
     end
 
-    if not ort or Kern.GleicherSpieler(name, ichName()) then
+    -- Der Knopf hieß „Zuteilen“, aber das Stück ist inzwischen weg (Beutefenster zu, andere Leiche offen):
+    -- dann nicht still nur eintragen, sonst steht die Vergabe in der Historie und das Stück liegt noch im Mob.
+    if not ort and not z.nurEintragen and not Kern.GleicherSpieler(name, ichName()) then
+        sag(ROT .. L["Der Gegenstand liegt nicht mehr im offenen Beutefenster. Öffne die Beute erneut und klicke dann auf Zuteilen."] .. "|r")
+        pcall(Wurf.ErgebnisOeffnen)
+        return
+    end
+
+    -- Liegt das Stück noch im Beutefenster, wird es immer über GiveMasterLoot übergeben, auch an den
+    -- Plündermeister selbst (sonst stand es in der Historie und lag weiter im Mob, Fund 02.12.2026).
+    if not ort or (ort.typ ~= "beute" and Kern.GleicherSpieler(name, ichName())) then
         eintragen(name, link, z)
     elseif ort.typ == "beute" then
         -- Eingetragen wird ueber die Beutemeldung; Kennzeichen und Anhebung merkt sich Erfassung bis dahin.
-        ns.Erfassung.ZusatzMerken(name, link, { kennzeichen = z.kennzeichen })
+        ns.Erfassung.ZusatzMerken(name, link, { kennzeichen = z.kennzeichen, art = z.art, wurf = z.wert })
         local ok, grund = ausBeutefenster(name, ort, link)
         if not ok then sag(ROT .. (L[grund] or tostring(grund)) .. "|r") return end
     else
@@ -1389,6 +1450,7 @@ local function ergebnisAktualisieren()
         local zeile, z = e.zeilen[i], D.zeilen[i]
         if z then
             z.abweichend = (i ~= 1)
+            z.nurEintragen = (ort == nil)
             zeile.daten = z
             zeile.name:SetText(z.name)
             local zusatz = ""
@@ -1767,36 +1829,195 @@ if hooksecurefunc then
     if CFU and CFU.InsertLink then pcall(hooksecurefunc, CFU, "InsertLink", linkEinfuegen) end
 end
 
+-- Shift+Linksklick auf einen Gegenstand im Rucksack oeffnet den Startdialog mit diesem Gegenstand.
+-- Nur fuer den, der einen Wurf starten darf (sonst bleibt alles still), und nicht, solange das
+-- Chat-Eingabefeld offen ist oder ein Haendler-, Handels- oder Auktionsfenster steht: dort behaelt
+-- der Klick seine Bedeutung.
+local FENSTER_MIT_EIGENEM_KLICK = { "MerchantFrame", "AuctionHouseFrame", "TradeFrame", "BankFrame", "GuildBankFrame", "MailFrame" }
+
+local function andereFensterOffen()
+    for _, name in ipairs(FENSTER_MIT_EIGENEM_KLICK) do
+        local f = rawget(_G, name)
+        if type(f) == "table" and f.IsShown and f:IsShown() then return true end
+    end
+    return false
+end
+
+--- Liegt die Maus auf einem Rucksackplatz? Kann der Client es nicht sagen, gilt: ja.
+local function ausRucksack()
+    local fokus
+    if rawget(_G, "GetMouseFoci") then
+        local ok, liste = pcall(GetMouseFoci)
+        fokus = ok and type(liste) == "table" and liste[1] or nil
+    elseif rawget(_G, "GetMouseFocus") then
+        local ok, f = pcall(GetMouseFocus)
+        fokus = ok and f or nil
+    end
+    if type(fokus) ~= "table" then return true end
+    if type(fokus.GetBagID) == "function" then return true end
+    local eltern = fokus.GetParent and fokus:GetParent()
+    return type(eltern) == "table" and type(eltern.GetBagID) == "function"
+end
+
+--- Wird fuer jeden Shift-Klick auf einen Gegenstand gerufen (siehe `HandleModifiedItemClick` unten).
+function Wurf.ShiftKlick(link)
+    if db().shiftWurf == false then return end
+    if not (IsShiftKeyDown and IsShiftKeyDown()) then return end
+    if IsControlKeyDown and IsControlKeyDown() then return end
+    if IsAltKeyDown and IsAltKeyDown() then return end
+
+    local voll = linkAus(link)
+    if not voll then return end
+    if ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow() then return end
+    if starter and starter:IsShown() and starter.eingabe:HasFocus() then return end
+    if andereFensterOffen() or not ausRucksack() then return end
+    if not (IsInGroup and IsInGroup()) or not Wurf.DarfStarten() then return end
+
+    local q = beuteQualitaet(nil, voll)
+    if q and q < (db().mindestQualitaet or 3) then return end
+
+    if Wurf.Dialog() then starterLinkSetzen(voll) end
+end
+
+if hooksecurefunc then
+    pcall(hooksecurefunc, "HandleModifiedItemClick", function(link) pcall(Wurf.ShiftKlick, link) end)
+end
+
 --- Der Plündermeister öffnet ein Beutefenster: Ist etwas darin, das zählt
 --  (Qualität und Ort wie bei der Aufzeichnung), geht der Startdialog von selbst
 --  auf, damit er die Verteilung gleich anstoßen kann (Nutzerwunsch 15.10.2026).
 --  Nur im Dienst (Rolle.Aktiv), nur für den Plündermeister selbst, abschaltbar.
-local function beuteOeffnet()
-    if db().startAuto == false then return end
-    if not (ns.Rolle.Aktiv() and ns.Rolle.IchBinPluendermeister()) then return end
-    if starter and starter:IsShown() then return end
+--  Bleibt er zu, steht der Grund in `/kl beutetest`; ist man Plündermeister, aber das Addon
+--  nicht im Dienst (z. B. „KaosLoot nutzen?“ nie beantwortet), kommt einmal je Beutefenster
+--  ein Hinweis im Chat, sonst sucht man den Fehler an der falschen Stelle.
+local beuteGrund, beuteHinweis
+
+--- Würde sich der Startdialog für das offene Beutefenster öffnen?
+--  @return true, oder false, Grund und ob das Fenster noch nicht lesbar war
+local function beutePruefen()
+    if db().startAuto == false then return false, L["Schalter „Startdialog beim Plündern selbst öffnen“ ist aus"] end
+    if not (IsInGroup and IsInGroup()) then return false, L["keine Gruppe – allein wird nichts aufgezeichnet"] end
+    if not ns.Rolle.IchBinPluendermeister() then return false, L["Du bist nicht als Plündermeister erkannt."] end
+    local imDienst, warum = ns.Rolle.Aktiv()
+    if not imDienst then return false, warum end
+    local liste = beuteListe()
+    if #liste == 0 then return false, L["Im Beutefenster ist kein Gegenstand lesbar."], true end
+    for _, e in ipairs(liste) do
+        if beuteZaehlt(e) then return true, nil, nil, e end
+    end
+    return false, L["Qualität zu niedrig"]
+end
+
+--- Liegt im Beutefenster etwas ab der eingestellten Qualität (ohne Rolle und Ort)?
+local function beuteHatWertvolles()
+    local mind = db().mindestQualitaet or 3
     for _, e in ipairs(beuteListe()) do
-        if beuteZaehlt(e) then
-            Wurf.Dialog()
-            return
+        local q = beuteQualitaet(e.platz, e.link)
+        if q == nil or q >= mind then return true end
+    end
+    return false
+end
+
+local function beuteOeffnet(nochmal)
+    if starter and starter:IsShown() then return end
+    local ja, grund, warten, erstes = beutePruefen()
+    if ja then
+        beuteGrund = L["geöffnet"]
+        if Wurf.Dialog() and erstes then
+            -- Das erste verteilbare Stück steht gleich im Feld; ein Klick auf eine andere Zeile tauscht es.
+            if (starter.eingabe:GetText() or "") == "" then starterLinkSetzen(erstes.link) end
         end
+        return
+    end
+    beuteGrund = grund
+    -- Gleich nach dem Öffnen kennt der Client manche Gegenstände noch nicht: einmal nachsehen.
+    if warten and not nochmal and C_Timer and C_Timer.After then
+        C_Timer.After(0.6, function() pcall(beuteOeffnet, true) end)
+        return
+    end
+    if not beuteHinweis and db().startAuto ~= false and ns.Rolle.Methode() == "master"
+        and ns.Rolle.IchBinPluendermeister() and not ns.Rolle.Aktiv() and beuteHatWertvolles() then
+        beuteHinweis = true
+        sag(string.format(L["Startdialog nicht geöffnet: %s"], tostring(grund)))
     end
 end
 
+-- Blizzards Plündermeister-Menü („Beute zuweisen / Um Wurf bitten“) erscheint bei jedem Klick auf
+-- ein Stück im Beutefenster. Solange KaosLoot im Dienst ist, übernimmt stattdessen der Startdialog:
+-- Der Klick setzt das Stück dort ein, das Menü schließt sich gleich wieder. Mit gedrückter Alt-Taste
+-- bleibt Blizzards Menü (z. B. um ein Stück ohne Wurf zuzuweisen). Nur über die öffentliche
+-- Menü-Schnittstelle (Menu.ModifyMenu, Menüstellvertreter), nichts an Blizzards Code wird ersetzt.
+local function pmMenue(_, beschreibung)
+    if db().pmMenue == false or (IsAltKeyDown and IsAltKeyDown()) then return end
+    if not (ns.Rolle.Aktiv() and ns.Rolle.IchBinPluendermeister()) then return end
+
+    local LF = rawget(_G, "LootFrame")
+    local platz = type(LF) == "table" and LF.selectedSlot or nil
+    local link
+    if platz then
+        local f = rawget(_G, "GetLootSlotLink")
+        if type(f) == "function" then
+            local ok, l = pcall(f, platz)
+            if ok and type(l) == "string" and l ~= "" then link = l end
+        end
+    end
+    if starter and starter:IsShown() then
+        if link then starterLinkSetzen(link) end
+    elseif Wurf.Dialog() and link then
+        starterLinkSetzen(link)
+    end
+
+    beschreibung:AddMenuAcquiredCallback(function(menue)
+        C_Timer.After(0, function()
+            pcall(function() Menu.GetManager():CloseMenu(menue) end)
+        end)
+    end)
+end
+
+local MenuApi = rawget(_G, "Menu")
+if type(MenuApi) == "table" and type(MenuApi.ModifyMenu) == "function" then
+    pcall(MenuApi.ModifyMenu, "MENU_GROUP_LOOT", function(...) pcall(pmMenue, ...) end)
+end
+
 local ereignisse = CreateFrame("Frame")
-for _, e in ipairs({ "LOOT_OPENED", "LOOT_CLOSED", "LOOT_SLOT_CLEARED", "BAG_UPDATE_DELAYED",
-                     "TRADE_SHOW", "TRADE_CLOSED", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_ACCEPT_UPDATE" }) do
+for _, e in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED", "LOOT_SLOT_CLEARED", "BAG_UPDATE_DELAYED",
+                     "TRADE_SHOW", "TRADE_CLOSED", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_ACCEPT_UPDATE",
+                     "UI_ERROR_MESSAGE" }) do
     pcall(function() ereignisse:RegisterEvent(e) end)
 end
-ereignisse:SetScript("OnEvent", function(_, ereignis)
+
+--- Fehlermeldung des Spiels merken (Grund einer abgelehnten Übergabe). Geheime Texte bleiben unberührt.
+local function fehlerMerken(text)
+    if not uebergabe or type(text) ~= "string" then return end
+    local geheim = rawget(_G, "issecretvalue")
+    if type(geheim) == "function" and geheim(text) then return end
+    letzterFehler = { text = text, zeit = time() }
+end
+
+ereignisse:SetScript("OnEvent", function(_, ereignis, a1, a2)
+    if ereignis == "UI_ERROR_MESSAGE" then
+        pcall(fehlerMerken, a2)
+        return
+    end
+    if ereignis == "LOOT_SLOT_CLEARED" and uebergabe and a1 == uebergabe.platz then
+        uebergabe.geleert = true
+    end
+    -- Das Ergebnisfenster zeigt immer, wo das Stück gerade liegt (Beutefenster auf/zu, Rucksack).
+    if ereignis ~= "TRADE_PLAYER_ITEM_CHANGED" and ereignis ~= "TRADE_ACCEPT_UPDATE"
+        and ergebnis and ergebnis:IsShown() then
+        pcall(ergebnisAktualisieren)
+    end
     if ereignis == "TRADE_SHOW" then
         pcall(handelOffen)
     elseif ereignis == "TRADE_CLOSED" then
         pcall(handelZu)
     elseif ereignis == "TRADE_PLAYER_ITEM_CHANGED" or ereignis == "TRADE_ACCEPT_UPDATE" then
         pcall(angebotLesen, handel, true)
-    elseif ereignis == "LOOT_OPENED" then
+    elseif ereignis == "LOOT_OPENED" or ereignis == "LOOT_READY" then
         if starter and starter:IsShown() then pcall(starterBeute) else pcall(beuteOeffnet) end
+    elseif ereignis == "LOOT_CLOSED" then
+        beuteHinweis = nil
+        if starter and starter:IsShown() then pcall(starterBeute) end
     elseif starter and starter:IsShown() then
         pcall(starterBeute)
     end
@@ -1821,6 +2042,26 @@ function Wurf.Beutetest()
         istML = ok and (r and L["ja"] or L["nein"]) or "?"
     end
     z[#z + 1] = string.format(L["  Du bist Plündermeister: %s"], istML)
+    z[#z + 1] = string.format(L["  KaosLoot erkennt dich als Plündermeister: %s"],
+        ns.Rolle.IchBinPluendermeister() and L["ja"] or L["nein"])
+    local imDienst, warum = ns.Rolle.Aktiv()
+    z[#z + 1] = string.format(L["  KaosLoot im Dienst: %s"], imDienst and L["ja"] or tostring(warum))
+    local ja, grund = beutePruefen()
+    z[#z + 1] = string.format(L["  Startdialog öffnet sich von selbst: %s"], ja and L["ja"] or tostring(grund))
+    if beuteGrund then
+        z[#z + 1] = string.format(L["  Beim letzten Beutefenster: %s"], beuteGrund)
+    end
+    local anzahl, plaetze = rawget(_G, "GetNumLootItems"), 0
+    if type(anzahl) == "function" then
+        local ok, v = pcall(anzahl)
+        if ok and type(v) == "number" then plaetze = v end
+    end
+    z[#z + 1] = string.format(L["  Plätze im Beutefenster: %d, davon mit lesbarem Link: %d"], plaetze, #beuteListe())
+    local nicht = ns.Erfassung.Abgelehnt()
+    if #nicht > 0 then
+        z[#z + 1] = L["  Zuletzt nicht eingetragene Beutemeldungen:"]
+        for _, t in ipairs(nicht) do z[#z + 1] = "    " .. t end
+    end
     z[#z + 1] = string.format(L["  Zuteilen möglich (GiveMasterLoot, GetMasterLootCandidate): %s"],
         (type(rawget(_G, "GiveMasterLoot")) == "function" and type(rawget(_G, "GetMasterLootCandidate")) == "function")
             and L["ja"] or L["nein"])
@@ -1839,7 +2080,8 @@ function Wurf.Beutetest()
                 if ok and name then n = n + 1 end
             end
         end
-        z[#z + 1] = string.format(L["  Platz %d: %s – %d mögliche Empfänger"], e.platz, e.link, n)
+        z[#z + 1] = string.format(L["  Platz %d: %s (Qualität %s) – %d mögliche Empfänger"], e.platz, e.link,
+            tostring(beuteQualitaet(e.platz, e.link) or "?"), n)
     end
     return z
 end

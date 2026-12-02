@@ -438,6 +438,20 @@ end
 --  sonst wie bisher der Kader der Gruppe.
 --  @return Liste der Namen, nurEinteilung (true: der Gilden-Rueckfall darf nicht greifen), Bench-Namen
 --          (die Bench des Tages steht in der Abwesenheit jeder Gruppe, mit Bank-Faktor 0)
+--- Wer ohne Einteilung und ohne Gruppenkader in der Anwesenheit steht: der Raidkader (gewählte Ränge,
+--  Stufe 60). Nur wenn gar kein Rang für den Raidkader gewählt ist, die ganze Gildenliste wie früher.
+local function ersatzNamen()
+    local G = ns.Gruppen
+    local namen = {}
+    if not G then return namen end
+    if G.RaidkaderHatRaenge and G.RaidkaderHatRaenge() then
+        for _, m in ipairs((G.Raidkader())) do namen[#namen + 1] = m.name end
+    elseif G.GildenMitglieder then
+        for _, m in ipairs(G.GildenMitglieder() or {}) do namen[#namen + 1] = m.name end
+    end
+    return namen
+end
+
 local function erwarteteNamen(abend)
     local datum = (abend and abend.datum) or date("%Y-%m-%d", time())
     local gruppe = (abend and abend.gruppe) or (ns.Gruppen and ns.Gruppen.AktivName and ns.Gruppen.AktivName()) or nil
@@ -754,14 +768,13 @@ function Anwesenheit.KandidatenListe(abend, mitRaid)
         end
     end
 
-    -- Falls kein Gruppenkader vorhanden: Gildenmitglieder als Pool (nie bei einer Einteilung)
-    if #pool == 0 and not nurEinteilung and ns.Gruppen and ns.Gruppen.GildenMitglieder then
-        local GM = ns.Gruppen.GildenMitglieder()
-        for _, m in ipairs(GM or {}) do
-            local k = Kern.Schluessel(m.name)
+    -- Falls kein Gruppenkader vorhanden: der Raidkader als Pool (nie bei einer Einteilung)
+    if #pool == 0 and not nurEinteilung then
+        for _, n in ipairs(ersatzNamen()) do
+            local k = Kern.Schluessel(n)
             if k and not gesehen[k] then
                 gesehen[k] = true
-                pool[#pool + 1] = m.name
+                pool[#pool + 1] = n
             end
         end
     end
@@ -919,91 +932,199 @@ end
 -- =====================================================================
 
 local EINLADE_STANDARD = "invite"
+local MAX_STICHWOERTER = 8
 local einladePause = {}              -- Schlüssel des Absenders -> Zeitpunkt der letzten Einladung
 
 local function einladeDb()
     FairshareDB = FairshareDB or {}
     local d = FairshareDB.einladen
     if type(d) ~= "table" then
-        d = { an = false, wort = EINLADE_STANDARD }
+        d = { an = false }
         FairshareDB.einladen = d
     end
-    if type(d.wort) ~= "string" or d.wort == "" then d.wort = EINLADE_STANDARD end
+    -- Früher gab es genau ein Stichwort (`wort`): es wird das erste der Liste.
+    if type(d.woerter) ~= "table" or #d.woerter == 0 then
+        d.woerter = { (type(d.wort) == "string" and d.wort ~= "") and d.wort or EINLADE_STANDARD }
+    end
+    d.wort = nil
+    if d.nurGilde == nil then d.nurGilde = false end
     return d
 end
 
---- Das Stichwort und ob die Funktion an ist.
+--- Die Stichwörter als Liste.
+function Anwesenheit.EinladeWoerter()
+    local liste = {}
+    for i, wort in ipairs(einladeDb().woerter) do liste[i] = wort end
+    return liste
+end
+
+--- Die Stichwörter als Text (mit Komma getrennt) und ob die Funktion an ist.
 function Anwesenheit.EinladeWort()
     local d = einladeDb()
-    return d.wort, d.an and true or false
+    return table.concat(d.woerter, ", "), d.an and true or false
 end
 
 function Anwesenheit.EinladeAn(an)
     einladeDb().an = an and true or false
 end
 
---- Setzt das Stichwort (2 bis 30 Zeichen, ohne Farbcodes oder Schrägstrich am Anfang).
+--- Gilt die Einladung nur für Gildenmitglieder (sonst auch für Spieler von außerhalb)?
+function Anwesenheit.EinladeNurGilde()
+    return einladeDb().nurGilde and true or false
+end
+
+function Anwesenheit.EinladeNurGildeSetzen(an)
+    einladeDb().nurGilde = an and true or false
+end
+
+--- Setzt die Stichwörter. Mehrere werden mit Komma oder Semikolon getrennt; jedes hat 2 bis 30 Zeichen,
+--  keine Farbcodes und keinen Schrägstrich am Anfang. Bei einem Fehler bleibt die alte Liste.
 --  @return true oder false und ein Grund
-function Anwesenheit.EinladeWortSetzen(wort)
-    wort = tostring(wort or ""):match("^%s*(.-)%s*$")
-    if #wort < 2 then return false, L["Das Stichwort braucht mindestens 2 Zeichen."] end
-    if #wort > 30 then return false, L["Das Stichwort darf höchstens 30 Zeichen haben."] end
-    if wort:find("|", 1, true) or wort:sub(1, 1) == "/" then
-        return false, L["Das Stichwort darf nicht mit / beginnen und keine Sonderzeichen mit | enthalten."]
+function Anwesenheit.EinladeWortSetzen(text)
+    local neu, gesehen = {}, {}
+    for teil in (tostring(text or "") .. ","):gmatch("([^,;]*)[,;]") do
+        local wort = teil:match("^%s*(.-)%s*$")
+        if wort ~= "" then
+            if #wort < 2 then return false, L["Das Stichwort braucht mindestens 2 Zeichen."] end
+            if #wort > 30 then return false, L["Das Stichwort darf höchstens 30 Zeichen haben."] end
+            if wort:find("|", 1, true) or wort:sub(1, 1) == "/" then
+                return false, L["Das Stichwort darf nicht mit / beginnen und keine Sonderzeichen mit | enthalten."]
+            end
+            if not gesehen[wort:lower()] then
+                gesehen[wort:lower()] = true
+                neu[#neu + 1] = wort
+            end
+        end
     end
-    einladeDb().wort = wort
+    if #neu == 0 then return false, L["Das Stichwort braucht mindestens 2 Zeichen."] end
+    if #neu > MAX_STICHWOERTER then return false, string.format(L["Höchstens %d Stichwörter."], MAX_STICHWOERTER) end
+    einladeDb().woerter = neu
     return true
 end
 
+--- Ist der Spieler in unserer Gilde? Er steht nicht in der Gruppe, also hilft nur die Gildenliste.
+--  @return true / false, oder nil wenn die Gildenliste nicht geladen ist
+local function inMeinerGilde(name)
+    local liste = ns.Gruppen and ns.Gruppen.GildenMitglieder and ns.Gruppen.GildenMitglieder()
+    if not liste then return nil end
+    for _, m in ipairs(liste) do
+        if Kern.GleicherSpieler(m.name, name) then return true end
+    end
+    return false
+end
+
 --- Lädt einen Spieler ein. Ist die normale Gruppe voll (5), wird sie vorher zum Raid, die Einladung folgt danach.
+--  @return nil, oder der Fehlertext, wenn der Aufruf selbst scheiterte
 function Anwesenheit.Einladen(name)
     local function laden()
         eigeneEinladung = true
-        if C_PartyInfo and C_PartyInfo.InviteUnit then
-            pcall(C_PartyInfo.InviteUnit, name)
-        elseif InviteUnit then
-            pcall(InviteUnit, name)
-        end
+        local f = (C_PartyInfo and C_PartyInfo.InviteUnit) or rawget(_G, "InviteUnit")
+        local ok, fehler = true, nil
+        if f then ok, fehler = pcall(f, name) end
         eigeneEinladung = false
+        if not ok then return tostring(fehler) end
     end
     if raidNoetig() and (not UnitIsGroupLeader or UnitIsGroupLeader("player")) then
         konvertiereZuRaid()
-        if C_Timer then C_Timer.After(0.7, laden) else laden() end
+        if C_Timer then C_Timer.After(0.7, laden) else return laden() end
     else
-        laden()
+        return laden()
     end
 end
 
---- Eine Flüsternachricht: Entspricht sie dem Stichwort, wird der Absender eingeladen.
+-- Die letzten Einlade-Versuche mit Ergebnis (`/kl einladewort status`).
+local fluesterLog = {}
+
+local function fluesterMerken(wer, ergebnis)
+    table.insert(fluesterLog, 1, string.format("%s  %s: %s", date("%H:%M:%S"), tostring(wer), tostring(ergebnis)))
+    while #fluesterLog > 6 do table.remove(fluesterLog) end
+end
+
+function Anwesenheit.FluesterProtokoll()
+    return fluesterLog
+end
+
+local function geheim(v)
+    local f = rawget(_G, "issecretvalue")
+    return type(f) == "function" and f(v) and true or false
+end
+
+--- Steht dieser Name schon in unserer Gruppe? Die Einheiten-Abfragen mit einem Namen laufen im pcall:
+--  Mit Vor- und Nachnamen ist nicht gemessen, wie Forever darauf antwortet.
+local function schonInGruppe(name)
+    for _, f in ipairs({ rawget(_G, "UnitInRaid"), rawget(_G, "UnitInParty") }) do
+        if type(f) == "function" then
+            local ok, r = pcall(f, name)
+            if ok and r then return true end
+        end
+    end
+    if ns.Rolle and ns.Rolle.Namen then
+        for _, n in ipairs(ns.Rolle.Namen()) do
+            if Kern.GleicherSpieler(n, name) then return true end
+        end
+    end
+    return false
+end
+
+--- Darf dieser Absender jetzt eingeladen werden?
+--  @return true, oder false und der Grund (nil: still übergehen, z. B. derselbe Spieler kurz hintereinander)
+local function einladenPruefen(d, absender, jetzt)
+    if Kern.GleicherSpieler(absender, ichName()) then return false, nil end
+    local k = Kern.Schluessel(absender)
+    if k and einladePause[k] and (jetzt - einladePause[k]) < 15 then return false, nil end
+    if schonInGruppe(absender) then return false, L["ist schon in der Gruppe"] end
+    local imRaid = IsInRaid and IsInRaid()
+    if imRaid and UnitIsGroupLeader and not (UnitIsGroupLeader("player") or (UnitIsGroupAssistant and UnitIsGroupAssistant("player"))) then
+        return false, L["im Raid dürfen nur Leiter und Assistenten einladen"]
+    end
+    if d.nurGilde then
+        local drin = inMeinerGilde(absender)
+        if drin == nil then return false, L["die Gildenliste ist noch nicht geladen"] end
+        if not drin then return false, L["nicht in deiner Gilde (Nur für Gildenmitglieder)"] end
+    end
+    if imRaid and gruppenGroesse() >= 40 then return false, L["der Raid ist voll"] end
+    return true
+end
+
+--- Eine Flüsternachricht: Entspricht sie einem der Stichwörter, wird der Absender eingeladen
+--  (auf Wunsch nur, wenn er in der Gilde ist). Wird er es nicht, steht der Grund im eigenen Chat
+--  (der Absender bekommt keine Antwort).
 --  @return true, wenn eingeladen wurde
 function Anwesenheit.Fluestern(text, absender)
     local d = einladeDb()
-    if not d.an or type(text) ~= "string" or type(absender) ~= "string" or absender == "" then return false end
-    if text:match("^%s*(.-)%s*$"):lower() ~= d.wort:lower() then return false end
-    if Kern.GleicherSpieler(absender, ichName()) then return false end
+    if not d.an then return false end
+    if geheim(text) or geheim(absender) then
+        fluesterMerken("?", L["Flüstern nicht lesbar (geschützter Text)"])
+        return false
+    end
+    if type(text) ~= "string" or type(absender) ~= "string" or absender == "" then return false end
+    local gesagt = text:match("^%s*(.-)%s*$"):lower()
+    local treffer
+    for _, wort in ipairs(d.woerter) do
+        if wort:lower() == gesagt then treffer = wort break end
+    end
+    if not treffer then return false end
 
-    local k = Kern.Schluessel(absender)
     local jetzt = (GetTime and GetTime()) or time()
-    if k and einladePause[k] and (jetzt - einladePause[k]) < 15 then return false end      -- nicht mehrfach hintereinander
-
-    if (UnitInRaid and UnitInRaid(absender)) or (UnitInParty and UnitInParty(absender)) then return false end
-    if ns.Rolle and ns.Rolle.Namen then
-        for _, n in ipairs(ns.Rolle.Namen()) do
-            if Kern.GleicherSpieler(n, absender) then return false end        -- schon in der Gruppe
+    local ok, grund = einladenPruefen(d, absender, jetzt)
+    if not ok then
+        if grund then
+            fluesterMerken(absender, grund)
+            print(string.format(L["|cff1B6B57KaosLoot|r: %s hat dir das Stichwort geflüstert, nicht eingeladen: %s."], Kern.Anzeigename(absender), grund))
         end
-    end
-    local imRaid = IsInRaid and IsInRaid()
-    if imRaid and UnitIsGroupLeader and not (UnitIsGroupLeader("player") or (UnitIsGroupAssistant and UnitIsGroupAssistant("player"))) then
-        return false                -- im Raid dürfen nur Leiter und Assistenten einladen
-    end
-    if imRaid and gruppenGroesse() >= 40 then
-        print(string.format(L["|cff1B6B57KaosLoot|r: %s hat dir das Stichwort geflüstert, aber der Raid ist voll."], Kern.Anzeigename(absender)))
         return false
     end
 
+    local k = Kern.Schluessel(absender)
     if k then einladePause[k] = jetzt end
-    Anwesenheit.Einladen(absender)
-    print(string.format(L["|cff1B6B57KaosLoot|r: %s per Flüstern eingeladen (Stichwort „%s“)."], Kern.Anzeigename(absender), d.wort))
+    local fehler = Anwesenheit.Einladen(absender)
+    if fehler then
+        fluesterMerken(absender, L["Einladung vom Spiel abgelehnt: "] .. fehler)
+        print(string.format(L["|cff1B6B57KaosLoot|r: Einladung an %s fehlgeschlagen: %s"], Kern.Anzeigename(absender), fehler))
+        return false
+    end
+    fluesterMerken(absender, string.format(L["eingeladen (Stichwort „%s“)"], treffer))
+    print(string.format(L["|cff1B6B57KaosLoot|r: %s per Flüstern eingeladen (Stichwort „%s“)."], Kern.Anzeigename(absender), treffer))
     return true
 end
 
@@ -1293,13 +1414,13 @@ function Anwesenheit.AbendVorschau(abend, offeneAlsAbgemeldet)
         end
     end
 
-    -- 2. Aus Gildenmitgliedern (nie bei einer Einteilung)
-    if #pool == 0 and not nurEinteilung and ns.Gruppen and ns.Gruppen.GildenMitglieder then
-        for _, m in ipairs(ns.Gruppen.GildenMitglieder() or {}) do
-            local k = Kern.Schluessel(m.name)
+    -- 2. Aus dem Raidkader (nie bei einer Einteilung)
+    if #pool == 0 and not nurEinteilung then
+        for _, n in ipairs(ersatzNamen()) do
+            local k = Kern.Schluessel(n)
             if k and not gesehen[k] then
                 gesehen[k] = true
-                pool[#pool + 1] = m.name
+                pool[#pool + 1] = n
             end
         end
     end
