@@ -2222,17 +2222,67 @@ end
 --  erschienen“, „besondere Leistung“ oder „Legendary außerhalb des Systems“. Plus zaehlt wie ein erhaltenes Item,
 --  Minus wie ein verrechnetes. Gilt in beiden Verfahren und wird wie eine Anhebung als Satz verteilt (Kennung `k_…`).
 --  @return Kennung, oder nil und ein Grund
+--- Einen eingegebenen Namen (mit oder ohne Nachnamen) einem bekannten Spieler zuordnen.
+--  Gesucht wird im Raid, in der Gilde und in der Historie.
+--  @return voller Name, oder nil und ein Grund (unbekannt oder mehrdeutig)
+function Anwesenheit.SpielerAufloesen(eingabe)
+    eingabe = tostring(eingabe or ""):match("^%s*(.-)%s*$")
+    local k = Kern.Schluessel(eingabe)
+    if not k then return nil, L["Kein Spielername angegeben."] end
+    local namen = {}
+    for _, n in ipairs(anwesendeNamen()) do namen[#namen + 1] = n end
+    local ok, gilde = pcall(ns.Gruppen.GildenMitglieder)
+    if ok and type(gilde) == "table" then
+        for _, m in ipairs(gilde) do namen[#namen + 1] = m.name end
+    end
+    for _, e in pairs(ns.Erfassung.Historie() or {}) do
+        if type(e) == "table" and type(e.awardedTo) == "string" and e.awardedTo ~= Kern.ENTZAUBERT then
+            namen[#namen + 1] = e.awardedTo
+        end
+    end
+
+    local treffer, gesehen = {}, {}
+    for _, n in ipairs(namen) do
+        if type(n) == "string" then
+            local nk = Kern.Schluessel(n)
+            if nk == k then return n end                                 -- genau so geschrieben
+            if nk and not gesehen[nk] and Kern.GleicherSpieler(n, eingabe) then
+                gesehen[nk] = true
+                treffer[#treffer + 1] = n
+            end
+        end
+    end
+    -- Ohne Nachnamen in der Historie und mit Nachnamen in der Gilde ist es derselbe Spieler: der längere Name gilt.
+    table.sort(treffer, function(a, b) return #a > #b end)
+    local eindeutig = {}
+    for _, n in ipairs(treffer) do
+        local doppelt = false
+        for _, m in ipairs(eindeutig) do
+            if Kern.GleicherSpieler(n, m) then doppelt = true break end
+        end
+        if not doppelt then eindeutig[#eindeutig + 1] = n end
+    end
+    if #eindeutig == 1 then return eindeutig[1] end
+    if #eindeutig > 1 then
+        return nil, string.format(L["%s ist nicht eindeutig: %s. Bitte den vollen Namen angeben."], eingabe, table.concat(eindeutig, ", "))
+    end
+    return nil, string.format(L["Keinen Spieler „%s“ gefunden (Raid, Gilde, Historie)."], eingabe)
+end
+
 function Anwesenheit.KorrekturBuchen(spielerName, wert, grund, autor)
     autor = autor or ichName()
     if autor ~= "System" and not Anwesenheit.DarfBankVerwalten(autor) and not Anwesenheit.DarfUnentschuldigtVerwalten(autor) then
         return nil, L["Keine Berechtigung (nur Raidleiter oder Gildenleitung)."]
     end
     local name = tostring(spielerName or ""):match("^%s*(.-)%s*$")
+    if not Kern.Schluessel(name) then return nil, L["Kein Spielername angegeben."] end
+    -- Der Name muss zu einem bekannten Spieler gehören (Raid, Gilde, Historie) und wird auf seinen vollen
+    -- Namen gebracht: Die Wertung sucht Korrekturen über den vollen Namen, „Protti“ allein träfe
+    -- „Protti Kaos“ nie (Nutzerfund 03.12.2026: Korrekturen gingen an Charaktere, die es nicht gibt).
+    local voll, warum = Anwesenheit.SpielerAufloesen(name)
+    if not voll then return nil, warum end
+    name = voll
     local k = Kern.Schluessel(name)
-    if not k then return nil, L["Kein Spielername angegeben."] end
-    for _, n in ipairs(anwesendeNamen()) do
-        if Kern.GleicherSpieler(n, name) then name = n break end          -- der volle Name aus dem Raid
-    end
     wert = Kern.Runde3(tonumber(wert) or 0)
     if wert == 0 or math.abs(wert) > 20 then
         return nil, L["Der Wert muss zwischen -20 und 20 liegen und darf nicht 0 sein."]

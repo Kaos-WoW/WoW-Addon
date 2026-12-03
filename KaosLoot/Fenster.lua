@@ -424,6 +424,21 @@ local function baueFenster()
     zurueckBtn:Hide()
 
     unterzeile = S.Text(rahmen, 12, C.mu, "LEFT")
+    unterzeile:SetWordWrap(false)
+    -- Reicht der Platz neben den Knöpfen nicht, wird der Hinweis abgeschnitten (Nutzerfund 03.12.2026):
+    -- Mit der Maus darüber steht er dann ganz im Tooltip. Fängt keine Klicks ab.
+    do
+        local maus = CreateFrame("Frame", nil, rahmen)
+        maus:SetAllPoints(unterzeile)
+        if maus.SetMouseMotionEnabled then maus:SetMouseMotionEnabled(true) else maus:EnableMouse(true) end
+        maus:SetScript("OnEnter", function(f)
+            if not GameTooltip or not (unterzeile.IsTruncated and unterzeile:IsTruncated()) then return end
+            GameTooltip:SetOwner(f, "ANCHOR_BOTTOMLEFT")
+            GameTooltip:SetText(unterzeile:GetText() or "", 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        maus:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    end
 
     -- Gruppe wählen: Ausklappliste (Entscheid 22.10.2026). Was sie bedeutet, hängt von der Ansicht ab:
     -- Spieler/Verlauf = Filter, Abwesenheit = die Gruppe, deren Abend du führst, Einteilung = das Ziel.
@@ -457,6 +472,15 @@ local function baueFenster()
         end
         Fenster.Aktualisieren()
     end)
+    -- Die Erklärung steht im Tooltip: In der Zeile ist neben den Knöpfen nur Platz für einen kurzen Satz.
+    offeneBtn:HookScript("OnEnter", function(b)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L["Neuen Abend beginnen"], 1, 1, 1)
+        GameTooltip:AddLine(L["Macht die Liste für den nächsten Abend frei. Die Wertungen des abgeschlossenen Abends bleiben gebucht."], nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    offeneBtn:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
     -- Gruppe einladen (nur in Anwesenheit sichtbar)
     inviteBtn = S.Knopf(rahmen, L["Gruppe einladen"], "primary", 24)
@@ -1501,11 +1525,11 @@ local function zeigeBank(H)
 
     if istGeschlossen then
         fuss:SetText(L["Raidabend abgeschlossen · Bereit für nächsten Raid"])
-        unterzeile:SetText(GRUEN .. L["Raidabend abgeschlossen. Die Wertungen sind gebucht; „Neuen Abend beginnen“ macht die Liste frei."] .. "|r")
+        unterzeile:SetText(GRUEN .. L["Abend abgeschlossen, Wertungen gebucht."] .. "|r")
     else
         fuss:SetText(string.format(L["%d anwesend, %d Bench, %d abwesend, %d unentschuldigt"],
             anzahlAnwesend, anzahlBank, anzahlAbgem, anzahlUnent))
-        unterzeile:SetText(GRAU .. L["Wer eingeteilt ist und nicht als abwesend markiert wurde, gilt als anwesend · Bench: Faktor 0 · Unentschuldigt: Faktor 1,5, mindestens 2."] .. "|r")
+        unterzeile:SetText(GRAU .. L["Eingeteilt = anwesend · Bench: Faktor 0 · Unentschuldigt: Faktor 1,5, mind. 2"] .. "|r")
         -- Woher kommt die Liste? Hinweise, wenn die Einteilung von heute fehlt oder leer ist
         if not zustand.beispiel then
             local G = ns.Gruppen
@@ -1996,7 +2020,14 @@ function Fenster.Aktualisieren()
         if inviteBtn then inviteBtn:SetShown(darfInvite) end
 
         if rahmen.AktualisiereWoche then
-            local anker = (inviteBtn and inviteBtn:IsShown()) and inviteBtn or abschlussBtn
+            -- Links neben dem äußersten sichtbaren Knopf: Nach dem Abschluss steht „Neuen Abend beginnen“ links
+            -- von „Abend wiedereröffnen“, sonst lägen beide Knöpfe übereinander (Nutzerfund 03.12.2026).
+            local anker = abschlussBtn
+            if inviteBtn and inviteBtn:IsShown() then
+                anker = inviteBtn
+            elseif offeneBtn:IsShown() then
+                anker = offeneBtn
+            end
             rahmen.AktualisiereWoche(anker)
         end
 

@@ -55,6 +55,7 @@ local function hilfe()
     print(L["  |cffffff78/kl einteilung|r   – Raidkader und Einteilung je Raid-ID und Gruppe (|cffffff78/kl raidkader <Rang>|r liest den Raidkader ein)"])
     print(L["  |cffffff78/kl rueckgabe|r    – zurückgegebene Items, noch nicht neu vergeben (|cffffff78/kl rueckgabe <Nr>|r schließt ab)"])
     print(L["  |cffffff78/kl nachtragen <Name> <Itemlink> [os]|r – eine nicht aufgezeichnete Vergabe nachtragen"])
+    print(L["  |cffffff78/kl einstecken|r   – als Plündermeister alles aus dem Beutefenster selbst einstecken"])
     print(L["  |cffffff78/kl bereiche|r     – Würfelbereiche (|cffffff78bereiche haupt 1 100|r, |cffffff78zweit 1 99|r)"])
     print(L["  |cffffff78/kl auto|r         – Fenster bei Wurfbeginn automatisch öffnen (an/aus)"])
     print(L["  |cffffff78/kl anhebung <Name>|r – Spieler manuell auf Niedrigster + 2 anheben (Raid- oder Gildenleitung)"])
@@ -974,6 +975,16 @@ befehle["nachtragen"] = function(rest)
     end
 end
 befehle["add"] = befehle["nachtragen"]
+
+--- Alles im Beutefenster ab der Qualitätsschwelle selbst einstecken (Plündermeister): /kl einstecken.
+befehle["einstecken"] = function()
+    if not (ns.Rolle.IchBinPluendermeister and ns.Rolle.IchBinPluendermeister()) then
+        sag(ROT .. L["Du bist nicht als Plündermeister erkannt."] .. "|r")
+        return
+    end
+    ns.Wurf.AllesEinstecken()
+end
+befehle["pocket"] = befehle["einstecken"]
 befehle["revert"] = befehle["rueckgaengig"]
 
 --- Einstellungen teilen (Konfig.lua)
@@ -1032,7 +1043,10 @@ befehle["invitekeyword"] = befehle["einladewort"]
 befehle["korrektur"] = function(arg)
     arg = tostring(arg or "")
     local name, wert, text = arg:match('^%s*"([^"]+)"%s+([%-%+]?[%d%.,]+)%s+(.+)$')
-    if not name then name, wert, text = arg:match("^%s*(%S+)%s+([%-%+]?[%d%.,]+)%s+(.+)$") end
+    -- Forever-Namen haben einen Nachnamen („Protti Kaos“): Der Name reicht bis zur ersten Zahl, nicht bis zum ersten Leerzeichen.
+    if not name then name, wert, text = arg:match("^%s*(.-)%s+([%-%+]?%d[%d%.,]*)%s+(.+)$") end
+    if not name then name, wert, text = arg:match("^%s*(.-)%s+([%-%+]?[%.,]%d+)%s+(.+)$") end
+    if name == "" then name = nil end
     if not name then
         sag(L["Korrektur: |cffffff78/kl korrektur <Name> <Wert> <Kommentar>|r, zum Beispiel |cffffff78/kl korrektur Protti 1 unangekündigt nicht erschienen|r."])
         return

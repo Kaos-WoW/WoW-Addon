@@ -168,6 +168,7 @@ function Konfig.Sammeln()
         fensterIds = ns.Verteilung.Fenster(),
         glaettung = ns.Verteilung.Glaettung(),
         heuteRegel = ns.Verteilung.Regel(),
+        rezepteAus = ns.Verteilung.RezepteAus(),
         gruppen = {},
     }
     for _, name in ipairs(ns.Gruppen.Namen()) do
@@ -228,6 +229,8 @@ function Konfig.Kodieren(s)
         z[#z + 1] = string.format("P|%s|%d|%d|%s", s.verfahren == "abend" and "a" or "z", s.fensterIds, s.glaettung,
             s.heuteRegel == "aus" and "a" or (s.heuteRegel == "leicht" and "l" or "s"))
     end
+    -- Ausnahmen: E|<Rezepte 0/1>
+    if s.rezepteAus ~= nil then z[#z + 1] = "E|" .. (s.rezepteAus and "1" or "0") end
 
     local v = {}
     for _, n in ipairs(s.verzauberer) do
@@ -333,6 +336,9 @@ function Konfig.Dekodieren(zeilen)
                 s.fensterIds, s.glaettung = math.floor(fn), math.floor(gn)
                 s.heuteRegel = (r == "a") and "aus" or (r == "l" and "leicht" or "streng")
             end
+        elseif typ == "E" then
+            local r = rest:match("^([01])")
+            if r then s.rezepteAus = (r == "1") end
         elseif typ == "G" then
             local name, auto, raenge = rest:match("^([^|]*)|([01])|(.*)$")
             if name and gueltigerName(name) and not s.gruppen[name] and gruppenZahl < MAXGRUPPEN then
@@ -406,6 +412,7 @@ function Konfig.Anwenden(s, ohneSicherung)
     if s.verfahren then                                        -- ältere Absender kennen die Verteilung nicht: dann bleibt es
         d.verfahren, d.fensterIds, d.glaettung, d.heuteRegel = s.verfahren, s.fensterIds, s.glaettung, s.heuteRegel
     end
+    if s.rezepteAus ~= nil then d.rezepteAus = s.rezepteAus end   -- ältere Absender kennen es nicht: dann bleibt es
 
     -- Gruppen: die der Gildenleitung. Den verwalteten Kader behaelt jeder selbst
     -- (er wird gleich aus den Gildenraengen neu gebildet).

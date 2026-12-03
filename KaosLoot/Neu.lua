@@ -28,6 +28,13 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 
 -- Neueste Version zuerst. Gezeigt werden alle Abschnitte, das „!“ gilt nur für den ersten.
 Neu.LISTE = {
+    { version = "1.1.3", eintraege = {
+        { text = L["Neu: Der Plündermeister kann Beute im Startdialog selbst einstecken („Einstecken“, „Alles einstecken“, /kl einstecken), um sie später zu verrollen."], seite = "wuerfeln" },
+        { text = L["Neu: Rezepte und Berufsvorlagen können aus Wertung und erhaltenen Items herausgenommen werden (Einstellungen → Verteilung → Ausnahmen)."], seite = "verteilung" },
+        { text = L["Behoben: /kl korrektur nimmt den vollen Namen mit Nachnamen; unbekannte Namen werden abgelehnt."] },
+        { text = L["Behoben: Fehler beim Bosskampf-Ende, wenn die Gildenliste im Kampf geschützt ist."] },
+        { text = L["Behoben: In der Anwesenheit liegen keine Knöpfe mehr übereinander; abgeschnittene Hinweise stehen ganz im Tooltip."] },
+    } },
     { version = "1.1.2", eintraege = {
         { text = L["Neu: Plündert der Plündermeister ein Item ab der Qualitätsschwelle, öffnet sich der Startdialog mit dem Item."], seite = "wuerfeln" },
         { text = L["Neu: Ein Klick auf ein Item im Beutefenster setzt es in den Startdialog statt Blizzards Plündermeister-Menü (Alt+Klick: Blizzards Menü)."], seite = "wuerfeln" },

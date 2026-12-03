@@ -1183,6 +1183,21 @@ g["__ereignis"]("CHAT_MSG_LOOT", "You receive loot: " + LINK + ".")
 treffer = [v for v in w.hist(0).values() if v["itemID"] == 7100]
 fest(len(treffer) == 1 and treffer[0]["awardedTo"] == "Leiter Kaos", "eigene Beutemeldung traegt die Zuteilung ein (%d)" % len(treffer))
 
+# --- Einstecken: der Plündermeister nimmt die Beute selbst, um sie spaeter zu verrollen ---
+w, cl, g, ns, lua = runde(tasche=False, loot=True)
+ns.Wurf.BeendenAlle()
+lua.execute("__geben = {}")
+ns.Wurf.Dialog()
+fest(any("Alles einstecken" in t for t in texte_von(g, "einstecken")), "Startdialog zeigt „Alles einstecken“")
+g["__klick"]("Alles einstecken")
+fest(len(g["__geben"]) == 1 and g["__geben"][1][1] == 1 and g["__geben"][1][2] == 1,
+     "Alles einstecken: GiveMasterLoot an den Plündermeister selbst (%s)" % [list(x.values()) for x in g["__geben"].values()])
+g["__ereignis"]("CHAT_MSG_LOOT", "You receive loot: " + LINK + ".")
+fest(not [v for v in w.hist(0).values() if v["itemID"] == 7100], "Eingestecktes wird nicht als Vergabe eingetragen")
+lua.execute("__geben = {}")
+g["SlashCmdList"]["FAIRSHARE"]("einstecken")
+fest(len(g["__geben"]) == 1 and g["__geben"][1][2] == 1, "/kl einstecken steckt ebenfalls ein")
+
 # --- Dialog zeigt den Rucksack -------------------------------------------------
 w, cl, g, ns, lua = runde()
 lua.execute('__tasche = { { link = "%s", quality = 4, frist = true }, { link = "|cff0070dd|Hitem:7200::::::::60:::::|h[Ohne Frist]|h|r", quality = 4 } }' % LINK)
@@ -3641,6 +3656,18 @@ C_Club = {
   GetMemberInfo = function(club, id) return __gilde[id] end,
 }
 """)
+# Im Kampf liefert Forever die Gildenliste geheim: kein Fehler, die zuletzt gelesene Liste gilt
+c0 = w.clients[0]
+fest(len(tup(c0["ns"].Gruppen.GildenMitglieder())[0]) == 3, "Gildenliste lesbar: drei Mitglieder")
+c0["lua"].execute("""
+__geheimeListe = {}
+issecretvalue = function(v) return v == __geheimeListe end
+__altMembers = C_Club.GetClubMembers
+C_Club.GetClubMembers = function() return __geheimeListe end
+""")
+res = tup(c0["ns"].Gruppen.GildenMitglieder())
+fest(res[0] is not None and len(res[0]) == 3, "geheime Gildenliste (Kampf): kein Fehler, die letzte Liste wird genommen")
+c0["lua"].execute("C_Club.GetClubMembers = __altMembers; issecretvalue = nil")
 fest(tup(w.clients[0]["ns"].Rolle.Aktiv())[0] is False, "Ausgangslage: das Addon ist nicht im Dienst")
 z0 = int(w.t)
 for i in range(6):
@@ -4721,7 +4748,47 @@ g["SlashCmdList"]["FAIRSHARE"]("verfahren zuschlag")
 fest(V.Verfahren() == "zuschlag", "/kl verfahren zuschlag stellt um")
 g["SlashCmdList"]["FAIRSHARE"]("korrektur Timo -0,5 besonderer Einsatz")
 fest(any(float(h["wert"]) == -0.5 for h in ns.Anwesenheit.Daten()["anhebungsliste"].values() if str(h["id"]).startswith("k_")), "/kl korrektur Timo -0,5 ...")
+def korrekturen():
+    return [h for h in ns.Anwesenheit.Daten()["anhebungsliste"].values() if str(h["id"]).startswith("k_")]
+vorher = len(korrekturen())
+g["SlashCmdList"]["FAIRSHARE"]("korrektur Leiter Kaos 1 voller Name mit Nachnamen")
+neu = [h for h in korrekturen() if str(h["grund"]) == "voller Name mit Nachnamen"]
+fest(len(neu) == 1 and str(neu[0]["schluessel"]) == "leiter kaos", "/kl korrektur mit Nachnamen trifft den vollen Namen (%s)" % [str(h["schluessel"]) for h in neu])
+g["SlashCmdList"]["FAIRSHARE"]("korrektur Leiter 0,5 nur Vorname")
+neu = [h for h in korrekturen() if str(h["grund"]) == "nur Vorname"]
+fest(len(neu) == 1 and str(neu[0]["schluessel"]) == "leiter kaos", "nur der Vorname wird zum vollen Namen (%s)" % [str(h["schluessel"]) for h in neu])
+g["SlashCmdList"]["FAIRSHARE"]("korrektur Niemand Unbekannt 1 gibt es nicht")
+fest(not [h for h in korrekturen() if str(h["grund"]) == "gibt es nicht"], "ein unbekannter Name wird abgelehnt")
+fest(any("Niemand Unbekannt" in str(x) for x in g["__ausgabe"].values()), "mit Meldung im Chat")
 ns.Fenster.Verstecken(); ns.Kompakt.Verstecken()
+
+# --- Rezepte und Berufsvorlagen ausnehmen (geteilte Einstellung) ---
+print("== 76. Rezepte zaehlen optional nicht ==")
+lua.execute("GetItemInfoInstant = function(id) if id == 9901 then return id, 'Recipe', 'x', '', 1, 9, 2 end return id, 'Armor', 'x', '', 1, 4, 1 end")
+w.setze(0, "rz1", {"awardedTo": "Rezeptina", "itemID": 9901, "timestamp": int(w.t) - 60})
+w.setze(0, "rz2", {"awardedTo": "Rezeptina", "itemID": 9902, "timestamp": int(w.t) - 50})
+def haupt_von(name):
+    for e in tup(ns.Kern.Bilanz(ns.Erfassung.Historie(), 0))[0].values():
+        if str(e["name"]) == name: return int(e["haupt"])
+    return None
+V.RezepteAusSetzen(False)
+fest(haupt_von("Rezeptina") == 2, "Schalter aus: das Rezept zaehlt mit (%s)" % haupt_von("Rezeptina"))
+V.RezepteAusSetzen(True)
+fest(haupt_von("Rezeptina") == 1, "Schalter an: nur das Nicht-Rezept zaehlt (%s)" % haupt_von("Rezeptina"))
+fest(ns.Erfassung.Historie()["rz1"] is not None, "das Rezept bleibt in der Historie")
+zeilenR = ns.Konfig.Kodieren(ns.Konfig.Sammeln())
+fest(any(str(z) == "E|1" for z in zeilenR.values()), "die Einstellung wird geteilt (E|1)")
+c1["ns"].Verteilung.RezepteAusSetzen(False)
+s1 = c1["ns"].Konfig.Dekodieren(c1["lua"].table_from([str(z) for z in zeilenR.values()]))
+c1["ns"].Konfig.Anwenden(s1, True)
+fest(c1["ns"].Verteilung.RezepteAus(), "beim Mitspieler angewendet")
+s2 = c1["ns"].Konfig.Dekodieren(c1["lua"].table_from([str(z) for z in zeilenR.values() if not str(z).startswith("E|")]))
+c1["ns"].Konfig.Anwenden(s2, True)
+fest(c1["ns"].Verteilung.RezepteAus(), "ein Absender ohne Zeile E aendert nichts")
+ns.Einstellungen.Zeigen("verteilung")
+fest(any("Rezepte" in t for t in texte_von(g, "Rezepte")), "Schalter steht auf der Seite Verteilung")
+ns.Einstellungen.Verstecken()
+V.RezepteAusSetzen(False)
 
 print()
 print("ALLES GUT" if alle_ok else "ES GIBT FEHLER")

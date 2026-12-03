@@ -884,6 +884,12 @@ local function seiteVerteilung(P)
         werte = { { wert = "aus", label = L["Aus"] }, { wert = "leicht", label = L["Leicht"] }, { wert = "streng", label = L["Streng"] } },
         get = function() return V.Regel() end, set = function(v) V.RegelSetzen(v) end })
 
+    local ka = karte(P, L["Ausnahmen"], L["Gegenstände, die nicht als Item zählen. Sie bleiben im Verlauf stehen."])
+    zeile(ka, { geteilt = true, art = "schalter", label = L["Rezepte und Berufsvorlagen zählen nicht"],
+        beschr = L["Zählen weder in der Wertung noch bei den erhaltenen Items noch im Abendschnitt."],
+        get = function() return V.RezepteAus() end,
+        set = function(v) V.RezepteAusSetzen(v) if ns.Fenster then ns.Fenster.Aktualisieren() end end })
+
     local kk = karte(P, L["Korrektur"],
         L["Für besondere Fälle: ein Wert mit Kommentar, zum Beispiel unangekündigt nicht erschienen, besondere Leistung oder Legendary außerhalb des Systems. Plus zählt wie ein erhaltenes Item, Minus wie ein verrechnetes. Alle sehen die Korrektur im Spielerdetail; sie zählt wie ein Item aus ihrer Raid-ID. Nur die Leitung darf eintragen."])
     zeile(kk, { art = "korrektur", label = L["Korrektur eintragen"],

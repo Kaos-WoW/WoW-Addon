@@ -89,6 +89,44 @@ function Verteilung.RegelSetzen(r)
     return true
 end
 
+-- ---------------------------------------------------------------------
+--  Rezepte und Berufsvorlagen ausnehmen (Nutzerwunsch 03.12.2026)
+-- ---------------------------------------------------------------------
+-- Geteilte Einstellung: Ist sie an, zählen Rezepte weder in der Wertung noch bei den erhaltenen Items
+-- noch im Abendschnitt; in der Historie bleiben sie stehen. Ob ein Gegenstand ein Rezept ist, liefert
+-- GetItemInfoInstant (Gegenstandsklasse 9) aus den Daten des Clients, sofort und auf jedem Client gleich.
+local REZEPT_KLASSE = (rawget(_G, "Enum") and Enum.ItemClass and Enum.ItemClass.Recipe) or 9
+local rezeptCache = {}
+
+local function istRezept(id)
+    id = tonumber(id)
+    if not id then return false end
+    local r = rezeptCache[id]
+    if r ~= nil then return r end
+    local CI = rawget(_G, "C_Item")
+    local f = (CI and CI.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
+    if type(f) ~= "function" then return false end
+    local ok, _, _, _, _, _, klasse = pcall(f, id)
+    if not ok or klasse == nil then return false end          -- unbekannt: nicht merken, später noch einmal
+    r = (klasse == REZEPT_KLASSE)
+    rezeptCache[id] = r
+    return r
+end
+Verteilung.IstRezept = istRezept
+
+function Verteilung.RezepteAus()
+    return einst().rezepteAus and true or false
+end
+
+function Verteilung.RezepteAusSetzen(v)
+    einst().rezepteAus = v and true or false
+    return true
+end
+
+Kern.Ausgenommen = function(id)
+    return Verteilung.RezepteAus() and istRezept(id)
+end
+
 --- Der Name eines Verfahrens, wie die Gilde ihn sagt.
 function Verteilung.Name(v)
     if v == "abend" then return L["Items pro Abend"] end

@@ -264,53 +264,95 @@ end
 --  Gemessen mit `/kl gilde` (14.10.2026): Forever liefert Vor- UND Nachname
 --  plus Gildenrang.
 --  @return Liste aus { name, rang, rangIndex } oder nil und ein Grund
+-- Im Kampf (z. B. beim Bosskampf-Ende) liefert Forever die Gildenliste als geheimen Wert
+-- („bad argument to 'ipairs' (table expected, got secret)“, Nutzerfund 03.12.2026). Dann wird nichts
+-- davon angefasst und die zuletzt vollständig gelesene Liste genommen.
+local letzteGilde
+
+local function geheim(v)
+    local f = rawget(_G, "issecretvalue")
+    if type(f) == "function" and f(v) then return true end
+    if type(v) == "table" then
+        local t = rawget(_G, "issecrettable")
+        if type(t) == "function" and t(v) then return true end
+        local c = rawget(_G, "canaccesstable")
+        if type(c) == "function" and not c(v) then return true end
+    end
+    return false
+end
+
+--- Ist einer der Werte geheim? (select statt ipairs: Lücken mit nil sollen nicht abbrechen)
+local function einsGeheim(...)
+    for i = 1, select("#", ...) do
+        if geheim((select(i, ...))) then return true end
+    end
+    return false
+end
+
+local function ausClub(liste)
+    local CC = rawget(_G, "C_Club")
+    if not (CC and CC.GetGuildClubId and CC.GetClubMembers and CC.GetMemberInfo) then return end
+    local ok, clubId = pcall(CC.GetGuildClubId)
+    if not ok or clubId == nil or geheim(clubId) then return end
+    local ok2, ids = pcall(CC.GetClubMembers, clubId)
+    if not ok2 or geheim(ids) or type(ids) ~= "table" then return end
+    for _, id in ipairs(ids) do
+        local ok3, info = pcall(CC.GetMemberInfo, clubId, id)
+        if ok3 and geheim(info) then error("geheim") end
+        if ok3 and type(info) == "table" then
+            -- Ein einziges geheimes Feld macht die ganze Lesung unbrauchbar (später verglichen = Fehler).
+            if einsGeheim(info.name, info.guildRank, info.guildRankOrder, info.level, info.classID, info.presence) then
+                error("geheim")
+            end
+        end
+        if ok3 and type(info) == "table" and info.name then
+            local online = Gruppen.PraesenzOnline(info.presence)
+            liste[#liste + 1] = {
+                name = info.name,
+                rang = info.guildRank,
+                rangIndex = info.guildRankOrder,
+                klasse = Gruppen.KlasseAusId(info.classID),
+                stufe = tonumber(info.level),
+                online = online and true or false,
+            }
+        end
+    end
+end
+
+local function ausRoster(liste)
+    local anzahl = rawget(_G, "GetNumGuildMembers")
+    local info = rawget(_G, "GetGuildRosterInfo")
+    if not (anzahl and info) then return end
+    local n = anzahl()
+    if geheim(n) then return end
+    for i = 1, (n or 0) do
+        local name, rang, rangIndex, stufe, _, _, _, _, isOnline, _, klasse = info(i)
+        if einsGeheim(name, rang, rangIndex, stufe, isOnline, klasse) then error("geheim") end
+        if name then
+            liste[#liste + 1] = {
+                name = name,
+                rang = rang,
+                rangIndex = rangIndex,
+                klasse = type(klasse) == "string" and klasse ~= "" and klasse or nil,
+                stufe = tonumber(stufe),
+                online = isOnline and true or false,
+            }
+        end
+    end
+end
+
 function Gruppen.GildenMitglieder()
     local liste = {}
-
-    local CC = rawget(_G, "C_Club")
-    if CC and CC.GetGuildClubId and CC.GetClubMembers and CC.GetMemberInfo then
-        local ok, clubId = pcall(CC.GetGuildClubId)
-        if ok and clubId then
-            local ok2, ids = pcall(CC.GetClubMembers, clubId)
-            if ok2 and type(ids) == "table" then
-                for _, id in ipairs(ids) do
-                    local ok3, info = pcall(CC.GetMemberInfo, clubId, id)
-                    if ok3 and type(info) == "table" and info.name then
-                        local online = Gruppen.PraesenzOnline(info.presence)
-                        liste[#liste + 1] = {
-                            name = info.name,
-                            rang = info.guildRank,
-                            rangIndex = info.guildRankOrder,
-                            klasse = Gruppen.KlasseAusId(info.classID),
-                            stufe = tonumber(info.level),
-                            online = online and true or false,
-                        }
-                    end
-                end
-            end
-        end
-    end
-
+    if not pcall(ausClub, liste) then liste = {} end
     if #liste == 0 then
-        local anzahl = rawget(_G, "GetNumGuildMembers")
-        local info = rawget(_G, "GetGuildRosterInfo")
-        if anzahl and info then
-            for i = 1, (anzahl() or 0) do
-                local name, rang, rangIndex, stufe, _, _, _, _, isOnline, _, klasse = info(i)
-                if name then
-                    liste[#liste + 1] = {
-                        name = name,
-                        rang = rang,
-                        rangIndex = rangIndex,
-                        klasse = type(klasse) == "string" and klasse ~= "" and klasse or nil,
-                        stufe = tonumber(stufe),
-                        online = isOnline and true or false,
-                    }
-                end
-            end
-        end
+        if not pcall(ausRoster, liste) then liste = {} end
     end
 
+    if #liste > 0 then
+        letzteGilde = liste
+    elseif letzteGilde then
+        liste = letzteGilde
+    end
     if #liste == 0 then return nil, L["Die Gildenliste ist noch nicht geladen."] end
     return liste
 end

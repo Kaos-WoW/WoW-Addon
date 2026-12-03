@@ -813,18 +813,25 @@ local function starterBeute()
         -- Beute unter der Schwelle (grau/weiss) steht nicht zur Wahl; Rucksack filtert selbst.
         if e.typ ~= "beute" or beuteZaehlt(e) then liste[#liste + 1] = e end
     end
+    local beute = 0
     for i = 1, ZEILEN do
         local z = starter.zeilen[i]
         local e = liste[i]
         if e then
             z.link = e.link
+            z.eintrag = e
             z.text:SetText(e.link .. (e.typ == "tasche" and ("  " .. GRAU .. L["Rucksack"] .. "|r") or ""))
+            z.ein:SetShown(e.typ == "beute")
+            z.text:SetWidth(e.typ == "beute" and 230 or 316)
+            if e.typ == "beute" then beute = beute + 1 end
             z:Show()
         else
             z.link = nil
+            z.eintrag = nil
             z:Hide()
         end
     end
+    starter.alleEin:SetShown(beute > 0)
     if #liste == 0 then
         if #beuteListe() > 0 then
             starter.leer:SetText(L["Im Beutefenster liegt nichts ab der eingestellten Qualität, und im Rucksack ist nichts mehr tauschbar."])
@@ -892,6 +899,57 @@ local function starterStarten()
     end
 end
 
+-- Einstecken: Der Plündermeister weist sich Stücke aus dem Beutefenster selbst zu, um sie später aus
+-- dem Rucksack zu verrollen (üblicher Ablauf der Gilde). Seit Blizzards Plündermeister-Menü
+-- ausgeblendet ist, ging das nur noch mit Alt+Klick (Nutzerfund 03.12.2026). Eingesteckt wird über
+-- GiveMasterLoot an sich selbst; die Beutemeldung „Du erhältst“ zählt nicht als Vergabe (pmEingesteckt).
+local function einstecken(liste)
+    local kand = rawget(_G, "GetMasterLootCandidate")
+    local geben = rawget(_G, "GiveMasterLoot")
+    if type(kand) ~= "function" or type(geben) ~= "function" then
+        sag(ROT .. L["Zuteilen über das Beutefenster ist hier nicht möglich."] .. "|r")
+        return 0
+    end
+    local ich, n = ichName(), 0
+    for _, e in ipairs(liste) do
+        -- Liegt das Stück noch in diesem Platz? (Erst nach dem Lesen der Beuteliste kann es weg sein.)
+        local okL, l = pcall(GetLootSlotLink, e.platz)
+        if okL and type(l) == "string" and idVon(l) == idVon(e.link) then
+            local gefunden = false
+            for i = 1, 40 do
+                local ok, name = pcall(kand, e.platz, i)
+                if ok and name and Kern.GleicherSpieler(name, ich) then
+                    gefunden = true
+                    if pcall(geben, e.platz, i) then
+                        n = n + 1
+                        sag(string.format(L["Eingesteckt: %s"], e.link))
+                    else
+                        sag(ROT .. L["Zuteilen fehlgeschlagen."] .. "|r")
+                    end
+                    break
+                end
+            end
+            if not gefunden then
+                sag(ROT .. string.format(L["%s ließ sich nicht einstecken: Du stehst nicht in der Empfängerliste."], e.link) .. "|r")
+            end
+        end
+    end
+    return n
+end
+
+--- Alle Stücke des Beutefensters ab der Qualitätsschwelle einstecken.
+function Wurf.AllesEinstecken()
+    local liste = {}
+    for _, e in ipairs(beuteListe()) do
+        if beuteZaehlt(e) then liste[#liste + 1] = e end
+    end
+    if #liste == 0 then
+        sag(L["Im Beutefenster liegt nichts ab der eingestellten Qualität."])
+        return 0
+    end
+    return einstecken(liste)
+end
+
 local function starterBauen()
     if starter then return end
     local s = CreateFrame("Frame", "FairshareWurfStart", UIParent)
@@ -956,6 +1014,14 @@ local function starterBauen()
         z:SetScript("OnClick", function(x)
             if x.link then starterLinkSetzen(x.link) end
         end)
+        z.ein = S.Knopf(z, L["Einstecken"], "secondary", 20)
+        z.ein:SetFest(84)
+        z.ein:SetPoint("RIGHT", z, "RIGHT", 0, 0)
+        z.ein:SetFrameLevel(z:GetFrameLevel() + 3)
+        z.ein:SetScript("OnClick", function()
+            if z.eintrag then einstecken({ z.eintrag }) end
+        end)
+        z.ein:Hide()
         z:Hide()
         s.zeilen[i] = z
     end
@@ -971,6 +1037,11 @@ local function starterBauen()
     local los = S.Knopf(s, L["Wurf starten"], "primary", 30)
     los:SetPoint("BOTTOMRIGHT", s, "BOTTOMRIGHT", -16, 16)
     los:SetScript("OnClick", starterStarten)
+
+    s.alleEin = S.Knopf(s, L["Alles einstecken"], "secondary", 30)
+    s.alleEin:SetPoint("BOTTOMLEFT", s, "BOTTOMLEFT", 16, 16)
+    s.alleEin:SetScript("OnClick", function() Wurf.AllesEinstecken() end)
+    s.alleEin:Hide()
 
     s:SetScript("OnShow", function() starterAuffrischen() end)
     s:Hide()

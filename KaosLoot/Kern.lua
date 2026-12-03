@@ -45,6 +45,9 @@ function Kern.Zaehlt(e)
     if e.awardedTo == Kern.ENTZAUBERT then return false, "entzaubert" end
     if e.isBonusLoot then return false, "Bonus-Beute" end
     if e.zurueck then return false, "zurückgenommen" end
+    -- Ausgenommene Gegenstandsarten (z. B. Rezepte, geteilte Einstellung in Verteilung.lua). Kern kennt
+    -- die WoW-Schnittstelle nicht, die Prüfung wird von außen eingehängt.
+    if Kern.Ausgenommen and e.itemID and Kern.Ausgenommen(e.itemID) then return false, "ausgenommen" end
     if not tonumber(e.timestamp) then return false, "ohne Zeitstempel" end
     return true
 end
