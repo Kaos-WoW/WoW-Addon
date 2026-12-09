@@ -184,13 +184,16 @@ function Verteilung.AbendDaten(jetzt)
         end
     end
 
-    -- Gildenschnitt: Main-Items im Fenster je besuchtem Abend (ohne Daten: ein halbes Item)
+    -- Gildenschnitt: Main-Items im Fenster je besuchtem Abend. Ohne abgeschlossenen Abend, aber mit Items
+    -- (erster Abend läuft noch): ein halbes Item. Ganz ohne Daten (nach dem Zurücksetzen): 0, sonst stand bei
+    -- allen, die nicht in der Gruppe sind, 0.50 (Nutzerfund 09.12.2026).
     local items = 0
     local H = (ns.Erfassung and ns.Erfassung.Historie and ns.Erfassung.Historie()) or {}
     for _, e in pairs(H) do
         if Kern.Zaehlt(e) and not e.OS and (tonumber(e.timestamp) or 0) >= von then items = items + 1 end
     end
-    local p0 = (summeAbende > 0) and (items / summeAbende) or 0.5
+    local p0 = 0
+    if summeAbende > 0 then p0 = items / summeAbende elseif items > 0 then p0 = 0.5 end
 
     local heute = {}
     if ns.Rolle and ns.Rolle.Namen then

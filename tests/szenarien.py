@@ -4689,6 +4689,18 @@ V = ns.Verteilung
 fest(V.Verfahren() == "zuschlag" and V.Fenster() == 8 and V.Glaettung() == 4 and V.Regel() == "streng",
      "Standard: Punkte mit Zuschlaegen, 8 Raid-IDs, Glaettung 4, Heute-Regel streng")
 
+# Ganz ohne Daten (nach dem Zuruecksetzen): alle 0, auch wer nicht in der Gruppe ist (Nutzerfund 09.12.2026: sonst 0.50)
+V.VerfahrenSetzen("abend")
+for gl in (4, 0):
+    V.GlaettungSetzen(gl)
+    d0 = ns.Anwesenheit.ZuschlaegeDaten()
+    l0 = tup3(ns.Kern.Bilanz(ns.Erfassung.Historie(), 0, lua.table_from(["Leiter Kaos", "Fremder"]),
+                             lua.table_from(["Leiter Kaos", "Fremder"]), d0))[0]
+    werte = [float(l0[i]["wertung"]) for i in range(1, len(l0) + 1)]
+    fest(d0["abend"]["p0"] == 0 and werte == [0.0, 0.0], "ohne Daten alle 0 (Glaettung %d: %s)" % (gl, werte))
+V.GlaettungSetzen(4)
+V.VerfahrenSetzen("zuschlag")
+
 # Eine Raid-Historie: Timo 2 Items, Kaos 1, Lina keins; zwei abgeschlossene Abende im Fenster
 w.eintragen(0, "Lina", 9101)
 w.eintragen(0, "Timo", 9102)
