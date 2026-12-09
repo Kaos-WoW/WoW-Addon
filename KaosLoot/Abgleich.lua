@@ -508,7 +508,7 @@ function Abgleich.AbschlussMelden(leise)
         if mein ~= abschluss[feld] then return end
         local z = Zaehler
         if leise then
-            if z.neu + (z.buch or 0) > 0 then
+            if z.neu + (z.buch or 0) > 0 and ns.Rolle.Aktiv() then     -- außer Dienst still (08.12.2026)
                 print(MELDUNG .. string.format(L["Mit der Leitung abgeglichen: %d neue Einträge, %d Sätze im Datenbuch."], z.neu, z.buch or 0))
             end
         elseif z.neu + z.doppelt + z.vorhanden + z.abgelehnt + (z.buch or 0) == 0 then

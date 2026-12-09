@@ -268,7 +268,8 @@ fest(len(list(g["__text"]("Timo").values())) > 0, "Liste zeigt Timo")
 fest(g["__klick"]("Verlauf") is True, "Reiter Verlauf anklickbar")
 fest(len(list(g["__text"]("Wann").values())) > 0, "Verlauf hat seine Kopfzeile")
 fest(g["__klick"]("Spieler") is True, "Reiter Spieler anklickbar")
-fest(len(list(g["__text"]("Items").values())) > 0 and len(list(g["__text"]("Wertung").values())) > 0, "Liste hat ihre Kopfzeile mit getrennten Spalten Items und Wertung")
+fest(len(list(g["__text"]("Main").values())) > 0 and len(list(g["__text"]("Wertung").values())) > 0
+     and len(list(g["__text"]("OS").values())) > 0, "Liste hat ihre Kopfzeile mit getrennten Spalten Main, Wertung und OS")
 keinFehler("Reiterwechsel")
 
 fest(g["__klick"]("Einstellungen") is True, "Knopf Einstellungen im Hauptfenster")
@@ -1092,6 +1093,28 @@ treffer = [v for v in w.hist(0).values() if v["itemID"] == 7100]
 fest(len(treffer) == 1 and treffer[0]["awardedTo"] == "Timo", "auch ohne lesbares Angebot wird der vorgemerkte Gegenstand eingetragen (%d)" % len(treffer))
 fest(len(ns.Wurf.Offene()) == 0, "und die Vormerkung ist erledigt")
 
+# --- Außer Dienst: ein Handel von Hand bleibt still, eine Vormerkung gilt weiter (Nutzerfund 08.12.2026) -----------
+w, cl, g, ns, lua = runde()
+ns.Rolle.NutzungSetzen("nein")
+fest(tup(ns.Rolle.Aktiv())[0] is False, "Ausgangslage: das Addon schläft")
+vorher = len(list(g["__ausgabe"].values()))
+g["__npc"] = "Lina"                                   # Lina hat gewürfelt, aber nichts ist vorgemerkt
+g["__ereignis"]("TRADE_SHOW")
+lua.execute("__tasche[1].leer = true")
+g["__ereignis"]("TRADE_CLOSED")
+w.weiter(8)
+fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7100) == 0, "außer Dienst: Handel von Hand wird nicht eingetragen")
+neu = [str(x) for x in list(g["__ausgabe"].values())[vorher:]]
+fest(not any("KaosLoot" in x for x in neu), "außer Dienst: keine Meldung beim Handel (%s)" % neu)
+
+w, cl, g, ns, lua = runde()
+g["__klick"]("Zuteilen")                              # vorgemerkt für Timo, im Dienst
+ns.Rolle.NutzungSetzen("nein")
+g["__npc"] = "Timo"
+g["__ereignis"]("TRADE_SHOW")
+fest(g["__imHandel"] is None, "außer Dienst: auch Vorgemerktes wird nicht eingelegt")
+fest(len(ns.Wurf.Offene()) == 1, "die Vormerkung bleibt für später liegen")
+
 # --- Nicht auffindbar: nur eintragen -----------------------------------------
 w, cl, g, ns, lua = runde(tasche=False)
 fest(len(texte_von(g, "Gegenstand nicht gefunden")) > 0, "ohne Gegenstand: Hinweis, dass nur eingetragen wird")
@@ -1182,6 +1205,15 @@ fest(not [v for v in w.hist(0).values() if v["itemID"] == 7100], "noch nichts ei
 g["__ereignis"]("CHAT_MSG_LOOT", "You receive loot: " + LINK + ".")
 treffer = [v for v in w.hist(0).values() if v["itemID"] == 7100]
 fest(len(treffer) == 1 and treffer[0]["awardedTo"] == "Leiter Kaos", "eigene Beutemeldung traegt die Zuteilung ein (%d)" % len(treffer))
+
+# --- Beutefenster öffnen gibt nichts weg (Nutzerfrage 08.12.2026: „alles wird sofort eingesteckt“) ---
+w, cl, g, ns, lua = runde(tasche=False, loot=True)
+ns.Wurf.BeendenAlle()
+lua.execute("__geben = {}")
+for e in ("LOOT_READY", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "BAG_UPDATE_DELAYED", "LOOT_CLOSED", "LOOT_READY", "LOOT_OPENED"):
+    g["__ereignis"](e)
+    w.weiter(2)
+fest(len(g["__geben"]) == 0, "Beutefenster öffnen/schließen: KaosLoot weist nichts zu (%d)" % len(g["__geben"]))
 
 # --- Einstecken: der Plündermeister nimmt die Beute selbst, um sie spaeter zu verrollen ---
 w, cl, g, ns, lua = runde(tasche=False, loot=True)
@@ -2118,13 +2150,19 @@ fest(not fehler, "/kl konfig ohne Fehler")
 ns = w.clients[0]["ns"]
 ns.Einstellungen.Zeigen()
 g["__klick"]("Würfeln & Abgleich")
-fest(len(list(g["__text"]("Einstellungen teilen").values())) > 0, "die Seite hat die Karte Einstellungen teilen")
-fest(g["__klick"]("Senden") is True, "Knopf Senden (Gildenleiter)")
+fest(len(list(g["__text"]("Wer gehört zur Leitung").values())) > 0, "die Seite hat die Zeile Wer gehört zur Leitung")
+fest(len(list(g["__text"]("Einstellungen der Gildenleitung übernehmen").values())) == 0, "die alten Schalter sind weg")
+stand_vorher = ns.Erfassung.Einstellungen()["konfigStand"]
+fest(g["__klick"]("Abgleichen") is True, "Knopf Abgleichen (Gildenleiter)")
+fest(ns.Erfassung.Einstellungen()["konfigStand"] != stand_vorher, "Abgleichen sendet bei der Leitung die Einstellungen")
 w.weiter(5)
 ns2 = w.clients[2]["ns"]
 ns2.Einstellungen.Zeigen()
 w.clients[2]["g"]["__klick"]("Würfeln & Abgleich")
-fest(w.clients[2]["g"]["__klick"]("Senden") is False, "bei einem Raider ist der Knopf gesperrt")
+fest(w.clients[2]["g"]["__klick"]("Abgleichen") is True, "auch ein Raider kann abgleichen (fragt nach)")
+fest(len(list(w.clients[2]["g"]["__text"]("Einstellungen angefragt").values())) > 0
+     or any("Einstellungen angefragt" in str(x) for x in w.clients[2]["g"]["__text"]("angefragt").values()),
+     "Raider: Einstellungen angefragt")
 
 print("== 31. Startdialog: Dauer ueber das Feld ==")
 w = gruppe(3)
@@ -3678,7 +3716,8 @@ fest(w.stand(0) == w.stand(1), "Timo (Offizier) hat die Historie von Kaos bekomm
 fest(anz(w, 1) == 6, "alle sechs Eintraege (%d)" % anz(w, 1))
 fest(anz(w, 2) == 0, "Lina (ohne Schreibrecht) bekommt nichts (%d)" % anz(w, 2))
 aus1 = [str(x) for x in w.clients[1]["g"]["__ausgabe"].values()]
-fest(any("Mit der Leitung abgeglichen" in x or "Synced with the leadership" in x for x in aus1), "Timo sieht eine Meldung (%s)" % (aus1[-2:],))
+fest(not any("Mit der Leitung abgeglichen" in x or "Synced with the leadership" in x for x in aus1),
+     "außer Dienst bleibt der Leitungs-Abgleich still (%s)" % (aus1[-2:],))
 # Die andere Richtung
 w.setze(1, "timo1", {"awardedTo": "Lina", "itemID": 7100, "timestamp": z0 - 100})
 w.clients[1]["ns"].Abgleich.LeitungBeaconSpaeter(1)

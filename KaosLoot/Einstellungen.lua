@@ -617,88 +617,66 @@ local function seiteWuerfeln(P)
         get = function() return ns.Fenster.AutoOeffnen() end,
         set = function(v) ns.Fenster.AutoSetzen(v) end })
 
-    -- Einstellungen teilen (Konfig.lua): nur einer stellt ein, alle bekommen es
-    local ks = karte(P, L["Einstellungen teilen"],
-        L["Gildenmeister und Offiziere (Stufe 1 und 2) stellen das Addon ein und schicken es an alle: Würfelbereiche, Würfelzeit, Verzauberer, Gruppen samt ihren Raidtagen und die Erfassungs-Einstellungen. Wer nicht schreiben darf, bekommt sie nur zum Lesen und beim Anmelden wieder auf den offiziellen Stand gesetzt. Persönliches (Fenster, wer aufzeichnet) bleibt unberührt."])
+    -- Teilen (Nutzerwunsch 08.12.2026: vorher zwei Karten mit sieben Zeilen, das verwirrte). Alles läuft von selbst:
+    -- die Leitung stellt ein (Konfig.AutoSenden), Historie und Wertungen gleichen sich ab (Abgleich). Übrig bleiben
+    -- der Stand, wer zur Leitung gehört, und ein Knopf, der alles auf einmal anstößt.
+    -- Die Einzelbefehle gibt es weiter: /kl konfig senden|nachfragen|zurueck, /kl abgleich.
+    local ks = karte(P, L["Abgleich"],
+        L["Läuft von selbst. Die Leitung stellt KaosLoot ein, alle anderen bekommen diese Einstellungen. Vergaben und Wertungen gleichen sich zwischen allen mit KaosLoot ab: Es kommt nur hinzu, nichts wird überschrieben."])
     zeile(ks, { art = "info",
-        label = function() return ns.Konfig.Status()[1] end,
-        beschr = function() return ns.Konfig.Status()[2] end })
-    zeile(ks, { art = "schalter", label = L["Einstellungen der Gildenleitung übernehmen"],
-        beschr = L["Aus: Nachrichten mit geteilten Einstellungen werden ignoriert."],
-        get = function() return d().konfigAnnehmen ~= false end,
-        set = function(v) d().konfigAnnehmen = v end })
-    zeile(ks, { art = "segment", geteilt = "wurzel", label = L["Wer darf Einstellungen senden"], werte = SENDERANG,
+        label = function()
+            if ns.Konfig.DarfSenden() then
+                return farbig(C.ok, L["Du gehörst zur Leitung: Deine Änderungen gehen von selbst an alle."])
+            end
+            return L["Du bekommst Einstellungen und Daten von der Leitung."]
+        end,
+        beschr = function()
+            local dd = d()
+            local teile = {}
+            if dd.konfigStand then
+                teile[#teile + 1] = string.format(L["Einstellungen von %s, %s"], tostring(dd.konfigVon),
+                    date(L["%d.%m. %H:%M"], tonumber(dd.konfigStand)))
+            else
+                teile[#teile + 1] = L["noch keine Einstellungen der Leitung"]
+            end
+            teile[#teile + 1] = string.format(L["%d Einträge bei dir"], ns.Abgleich.Stand())
+            local bekannte = 0
+            for _ in pairs(ns.Abgleich.Bekannte()) do bekannte = bekannte + 1 end
+            teile[#teile + 1] = string.format(L["%d Mitspieler mit dem Addon erkannt"], bekannte)
+            local abw = #ns.Abgleich.Abweichend
+            if abw > 0 then teile[#teile + 1] = farbig(C.warn, string.format(L["%d weichen ab"], abw)) end
+            return table.concat(teile, "  ·  ")
+        end })
+    zeile(ks, { art = "segment", geteilt = "wurzel", label = L["Wer gehört zur Leitung"], werte = SENDERANG,
         beschr = function()
             local R = ns.Gruppen.Raenge()
             if not R then return L["Gildenliste nicht geladen"] end
             local namen = {}
             for i = 1, math.min(ns.Konfig.RangGrenze(), #R) do namen[#namen + 1] = R[i].name end
-            return string.format(L["Das sind: %s. Gilt für alle, sobald es geteilt wird."], table.concat(namen, ", "))
+            return string.format(L["Die Leitung stellt ein, teilt ein und schließt Abende ab. Das sind: %s."], table.concat(namen, ", "))
         end,
         get = function() return ns.Konfig.RangGrenze() end,
         set = function(v) d().konfigRang = v end })
-    zeile(ks, { art = "knopf", label = L["An alle senden"],
+    zeile(ks, { art = "knopf", label = L["Jetzt abgleichen"],
         beschr = function()
-            if Meldung.konfig then return Meldung.konfig end
-            if ns.Konfig.DarfSenden() then
-                return L["Schickt deine Einstellungen an alle Gildenmitglieder, die online sind. Wer später kommt, fragt beim Anmelden nach."]
-            end
-            return L["Nur die Gildenleitung darf senden (siehe oben)."]
-        end,
-        knopf = { text = L["Senden"], art = "primary",
-            aktiv = function() return ns.Konfig.DarfSenden() end,
-            klick = function()
-                local n, grund = ns.Konfig.Senden()
-                Meldung.konfig = n and farbig(C.ok, string.format(L["Gesendet (%d Nachrichten)."], n))
-                                    or farbig(C.bad, tostring(grund))
-            end } })
-    zeile(ks, { art = "knopf", label = L["Jetzt nachfragen"],
-        beschr = L["Fragt, ob jemand neuere geteilte Einstellungen hat, und übernimmt sie."],
-        knopf = { text = L["Nachfragen"],
-            klick = function()
-                ns.Konfig.Anfragen("GUILD")
-                Meldung.konfig = farbig(C.ok, L["Angefragt."])
-            end } })
-    zeile(ks, { art = "knopf", label = L["Letzte Übernahme zurücknehmen"],
-        sichtbar = function() return d().konfigAlt ~= nil end,
-        beschr = L["Stellt die Einstellungen vor der letzten Übernahme wieder her."],
-        knopf = { text = L["Zurücknehmen"],
-            klick = function()
-                local ok, grund = ns.Konfig.Zurueck()
-                Meldung.konfig = ok and farbig(C.ok, L["Wiederhergestellt."]) or farbig(C.bad, tostring(grund))
-            end } })
-
-    local k3 = karte(P, L["Abgleich"],
-        L["Führt die Historien einer Gruppe zusammen – es kommt nur hinzu, nichts wird überschrieben."])
-    zeile(k3, { art = "info",
-        label = function()
-            local n = ns.Abgleich.Stand()
-            return string.format(L["%d Einträge bei dir"], n)
-        end,
-        beschr = function()
-            local bekannte = 0
-            for _ in pairs(ns.Abgleich.Bekannte()) do bekannte = bekannte + 1 end
-            local abw = #ns.Abgleich.Abweichend
-            return string.format(L["%d Mitspieler mit dem Addon erkannt"], bekannte) .. "  ·  " ..
-                (abw > 0 and farbig(C.warn, string.format(L["%d weichen ab"], abw)) or L["keine Abweichung bekannt"])
-        end })
-    zeile(k3, { geteilt = true, art = "schalter", label = L["Automatisch abgleichen"],
-        beschr = L["Weichen die Historien in der Gruppe ab, gleicht der Leiter oder Plündermeister von selbst ab. Aus: es erscheint nur ein Hinweis."],
-        get = function() return d().autoAbgleich ~= false end,
-        set = function(v) d().autoAbgleich = v end })
-    zeile(k3, { art = "schalter", label = L["Mit der Gildenleitung abgleichen"],
-        beschr = L["Wer Schreibrecht hat, gleicht Historie und Wertungen gildenweit mit anderen Spielern mit Schreibrecht ab, auch ohne gemeinsame Gruppe. Danach aktualisiert er seine Gruppe wie bisher."],
-        get = function() return d().leitungSync ~= false end,
-        set = function(v) d().leitungSync = v end })
-    zeile(k3, { art = "knopf", label = L["Jetzt abgleichen"],
-        beschr = function()
-            return Meldung.abgleich or L["Nur Leiter, Assistenten und der Plündermeister dürfen abgleichen."]
+            return Meldung.abgleich or L["Nur nötig, wenn etwas fehlt: holt die neuesten Einstellungen und gleicht Vergaben und Wertungen ab."]
         end,
         knopf = { text = L["Abgleichen"], art = "primary",
             klick = function()
-                local ok, grund = ns.Abgleich.Starten()
-                Meldung.abgleich = ok and farbig(C.ok, L["Gestartet – das Ergebnis steht im Chat."])
-                                       or farbig(C.bad, tostring(grund))
+                local teile = {}
+                if ns.Konfig.DarfSenden() then
+                    local n, grund = ns.Konfig.Senden()
+                    teile[#teile + 1] = n and L["Einstellungen gesendet"] or tostring(grund)
+                    ns.Abgleich.LeitungBeaconSpaeter(1)
+                else
+                    ns.Konfig.Anfragen("GUILD")
+                    teile[#teile + 1] = L["Einstellungen angefragt"]
+                end
+                if IsInGroup and IsInGroup() then
+                    local ok = ns.Abgleich.Starten()
+                    if ok then teile[#teile + 1] = L["Abgleich mit der Gruppe gestartet, das Ergebnis steht im Chat"] end
+                end
+                Meldung.abgleich = farbig(C.ok, table.concat(teile, " · ") .. ".")
             end } })
 end
 

@@ -50,6 +50,13 @@ local function db()
     -- Abweichende Historien in der Gruppe: der Leiter (Plündermeister) gleicht
     -- von selbst ab. Aus = nur ein Hinweis mit Knopf.
     if d.autoAbgleich == nil then d.autoAbgleich = true end
+    -- 1.1.4 (Nutzerwunsch 08.12.2026, Teilen vereinfacht): Übernehmen, Leitungs-Abgleich und automatischer Abgleich
+    -- haben keinen Schalter mehr und sind immer an. Einmal zurücksetzen, sonst bliebe ein früher abgeschalteter
+    -- Schalter ohne Weg zurück aus.
+    if not d.teilenEinfach then
+        d.teilenEinfach = true
+        d.konfigAnnehmen, d.leitungSync, d.autoAbgleich = nil, nil, true
+    end
     if d.erfassen         == nil then d.erfassen = true end
     -- Der Pluendermeister steckt die Beute oft selbst ein und verteilt sie
     -- spaeter per Handel. Was er dabei aufnimmt, ist noch keine Vergabe.

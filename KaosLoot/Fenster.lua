@@ -84,7 +84,8 @@ local function layout(name, w)
                  { dx, math.max(80, w - dx - 96), "LEFT" }, { 0, 1, "LEFT" } }
     end
     -- liste: Spieler | Items | Wertung | Zweit | Zuletzt | Wurf   (Items steht in Spalte f)
-    local ew, dw, cw, bw, fw = 120, 150, 56, 72, 56
+    -- Wertung breit genug für „Items/Abend“ (englisch „Items/night“), die Namensspalte hat genug Platz (Nutzerfund 04.12.2026)
+    local ew, dw, cw, bw, fw = 120, 150, 64, 104, 64
     local ex = w - ew
     local dx = ex - L6 - dw
     local cx = dx - L6 - cw
@@ -1031,8 +1032,8 @@ local function zeigeListe(H)
         end)
     end
 
-    setzeKopf(L["Spieler"], (ns.Verteilung and ns.Verteilung.ProAbend()) and L["Items/Abend"] or L["Wertung"], L["Zweit"], L["Zuletzt"],
-        W and L["Wurf"] or nil, L["Items"])
+    setzeKopf(L["Spieler"], (ns.Verteilung and ns.Verteilung.ProAbend()) and L["Items/Abend"] or L["Wertung"], "OS", L["Zuletzt"],
+        W and L["Wurf"] or nil, "Main")                           -- Spaltenköpfe wie im Raid gesagt (Nutzerwunsch 04.12.2026)
 
     zustand.maxVersatz = math.max(0, #liste - zeilenSicht)
     if zustand.versatz > zustand.maxVersatz then zustand.versatz = zustand.maxVersatz end
@@ -1757,7 +1758,7 @@ local function zeigeEinteilung()
     elseif #kader == 0 and #pool == 0 then
         hinweis = L["Der Raidkader ist leer: Rang in den Einstellungen wählen, dann „Raidkader synchronisieren“."]
     elseif not darf then
-        hinweis = L["Einteilen dürfen nur Gildenränge mit Schreibrecht (Einstellungen → Würfeln & Abgleich → Einstellungen teilen)."]
+        hinweis = L["Einteilen dürfen nur Gildenränge mit Schreibrecht (Einstellungen → Würfeln & Abgleich → Abgleich → Wer gehört zur Leitung)."]
     else
         hinweis = L["Links Hinzufügen, rechts Entfernen. Jeder Spieler steht nur in einer Gruppe."]
         if andere > 0 then

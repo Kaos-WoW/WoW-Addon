@@ -28,6 +28,11 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 
 -- Neueste Version zuerst. Gezeigt werden alle Abschnitte, das „!“ gilt nur für den ersten.
 Neu.LISTE = {
+    { version = "1.1.4", eintraege = {
+        { text = L["Einfacher: Teilen und Abgleich stehen in einer Karte (Würfeln & Abgleich → Abgleich) und laufen immer von selbst; ein Knopf „Abgleichen“ für alles."], seite = "wuerfeln" },
+        { text = L["Geändert: Die Spielerliste hat breitere Spalten; die Köpfe heißen „Main“ und „OS“."] },
+        { text = L["Behoben: Ohne Plündermeister meldet sich KaosLoot nicht mehr bei jedem Handel und übernimmt Einstellungen still."] },
+    } },
     { version = "1.1.3", eintraege = {
         { text = L["Neu: Der Plündermeister kann Beute im Startdialog selbst einstecken („Einstecken“, „Alles einstecken“, /kl einstecken), um sie später zu verrollen."], seite = "wuerfeln" },
         { text = L["Neu: Rezepte und Berufsvorlagen können aus Wertung und erhaltenen Items herausgenommen werden (Einstellungen → Verteilung → Ausnahmen)."], seite = "verteilung" },

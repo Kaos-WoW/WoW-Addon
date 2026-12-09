@@ -396,7 +396,7 @@ function Konfig.Anwenden(s, ohneSicherung)
     ns.Erfassung.BereicheSetzen(B.haupt[1], B.haupt[2], B.zweit[1], B.zweit[2])
     d.wurfDauer = s.wurfDauer
     d.ansagen, d.pmEingesteckt = s.ansagen, s.pmEingesteckt
-    d.nurGewuerfelt, d.autoAbgleich = s.nurGewuerfelt, s.autoAbgleich
+    d.nurGewuerfelt = s.nurGewuerfelt     -- autoAbgleich reist noch mit, gilt aber seit 1.1.4 immer (kein Schalter mehr)
     d.mindestQualitaet, d.ort = s.mindestQualitaet, s.ort
     if s.konfigRang then d.konfigRang = s.konfigRang end      -- nur, wenn ein berechtigter Absender sie mitgeschickt hat
     d.verzauberer = kopie(s.verzauberer)
@@ -627,8 +627,11 @@ local function sitzungAbschliessen(S)
     d.konfigStand, d.konfigVon, d.konfigRoh = S.stand, S.von, zeilen
     if s.resetZeit then ns.Erfassung.ResetAnwenden(s.resetZeit, S.von) end
     merke(string.format(L["Einstellungen von %s übernommen"], tostring(S.von)))
-    sag(string.format(L["Einstellungen von |cffffff78%s|r übernommen. |cffffff78/kl konfig zurueck|r nimmt sie zurück."],
-        tostring(S.von)))
+    -- Außer Dienst still übernehmen (Nutzerwunsch 08.12.2026); der Stand steht in den Einstellungen und in /kl konfig.
+    if ns.Rolle.Aktiv() then
+        sag(string.format(L["Einstellungen von |cffffff78%s|r übernommen. |cffffff78/kl konfig zurueck|r nimmt sie zurück."],
+            tostring(S.von)))
+    end
 end
 
 --- Eine Nachricht `K` (Einstellungen) oder `A` (Anfrage).

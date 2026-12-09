@@ -1307,6 +1307,10 @@ end
 local function handelOffen()
     local ok, partner = pcall(function() return GetUnitName("NPC", true) end)
     if not ok or type(partner) ~= "string" or partner == "" then handel = nil return end
+    -- Schläft das Addon (kein Plündermeister, keine Zustimmung), schaut es bei Handeln nicht hin
+    -- (Nutzerfund 08.12.2026: sonst kam bei jedem Handel eine Meldung). Eintragen ginge außer Dienst ohnehin
+    -- nicht (Rolle.IchSchreibe); Vormerkungen bleiben liegen (3 h) und greifen, sobald es wieder im Dienst ist.
+    if not ns.Rolle.Aktiv() then handel = nil return end
 
     local liste, fristBekannt = taschenListe()
     handel = { partner = partner, vorher = {}, tauschbar = {}, angeboten = {} }
