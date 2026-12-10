@@ -1409,7 +1409,7 @@ print("== 23. Vergabe zuruecknehmen: Knopf, Befehl, Abgleich, Rechte ==")
 
 
 def gezaehlt(w, k):
-    return sum(1 for v in w.hist(k).values() if not v["zurueck"])
+    return sum(1 for v in w.hist(k).values() if not v["zurueck"] and v["awardedTo"] != "||de||")     # Entzaubertes zaehlt nicht
 
 
 def welt23():
@@ -1891,7 +1891,28 @@ g["__ereignis"]("TRADE_CLOSED")
 w.weiter(3)
 fest(any("zum Entzaubern an Lina vergeben!" in t and "Schwert der Probe" in t for t in chatzeilen(g)),
      "danach steht im Gruppenchat: <Gegenstand> wurde zum Entzaubern an Lina vergeben!")
-fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7100) == 0, "und es gibt KEINEN Eintrag: Lina bekommt keine Beute angerechnet")
+fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7100 and v["awardedTo"] != "||de||") == 0, "und es gibt KEINEN Eintrag fuer Lina: sie bekommt keine Beute angerechnet")
+de = [(k, v) for k, v in w.hist(0).items() if v["itemID"] == 7100 and v["awardedTo"] == "||de||"]
+fest(len(de) == 1 and str(de[0][0]).startswith("de:Lina:"), "im Verlauf steht das Original als entzaubert, mit Lina in der Kennung (%s)" % [str(k) for k, _ in de])
+fest(tup(ns.Kern.Zaehlt(de[0][1]))[0] is False, "der Entzauber-Eintrag zaehlt nicht")
+# Das Material aus dem Entzaubern (nicht anlegbar) wird nicht erfasst, ein anlegbares Stueck schon
+lua.execute("GetItemInfoInstant = function(l) local id = tonumber(tostring(l):match('item:(%d+)')) "
+            "if id == 20725 then return id, 'Tradeskill', 'x', '', 1, 7, 0 end return id, 'Armor', 'x', 'INVTYPE_HEAD', 1, 4, 1 end")
+NEXUS = "|cffa335ee|Hitem:20725::::::::60:::::|h[Nexuskristall]|h|r"
+HELM = "|cffa335ee|Hitem:7700::::::::60:::::|h[Helm der Probe]|h|r"
+g["__ereignis"]("CHAT_MSG_LOOT", "Lina receives loot: " + NEXUS + ".")
+fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 20725) == 0, "das Material aus dem Entzaubern wird nicht erfasst")
+g["__ereignis"]("CHAT_MSG_LOOT", "Lina receives loot: " + HELM + ".")
+fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7700 and v["awardedTo"] == "Lina") == 1, "ein anlegbares Stueck fuer Lina zaehlt weiter")
+# Der Verlauf zeigt das Entzauberte mit Hinweis, ohne „Rückgängig“
+ns.Fenster.Zeigen(False)
+g["__klick"]("Verlauf")
+fest(len(list(g["__text"]("(entzaubert)").values())) > 0, "der Verlauf zeigt das Original mit „(entzaubert)“")
+v_de = [e for e in ns.Kern.Verlauf(ns.Erfassung.Historie(), 0, None, True).values() if e["entzaubert"]]
+fest(len(v_de) == 1 and str(v_de[0]["name"]) == "Lina", "mit Lina als Verzauberer")
+fest(len([e for e in ns.Kern.Verlauf(ns.Erfassung.Historie(), 0, None).values() if e["entzaubert"]]) == 0,
+     "ohne den Schalter (z. B. /kl rueckgaengig) fehlt es")
+lua.execute("GetItemInfoInstant = nil")
 fest(len(list(ns.Wurf.Offene().values())) == 0, "die Vormerkung ist erledigt")
 
 # --- Beutefenster ------------------------------------------------------------------
@@ -1903,7 +1924,8 @@ g["__klick"]("Vergeben")
 fest(len(g["__geben"]) == 1 and g["__geben"][1][1] == 1 and g["__geben"][1][2] == 3, "GiveMasterLoot an Lina (Platz 1, Empfaenger 3)")
 fest(any("zum Entzaubern an Lina vergeben!" in t for t in chatzeilen(g)), "die Ansage kommt sofort")
 g["__ereignis"]("CHAT_MSG_LOOT", "Lina receives loot: " + LINK + ".")
-fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7100) == 0, "die Beutemeldung traegt NICHTS ein")
+fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7100 and v["awardedTo"] != "||de||") == 0, "die Beutemeldung traegt NICHTS fuer Lina ein")
+fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7100 and v["awardedTo"] == "||de||") == 1, "nur das Original als entzaubert")
 g["__ereignis"]("CHAT_MSG_LOOT", "Lina receives loot: " + LINK + ".")      # eine zweite (andere) Beute derselben Art zaehlt wieder
 fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7100 and v["awardedTo"] == "Lina") <= 1, "(danach zaehlt eine weitere Beute wieder normal)")
 
@@ -4502,6 +4524,14 @@ t1["ns"].Kompakt.Zeigen()
 t1["ns"].Kompakt.Aktualisieren()
 fest(not t1["ns"].Wurf.DarfStarten(), "ein Mitglied darf nicht starten (kein Knopf)")
 fest(t1["g"]["__klick"]("Wurf starten") is False, "beim Mitglied gibt es keinen sichtbaren Knopf Wurf starten")
+# Leiter, aber nicht Plündermeister: im kleinen Fenster kein Knopf (Nutzerwunsch 10.12.2026)
+g["__welt"]["ml"] = 2
+ns.Kompakt.Aktualisieren()
+
+fest(ns.Wurf.DarfStarten() and not ns.Kompakt.StartKnopfSichtbar(), "Leiter ohne Plündermeister: kein Knopf Wurf starten im Kompaktfenster")
+g["__welt"]["ml"] = 1
+ns.Kompakt.Aktualisieren()
+fest(ns.Kompakt.StartKnopfSichtbar(), "als Plündermeister ist der Knopf wieder da")
 
 # Ein laufender Wurf ersetzt die Reiter
 KL = "|cff0070dd|Hitem:7100::::::::60:::::|h[Schwert der Probe]|h|r"

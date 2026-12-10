@@ -664,6 +664,65 @@ function Erfassung.EntzauberAnsagen(name, link)
     gruppenChat(string.format(L["%s wurde zum Entzaubern an %s vergeben!"], link, Kern.Anzeigename(name)), true)
 end
 
+-- Wer gerade etwas zum Entzaubern bekommen hat: Was er danach (15 Minuten) an nicht anlegbarer Beute
+-- erhält, ist das Material daraus und keine Vergabe (Nutzerwunsch 10.12.2026).
+local Material = {}   -- Schlüssel -> Zeit
+local MATERIAL_FRIST = 900
+
+--- Ein Gegenstand ging zum Entzaubern raus (Wurf.lua): ansagen, im Verlauf als „entzaubert“ führen
+--  (zählt nicht, Kern.Zaehlt), und das Material daraus nicht erfassen.
+--  Achtung: awardedTo ist Kern.ENTZAUBERT, damit auch ältere Fassungen den Eintrag nicht zählen; der
+--  Verzauberer steht in der Kennung („de:Name:Item:Zeit“), die der Abgleich unverändert mitschickt.
+function Erfassung.Entzaubert(name, link)
+    Erfassung.EntzauberAnsagen(name, link)
+    local k = Kern.Schluessel(name)
+    if k then Material[k] = time() end
+
+    local id = tonumber(tostring(link):match("item:(%d+)"))
+    if not id or not name then return nil end
+    if ns.Rolle and not ns.Rolle.IchSchreibe() then return nil end
+    local jetzt = (GetServerTime and GetServerTime()) or time()
+    local V = Erfassung.Historie()
+    local kennung = string.format("de:%s:%d:%d", tostring(name), id, jetzt)
+    if #kennung > 70 then kennung = string.format("de:%s:%d:%d", k or "?", id, jetzt) end
+    local basis, i = kennung, 2
+    while V[kennung] or (db().alias and db().alias[kennung]) do
+        kennung = basis .. "#" .. i
+        i = i + 1
+    end
+    V[kennung] = {
+        awardedTo = Kern.ENTZAUBERT,
+        itemID    = id,
+        itemLink  = link,
+        timestamp = jetzt,
+        selbstErfasst = true,
+        herkunft  = "entzaubern",
+        gruppe    = ns.Gruppen and ns.Gruppen.AktivName() or nil,
+    }
+    if ns.Abgleich then ns.Abgleich.Verteilen(kennung) end
+    return kennung
+end
+
+--- Ist diese Beute das Material aus einer Entzauberung? Wer kürzlich etwas zum Entzaubern bekam und
+--  einen nicht anlegbaren Gegenstand erhält, oder ein Verzauberungs-Reagenz (Klasse 7, Unterklasse 12).
+function Erfassung.EntzauberMaterial(wer, was)
+    local f = rawget(_G, "GetItemInfoInstant")
+    local ok, ort, klasse, unter = false, nil, nil, nil
+    if type(f) == "function" then
+        local o, _, _, _, slot, _, c, u = pcall(f, was)
+        if o then ok, ort, klasse, unter = true, slot, c, u end
+    end
+    if ok and klasse == 7 and unter == 12 then return true end
+    local k = Kern.Schluessel(wer)
+    local t = k and Material[k]
+    if not t then return false end
+    if (time() - t) > MATERIAL_FRIST then
+        Material[k] = nil
+        return false
+    end
+    return not (ok and type(ort) == "string" and ort ~= "")
+end
+
 -- Gegenstaende, die gerade zum Entzaubern uebergeben werden: Die Beutemeldung
 -- „X erhaelt …" darf sie nicht als Vergabe an X eintragen.
 local Entzauberungen = {}   -- { { id, name, zeit } }
@@ -1031,6 +1090,7 @@ local function beuteVerbuchen(wer, was)
     local id = tonumber(tostring(was):match("item:(%d+)"))
     local zugeteilt = Erfassung.ZusatzSehen(wer, id)
     if not zugeteilt then
+        if Erfassung.EntzauberMaterial(wer, was) then return ablehnen(wer, was, L["aus dem Entzaubern"]) end
         local ok, grund = Erfassung.Zaehlenswert(was, wer)
         if not ok then return ablehnen(wer, was, grund) end
         if eingesteckt(wer) then return ablehnen(wer, was, L["vom Plündermeister eingesteckt"]) end

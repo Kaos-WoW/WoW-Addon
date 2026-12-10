@@ -1355,16 +1355,33 @@ end
 
 --- Der Verlauf: wer bekam was, wann. Neueste zuerst.
 --  @return Liste aus { id, zeit, name, zweit, eintrag }
-function Kern.Verlauf(historie, seit, gruppe)
+--- Der Verzauberer eines Entzauber-Eintrags steht in der Kennung („de:Name:Item:Zeit“).
+function Kern.Verzauberer(id)
+    local n = tostring(id or ""):match("^de:(.+):%d+:%d+")
+    return n
+end
+
+--- @param mitEntzaubert  auch Entzaubertes zeigen (Eintrag mit `entzaubert = true`, Name = Verzauberer)
+function Kern.Verlauf(historie, seit, gruppe, mitEntzaubert)
     local liste = {}
     seit = seit or 0
     for id, e in pairs(Kern.NachGruppe(historie, gruppe) or {}) do
-        if Kern.Zaehlt(e) and e.timestamp >= seit then
+        local de = mitEntzaubert and type(e) == "table" and e.awardedTo == Kern.ENTZAUBERT and not e.zurueck
+            and tonumber(e.timestamp) ~= nil
+        if (de or Kern.Zaehlt(e)) and e.timestamp >= seit then
+            local name
+            if de then
+                local v = Kern.Verzauberer(id)
+                name = v and Kern.Anzeigename(v) or "?"
+            else
+                name = Kern.Anzeigename(e.awardedTo)
+            end
             liste[#liste + 1] = {
                 id      = id,
                 zeit    = e.timestamp,
-                name    = Kern.Anzeigename(e.awardedTo),
+                name    = name,
                 zweit   = e.OS and true or false,
+                entzaubert = de and true or nil,
                 eintrag = e,
             }
         end

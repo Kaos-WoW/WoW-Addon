@@ -1385,9 +1385,9 @@ local function handelVerbuchen(H, id, link)
         if v.id == id and Kern.GleicherSpieler(v.name, H.partner) then V = v break end
     end
 
-    -- Zum Entzaubern uebergeben: angesagt, aber nicht eingetragen.
+    -- Zum Entzaubern uebergeben: angesagt und im Verlauf als „entzaubert“, zählt aber nicht.
     if V and V.entzaubern then
-        ns.Erfassung.EntzauberAnsagen(H.partner, link)
+        ns.Erfassung.Entzaubert(H.partner, link)
         -- Der Handel ist durch: Das Item ist weitergegeben, ein offener Rueckgeber verliert seinen Punkt.
         ns.Erfassung.RueckgabeAufloesen(id, nil)
         vormerkungLoeschen(V)
@@ -1739,7 +1739,7 @@ function Wurf.Entzaubern(name, link)
     end
 
     if selbst then
-        ns.Erfassung.EntzauberAnsagen(name, link)
+        ns.Erfassung.Entzaubert(name, link)
         ns.Erfassung.RueckgabeAufloesen(idVon(link), nil)   -- weitergegeben: der Punkt eines Rueckgebers faellt weg
     elseif ort.typ == "beute" then
         ns.Erfassung.EntzauberMerken(name, link)
@@ -1749,7 +1749,7 @@ function Wurf.Entzaubern(name, link)
             sag(ROT .. (L[grund] or tostring(grund)) .. "|r")
             return false
         end
-        ns.Erfassung.EntzauberAnsagen(name, link)
+        ns.Erfassung.Entzaubert(name, link)
         ns.Erfassung.RueckgabeAufloesen(idVon(link), nil)
     else
         -- Rucksack: vorgemerkt wie jede Zuteilung; angesagt wird nach dem Handel.
