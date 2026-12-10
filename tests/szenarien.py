@@ -1889,8 +1889,9 @@ fest(len(chatzeilen(g)) == 0, "noch keine Ansage, solange der Handel nicht durch
 lua.execute("__tasche[1].leer = true")
 g["__ereignis"]("TRADE_CLOSED")
 w.weiter(3)
-fest(any("zum Entzaubern an Lina vergeben!" in t and "Schwert der Probe" in t for t in chatzeilen(g)),
-     "danach steht im Gruppenchat: <Gegenstand> wurde zum Entzaubern an Lina vergeben!")
+fest(not any("Entzaubern" in t for t in chatzeilen(g)), "danach steht NICHTS im Gruppenchat (11.12.2026)")
+fest(any("zum Entzaubern an Lina vergeben!" in str(x) and "Schwert der Probe" in str(x) for x in g["__ausgabe"].values()),
+     "nur ein Hinweis fuer den Plündermeister selbst")
 fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7100 and v["awardedTo"] != "||de||") == 0, "und es gibt KEINEN Eintrag fuer Lina: sie bekommt keine Beute angerechnet")
 de = [(k, v) for k, v in w.hist(0).items() if v["itemID"] == 7100 and v["awardedTo"] == "||de||"]
 fest(len(de) == 1 and str(de[0][0]).startswith("de:Lina:"), "im Verlauf steht das Original als entzaubert, mit Lina in der Kennung (%s)" % [str(k) for k, _ in de])
@@ -1922,7 +1923,7 @@ w.weiter(8)
 fest(sichtbar29(g, "FairshareWurfEntz"), "auch fuer den Gegenstand im Beutefenster")
 g["__klick"]("Vergeben")
 fest(len(g["__geben"]) == 1 and g["__geben"][1][1] == 1 and g["__geben"][1][2] == 3, "GiveMasterLoot an Lina (Platz 1, Empfaenger 3)")
-fest(any("zum Entzaubern an Lina vergeben!" in t for t in chatzeilen(g)), "die Ansage kommt sofort")
+fest(not any("Entzaubern" in t for t in chatzeilen(g)), "keine Ansage im Gruppenchat")
 g["__ereignis"]("CHAT_MSG_LOOT", "Lina receives loot: " + LINK + ".")
 fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7100 and v["awardedTo"] != "||de||") == 0, "die Beutemeldung traegt NICHTS fuer Lina ein")
 fest(sum(1 for v in w.hist(0).values() if v["itemID"] == 7100 and v["awardedTo"] == "||de||") == 1, "nur das Original als entzaubert")
@@ -1935,7 +1936,8 @@ ns.Wurf.Starten(LINK, 5)
 w.weiter(8)
 g["__klick"]("Vergeben")
 fest(g["__handel"] is None, "ein Handel mit sich selbst wird nicht angefragt")
-fest(any("zum Entzaubern an Leiter Kaos vergeben!" in t for t in chatzeilen(g)), "Ansage fuer ihn selbst")
+fest(any("zum Entzaubern an Leiter Kaos vergeben!" in str(x) for x in g["__ausgabe"].values()) and not any("Entzaubern" in t for t in chatzeilen(g)),
+     "Hinweis nur fuer ihn selbst, nichts im Chat")
 
 # --- Ansage abgeschaltet ----------------------------------------------------------------
 w, cl, g, ns, lua = welt29(verz="Leiter Kaos")
@@ -2908,7 +2910,7 @@ lua.execute("__chat = {}")
 ok = ns.Wurf.Entzaubern("Leiter Kaos", GRUEN39)
 chat = [str(c[1]) for c in g["__chat"].values()]
 fest(ok is True, "an sich selbst: kein Fehler, es gibt nichts zu uebergeben")
-fest(any("zum Entzaubern an" in x and "Staunch Hammer" in x for x in chat), "und es wird im Chat angesagt (%s)" % (chat,))
+fest(not any("Entzaubern" in x for x in chat), "und nichts im Gruppenchat (%s)" % (chat,))
 
 # (b) Ein anderer Verzauberer, das Stueck ist gruen (unter der Schwelle) und liegt im Rucksack
 w, cl, g, ns, lua = welt29(verz="Lina", tasche=False)

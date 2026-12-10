@@ -733,9 +733,9 @@ end
 
 --- Ein Gegenstand geht zum Entzaubern an einen Verzauberer (Wurf.lua). Das ist
 --  KEINE Vergabe im Sinn der Historie und zaehlt dem Verzauberer nicht.
+--  Nur ein Hinweis für den, der vergibt, nicht im Gruppenchat (Nutzerwunsch 11.12.2026).
 function Erfassung.EntzauberAnsagen(name, link)
-    if db().ansagen == false then return end
-    gruppenChat(string.format(L["%s wurde zum Entzaubern an %s vergeben!"], link, Kern.Anzeigename(name)), true)
+    print(PRAEFIX .. string.format(L["%s wurde zum Entzaubern an %s vergeben!"], link, Kern.Anzeigename(name)))
 end
 
 -- Wer gerade etwas zum Entzaubern bekommen hat: Was er danach (15 Minuten) an nicht anlegbarer Beute
