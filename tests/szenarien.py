@@ -4874,6 +4874,16 @@ for gl in (4, 0):
                              lua.table_from(["Leiter Kaos", "Fremder"]), d0))[0]
     werte = [float(l0[i]["wertung"]) for i in range(1, len(l0) + 1)]
     fest(d0["abend"]["p0"] == 0 and werte == [0.0, 0.0], "ohne Daten alle 0 (Glaettung %d: %s)" % (gl, werte))
+# Schon Items, aber noch kein abgeschlossener Abend: wer kein Main-Item hat, bleibt bei 0 (11.12.2026, vorher 0.50)
+w.setze(0, "pa1", {"awardedTo": "Timo", "itemID": 9100, "timestamp": int(w.t) - 600})
+for gl in (0, 4):
+    V.GlaettungSetzen(gl)
+    d1 = ns.Anwesenheit.ZuschlaegeDaten()
+    l1 = tup3(ns.Kern.Bilanz(ns.Erfassung.Historie(), 0, lua.table_from(["Fremder", "Timo"]),
+                             lua.table_from(["Fremder", "Timo"]), d1))[0]
+    werte = {str(l1[i]["name"]): float(l1[i]["wertung"]) for i in range(1, len(l1) + 1)}
+    fest(werte.get("Fremder") == 0.0 and werte.get("Timo", 0) > 0, "Items ohne Abend: ohne Main-Item 0 (Glaettung %d: %s)" % (gl, werte))
+lua.execute('FairshareDB.vergaben["pa1"] = nil')
 V.GlaettungSetzen(4)
 V.VerfahrenSetzen("zuschlag")
 

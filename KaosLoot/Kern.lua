@@ -186,7 +186,13 @@ function Kern.Bilanz(historie, seit, pflicht, nur, daten)
         for _, z in pairs(nach) do
             local n = z.abende + (z.anwesend and 1 or 0)
             local nenner = n + k
-            z.wertung = (nenner > 0) and Kern.Runde3((z.fensterItems + z.korrektur + (ab.p0 or 0.5) * k) / nenner) or (ab.p0 or 0.5)
+            -- Ohne besuchten Abend und ohne Glättung gibt es nichts zu teilen: dann die Items selbst
+            -- (wer kein Main-Item hat, steht auf 0; vorher der Gildenschnitt, Nutzerwunsch 11.12.2026)
+            if nenner > 0 then
+                z.wertung = Kern.Runde3((z.fensterItems + z.korrektur + (ab.p0 or 0) * k) / nenner)
+            else
+                z.wertung = Kern.Runde3(z.fensterItems + z.korrektur)
+            end
         end
     end
     -- Die Regel „Heute schon ein Item“ reist mit der Liste zur Wurf-Reihenfolge

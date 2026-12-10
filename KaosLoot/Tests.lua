@@ -1582,9 +1582,10 @@ local function testItemsProAbend()
     -- ohne Glaettung die echte Zahl
     daten.abend.k = 0
     gleich("ohne Glaettung 0,5", Kern.Bilanz(H, 0, { "Kaos" }, { "Kaos" }, daten)[1].wertung, 0.5)
-    -- ohne Abende und ohne Glaettung: der Gildenschnitt
+    -- ohne Abende und ohne Glaettung: die Items selbst (11.12.2026, vorher der Gildenschnitt)
     daten.abend.abende = {}
-    gleich("ohne Abende und ohne Glaettung: der Gildenschnitt", Kern.Bilanz(H, 0, { "Kaos" }, { "Kaos" }, daten)[1].wertung, 0.55)
+    gleich("ohne Abende und ohne Glaettung: die Items selbst", Kern.Bilanz(H, 0, { "Kaos" }, { "Kaos" }, daten)[1].wertung, 5)
+    gleich("ohne Abende und ohne Glaettung: ohne Item 0", Kern.Bilanz(H, 0, { "Neu" }, { "Neu" }, daten)[1].wertung, 0)
     daten.abend.k = 4
 
     -- Neuer Spieler: genau der Gildenschnitt
