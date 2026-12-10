@@ -648,13 +648,79 @@ end
 --- Ein Wurf beginnt (Wurf.lua): eine Zeile in den Gruppen- oder Raidchat, damit auch
 --  Spieler OHNE KaosLoot sehen, dass verwürfelt wird, worauf und wie lange
 --  (Nutzerwunsch 15.10.2026). Nur der Starter ruft das auf.
-function Erfassung.WurfAnsage(link, sekunden)
+function Erfassung.WurfAnsage(link, sekunden, ohneWertung)
     if db().ansagen == false then return end
     local B = Erfassung.Bereiche()
     -- Als Raidwarnung (Nutzerwunsch 15.10.2026): fällt auf, wie /rw. Das geht nur als
     -- Leiter oder Assistent im Raid; sonst Raid- bzw. Gruppenchat.
-    gruppenChat(string.format(L["%s wird verwürfelt! Haupt: /roll %d-%d, OS: /roll %d-%d. Zeit: %d Sekunden"],
-        link, B.haupt[1], B.haupt[2], B.zweit[1], B.zweit[2], sekunden), true)
+    local text = string.format(L["%s wird verwürfelt! Haupt: /roll %d-%d, OS: /roll %d-%d. Zeit: %d Sekunden"],
+        link, B.haupt[1], B.haupt[2], B.zweit[1], B.zweit[2], sekunden)
+    if ohneWertung then text = text .. " " .. L["(ohne Wertung)"] end
+    gruppenChat(text, true)
+end
+
+-- =====================================================================
+--  Ohne Wertung (Questgegenstände u. ä., Nutzerwunsch 10.12.2026)
+-- =====================================================================
+--  Der Starter merkt sich beim Wurfstart, dass dieser Gegenstand ohne Wertung geht. Jede Vergabe
+--  davon in den nächsten Stunden landet im Verlauf als „ohne Wertung“ und zählt nirgends.
+--  Achtung: awardedTo ist Kern.ENTZAUBERT (ältere Fassungen zählen es so nicht), der Empfänger steht
+--  in der Kennung („ow:Name:Item:Zeit“, siehe Kern.NichtGewertet).
+
+local OHNE_FRIST = 3 * 3600
+
+local function nummer(x)
+    if type(x) == "number" then return x end
+    return tonumber(tostring(x or ""):match("item:(%d+)"))
+end
+
+--- Merkt (an = true) oder löscht, dass dieser Gegenstand ohne Wertung vergeben wird.
+function Erfassung.OhneWertungSetzen(link, an)
+    local id = nummer(link)
+    if not id then return end
+    local d = db()
+    d.ohneWertung = d.ohneWertung or {}
+    d.ohneWertung[id] = an and time() or nil
+end
+
+--- Geht dieser Gegenstand (Link oder Nummer) gerade ohne Wertung raus?
+function Erfassung.OhneWertung(link)
+    local id = nummer(link)
+    local t = id and db().ohneWertung and db().ohneWertung[id]
+    if not t then return false end
+    if (time() - t) > OHNE_FRIST then
+        db().ohneWertung[id] = nil
+        return false
+    end
+    return true
+end
+
+local function ohneWertungEintragen(name, link, id, jetzt)
+    local V = Erfassung.Historie()
+    local kennung = string.format("ow:%s:%d:%d", tostring(name), id, jetzt)
+    if #kennung > 70 then kennung = string.format("ow:%s:%d:%d", Kern.Schluessel(name) or "?", id, jetzt) end
+    local basis, i = kennung, 2
+    while V[kennung] or (db().alias and db().alias[kennung]) do
+        kennung = basis .. "#" .. i
+        i = i + 1
+    end
+    V[kennung] = {
+        awardedTo = Kern.ENTZAUBERT,
+        itemID    = id,
+        itemLink  = link,
+        timestamp = jetzt,
+        selbstErfasst = true,
+        herkunft  = "ohneWertung",
+        gruppe    = ns.Gruppen and ns.Gruppen.AktivName() or nil,
+    }
+    if ns.Abgleich then ns.Abgleich.Verteilen(kennung) end
+    Erfassung.RueckgabeAufloesen(id, kennung)
+    Erfassung.RundeBeenden(link)
+    if ns.Wurf and ns.Wurf.Vergeben then ns.Wurf.Vergeben(link) end
+    if db().ansagen ~= false then
+        gruppenChat(string.format(L["%s wurde an %s vergeben!"], link, Kern.Anzeigename(name)) .. " " .. L["(ohne Wertung)"], true)
+    end
+    return true, "ohne", kennung
 end
 
 --- Ein Gegenstand geht zum Entzaubern an einen Verzauberer (Wurf.lua). Das ist
@@ -805,6 +871,7 @@ function Erfassung.Eintragen(name, link, zeit, art, kennung, extra)
 
     local id = tonumber(tostring(link):match("item:(%d+)"))
     local jetzt = zeit or (GetServerTime and GetServerTime()) or time()
+    if id and Erfassung.OhneWertung(id) then return ohneWertungEintragen(name, link, id, jetzt) end
     kennung = kennung or Erfassung.Kennung(name, id or link, jetzt)
 
     local V = Erfassung.Historie()

@@ -445,7 +445,8 @@ end
 --- Startet einen Wurf fuer den Gegenstand im Text.
 --  @return true, oder false und ein Grund
 --- @param dauerWunsch  Sekunden fuer DIESEN Wurf (5-300); wird als neuer Standard gemerkt
-function Wurf.Starten(eingabe, dauerWunsch)
+--- @param ohneWertung  true: Questgegenstand u. ä., die Vergabe landet im Verlauf, zählt aber nicht
+function Wurf.Starten(eingabe, dauerWunsch, ohneWertung)
     if not (IsInGroup and IsInGroup()) then return false, L["Du bist in keiner Gruppe."] end
     if not ns.Rolle.Berechtigt(ichName()) then
         return false, L["Nur Leiter, Assistenten und der Plündermeister dürfen einen Wurf starten."]
@@ -471,8 +472,10 @@ function Wurf.Starten(eingabe, dauerWunsch)
         return false, L["Senden nicht möglich."]
     end
     if dauerWunsch ~= nil then db().wurfDauer = dauer end      -- zuletzt gewaehlt = neuer Standard
+    -- Jeder Start legt fest, ob dieser Gegenstand gewertet wird (auch zurück auf „gewertet“)
+    ns.Erfassung.OhneWertungSetzen(link, ohneWertung)
     beginnen(rid, link, dauer, true)
-    ns.Erfassung.WurfAnsage(link, dauer)
+    ns.Erfassung.WurfAnsage(link, dauer, ohneWertung)
     return true
 end
 
@@ -644,6 +647,15 @@ end
 --  traegt Erfassung unabhaengig vom Ort ein.
 --  Laesst sich die Qualitaet gar nicht lesen, steht das Stueck lieber in der Liste.
 --  @return true, oder false und der Grund
+--- Questgegenstand? (Gegenstandsklasse 12) Im Dialog steht dann „Ohne Wertung“ an, und er
+--  wird auch unter der Qualitätsschwelle angeboten (Nutzerwunsch 10.12.2026).
+local function istQuestGegenstand(link)
+    local f = rawget(_G, "GetItemInfoInstant")
+    if type(f) ~= "function" then return false end
+    local ok, _, _, _, _, _, klasse = pcall(f, link)
+    return ok and klasse == 12
+end
+
 local function beuteZaehlt(e)
     local q = beuteQualitaet(e.platz, e.link)
     if q == nil then
@@ -654,7 +666,7 @@ local function beuteZaehlt(e)
             if ok and type(q2) == "number" then q = q2 end
         end
     end
-    if q and q < (db().mindestQualitaet or 3) then return false, L["Qualität zu niedrig"] end
+    if q and q < (db().mindestQualitaet or 3) and not istQuestGegenstand(e.link) then return false, L["Qualität zu niedrig"] end
     return true
 end
 
@@ -736,7 +748,7 @@ local function taschenListe()
         if ok and type(n) == "number" then
             for slot = 1, n do
                 local l, q = platzInfo(info, bag, slot)
-                if l and (q or 0) >= mind then
+                if l and ((q or 0) >= mind or istQuestGegenstand(l)) then
                     local h = handelbar(bag, slot)
                     if h ~= nil then fristBekannt = true end
                     liste[#liste + 1] = { link = l, id = idVon(l), bag = bag, slot = slot, typ = "tasche", frist = h }
@@ -869,6 +881,7 @@ local function starterLinkSetzen(link)
     eb:SetText(link)
     eb:SetCursorPosition(0)
     starter.gewaehlt = link
+    if starter.ohne then starter.ohne:SetAn(istQuestGegenstand(link)) end
     starterAnzeigen()
     if C_Timer then
         C_Timer.After(0.05, function()
@@ -888,9 +901,10 @@ local function starterStarten()
     -- den gewaehlten Link selbst. Ein von Hand eingefuegter Link im Feld gilt.
     local text = starter.eingabe:GetText()
     local quelle = (linkAus(text) and text) or starter.gewaehlt or text
-    local ok, grund = Wurf.Starten(quelle, starter.dauerFeld:GetText())
+    local ok, grund = Wurf.Starten(quelle, starter.dauerFeld:GetText(), starter.ohne and starter.ohne.an)
     if ok then
         starter.gewaehlt = nil
+        if starter.ohne then starter.ohne:SetAn(false) end
         starter.eingabe:SetText("")
         starter.fehler:SetText("")
         starter:Hide()
@@ -954,7 +968,7 @@ local function starterBauen()
     if starter then return end
     local s = CreateFrame("Frame", "FairshareWurfStart", UIParent)
     starter = s
-    s:SetSize(360, 430)
+    s:SetSize(360, 460)
     s:SetFrameStrata("DIALOG")
     s:SetFrameLevel(50)
     s:SetClampedToScreen(true)
@@ -1030,6 +1044,16 @@ local function starterBauen()
     s.leer:SetWidth(316)
     s.leer:SetText(L["Nichts zum Verteilen gefunden: kein Beutefenster offen und nichts im Rucksack, das noch tauschbar ist."])
 
+    -- Ohne Wertung (Questgegenstände u. ä., Nutzerwunsch 10.12.2026): Wurf und Vergabe wie immer,
+    -- im Verlauf steht es, gezählt wird es nicht.
+    s.ohne = S.Schalter(s)
+    s.ohne:SetPoint("BOTTOMLEFT", s, "BOTTOMLEFT", 16, 86)
+    s.ohne:SetScript("OnClick", function(b) b:SetAn(not b.an) end)
+    s.ohneText = S.Text(s, 12, C.tx, "LEFT")
+    s.ohneText:SetPoint("LEFT", s.ohne, "RIGHT", 8, 0)
+    s.ohneText:SetWidth(280)
+    s.ohneText:SetText(L["Ohne Wertung (z. B. Questgegenstand)"])
+
     s.fehler = S.Text(s, 12, C.bad, "LEFT", true)
     s.fehler:SetPoint("BOTTOMLEFT", s, "BOTTOMLEFT", 16, 52)
     s.fehler:SetWidth(328)
@@ -1104,9 +1128,16 @@ local function rangliste(link)
 
     local zuschlaegeDaten = ns.Anwesenheit and ns.Anwesenheit.ZuschlaegeDaten and ns.Anwesenheit.ZuschlaegeDaten()
     local liste = Kern.Bilanz(ns.Erfassung.Historie(), 0, R.namen, R.namen, zuschlaegeDaten)
+    if ns.Erfassung.OhneWertung(link) then
+        -- Ohne Wertung: nur der Wurf entscheidet (Haupt vor OS), keine Anhebung, keine Heute-Regel,
+        -- kein Proberaid-Ausschluss
+        liste.regel, liste.leicht = nil, nil
+        for _, e in ipairs(liste) do e.wertung, e.haupt, e.heute, e.effektiveWertung, e.dynamischeAnhebung = 0, 0, 0, nil, nil end
     -- Proberaid, Neuling am 2. Abend, Gast (Regelwerk § 4). Der Starter schreibt den
     -- Start des Neulings als Anhebung fest und verteilt sie.
-    if ns.Anwesenheit and ns.Anwesenheit.Rollen then ns.Anwesenheit.Rollen(liste, true) end
+    elseif ns.Anwesenheit and ns.Anwesenheit.Rollen then
+        ns.Anwesenheit.Rollen(liste, true)
+    end
     Kern.WurfReihenfolge(liste,
         function(name)
             local k = schluessel(name)
@@ -1510,7 +1541,7 @@ end
 local function ergebnisAktualisieren()
     local e, D = ergebnis, ergebnisDaten
     if not e or not D then return end
-    e.item:SetText(D.link)
+    e.item:SetText(D.link .. (ns.Erfassung.OhneWertung(D.link) and (" " .. GRAU .. L["(ohne Wertung)"] .. "|r") or ""))
 
     local ort = findeGegenstand(D.link, true)
     if not ort then

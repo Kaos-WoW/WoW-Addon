@@ -1355,24 +1355,29 @@ end
 
 --- Der Verlauf: wer bekam was, wann. Neueste zuerst.
 --  @return Liste aus { id, zeit, name, zweit, eintrag }
---- Der Verzauberer eines Entzauber-Eintrags steht in der Kennung („de:Name:Item:Zeit“).
-function Kern.Verzauberer(id)
-    local n = tostring(id or ""):match("^de:(.+):%d+:%d+")
-    return n
+--- Nicht gewertete Einträge (awardedTo = Kern.ENTZAUBERT) tragen Art und Spieler in der Kennung:
+--  „de:Name:Item:Zeit“ = zum Entzaubern an Name, „ow:Name:Item:Zeit“ = ohne Wertung an Name.
+--  @return "de" oder "ow" und der Name; nil bei anderen Kennungen
+function Kern.NichtGewertet(id)
+    local art, n = tostring(id or ""):match("^(%a%a):(.+):%d+:%d+")
+    if art == "de" or art == "ow" then return art, n end
+    return nil
 end
 
---- @param mitEntzaubert  auch Entzaubertes zeigen (Eintrag mit `entzaubert = true`, Name = Verzauberer)
-function Kern.Verlauf(historie, seit, gruppe, mitEntzaubert)
+--- @param mitNichtGewertet  auch Entzaubertes und ohne Wertung Vergebenes zeigen
+--         (`entzaubert` bzw. `ohneWertung` = true, Name = Verzauberer bzw. Empfänger)
+function Kern.Verlauf(historie, seit, gruppe, mitNichtGewertet)
     local liste = {}
     seit = seit or 0
     for id, e in pairs(Kern.NachGruppe(historie, gruppe) or {}) do
-        local de = mitEntzaubert and type(e) == "table" and e.awardedTo == Kern.ENTZAUBERT and not e.zurueck
+        local nicht = mitNichtGewertet and type(e) == "table" and e.awardedTo == Kern.ENTZAUBERT and not e.zurueck
             and tonumber(e.timestamp) ~= nil
-        if (de or Kern.Zaehlt(e)) and e.timestamp >= seit then
-            local name
-            if de then
-                local v = Kern.Verzauberer(id)
-                name = v and Kern.Anzeigename(v) or "?"
+        if (nicht or Kern.Zaehlt(e)) and e.timestamp >= seit then
+            local name, art
+            if nicht then
+                local n
+                art, n = Kern.NichtGewertet(id)
+                name = n and Kern.Anzeigename(n) or "?"
             else
                 name = Kern.Anzeigename(e.awardedTo)
             end
@@ -1381,7 +1386,8 @@ function Kern.Verlauf(historie, seit, gruppe, mitEntzaubert)
                 zeit    = e.timestamp,
                 name    = name,
                 zweit   = e.OS and true or false,
-                entzaubert = de and true or nil,
+                entzaubert = (nicht and art ~= "ow") and true or nil,
+                ohneWertung = (nicht and art == "ow") and true or nil,
                 eintrag = e,
             }
         end

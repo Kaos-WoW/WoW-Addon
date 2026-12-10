@@ -2953,6 +2953,72 @@ g["__ereignis"]("TRADE_SHOW")
 w.weiter(1)
 fest(g["__angeboten"][1] == LINK, "Lina handelt: der gruene Gegenstand (ohne Handelsfrist) liegt schon im Fenster")
 
+print("== 40b. Ohne Wertung: Questgegenstand verwuerfeln und vergeben (Nutzerwunsch 10.12.2026) ==")
+w = gruppe(3)
+w.ereignis("PLAYER_ENTERING_WORLD")
+w.weiter(15)
+cl = w.clients[0]
+g, ns, lua = cl["g"], cl["ns"], cl["lua"]
+QUEST = "|cffffffff|Hitem:7400::::::::60:::::|h[Kopf des Drachen]|h|r"
+lua.execute('__tasche = { { link = "%s", quality = 1, frist = true } }' % QUEST)
+w.eintragen(0, "Lina", 8101, int(w.t) - 4000)          # Lina hat schon zwei Items: gewertet waere Timo vorn
+w.eintragen(0, "Lina", 8102, int(w.t) - 3000)
+w.weiter(5)
+vorher = {str(e["name"]): int(e["haupt"]) for e in tup(ns.Kern.Bilanz(ns.Erfassung.Historie(), 0))[0].values()}
+# Questgegenstand im Dialog: der Schalter steht von selbst an
+lua.execute("GetItemInfoInstant = function(l) local id = tonumber(tostring(l):match('item:(%d+)')) "
+            "if id == 7400 then return id, 'Quest', 'x', '', 1, 12, 0 end return id, 'Armor', 'x', 'INVTYPE_HEAD', 1, 4, 1 end")
+ns.Wurf.Dialog()
+lua.execute("""
+for _, f in ipairs(__frames) do
+    local t = f._text
+    if t and t:find("Kopf des Drachen", 1, true) and f._eltern and f._eltern._scripts.OnClick then __questzeile = f._eltern end
+end
+""")
+fest(g["__questzeile"] is not None, "der Questgegenstand steht im Dialog")
+g["__questzeile"]._scripts.OnClick(g["__questzeile"])
+fest(bool(g["FairshareWurfStart"]["ohne"]["an"]), "Questgegenstand: „Ohne Wertung“ steht von selbst an")
+lua.execute("__chat = {}")
+fest(g["__klick"]("Wurf starten") is True, "Wurf starten")
+w.weiter(2)
+fest(ns.Wurf.Aktiv() and ns.Erfassung.OhneWertung(QUEST), "der Wurf laeuft, der Gegenstand ist als ohne Wertung gemerkt")
+fest(any("(ohne Wertung)" in str(c[1]) for c in g["__chat"].values()), "die Ansage nennt „(ohne Wertung)“")
+for wer, wert in (("Timo", 40), ("Lina", 91)):
+    for c in w.clients:
+        c["g"]["__ereignis"]("CHAT_MSG_SYSTEM", "%s rolls %d (1-100)" % (wer, wert))
+w.weiter(1)
+ns.Wurf.BeendenAlle()
+w.weiter(4)
+rl = [str(z["name"]) for z in ns.Wurf.RangListe(QUEST).values()]
+fest(rl and rl[0] == "Lina", "ohne Wertung entscheidet nur der Wurf: Lina (91) vor Timo (40), obwohl sie mehr Items hat (%s)" % rl)
+fest(g["__klick"]("Zuteilen") is True, "Zuteilen an Lina")
+w.weiter(2)
+g["__npc"] = "Lina"
+g["__ereignis"]("TRADE_SHOW")
+w.weiter(1)
+lua.execute("__tasche[1].leer = true")
+g["__ereignis"]("TRADE_CLOSED")
+w.weiter(3)
+ow = [(k, v) for k, v in w.hist(0).items() if v["itemID"] == 7400]
+fest(len(ow) == 1 and str(ow[0][0]).startswith("ow:Lina") and ow[0][1]["awardedTo"] == "||de||",
+     "eingetragen als ohne Wertung, Lina in der Kennung (%s)" % [str(k) for k, _ in ow])
+nachher = {str(e["name"]): int(e["haupt"]) for e in tup(ns.Kern.Bilanz(ns.Erfassung.Historie(), 0))[0].values()}
+fest(nachher == vorher, "Wertung und erhaltene Items bleiben unveraendert (%s)" % nachher)
+fest(len([e for e in ns.Kern.Spieler(ns.Erfassung.Historie(), "Lina", 0).values() if e["eintrag"]["itemID"] == 7400]) == 0,
+     "im Spielerdetail steht es nicht als erhaltenes Item")
+v_ow = [e for e in ns.Kern.Verlauf(ns.Erfassung.Historie(), 0, None, True).values() if e["ohneWertung"]]
+fest(len(v_ow) == 1 and str(v_ow[0]["name"]) == "Lina", "der Verlauf zeigt es mit Lina, als ohne Wertung")
+ns.Fenster.Zeigen(False)
+g["__klick"]("Verlauf")
+fest(len(list(g["__text"]("(ohne Wertung)").values())) > 0, "im Verlauf mit dem Hinweis „(ohne Wertung)“")
+w.weiter(15)
+fest(w.stand(0) == w.stand(1), "der Eintrag kommt beim Mitspieler an (gleiche Pruefsumme)")
+# Ein neuer Wurf auf denselben Gegenstand ohne den Schalter wertet wieder
+ns.Wurf.Starten(QUEST, 5, False)
+fest(not ns.Erfassung.OhneWertung(QUEST), "Neuer Wurf ohne Schalter: der Gegenstand wird wieder gewertet")
+ns.Wurf.Abbrechen()
+lua.execute("GetItemInfoInstant = nil")
+
 print("== 41. Rueckgabe: Entzaubern loest sie auf, /kl rueckgabe, Spielerdetail zeigt den Gegenstand (Fund im Spiel 17.10.2026) ==")
 L9802 = "|cff1eff00|Hitem:9802::::::::60:::::|h[Ding 9802]|h|r"
 

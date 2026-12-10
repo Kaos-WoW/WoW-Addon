@@ -1328,7 +1328,7 @@ local function zeigeVerlauf(H)
         or (zustand.beispiel and Quelle.Beispiel())
         or (Quelle.Historie and Quelle.Historie()) or H or {}
 
-    local liste = Kern.Verlauf(volleH, seit(), nil, true)     -- mit Entzaubertem (Nutzerwunsch 10.12.2026)
+    local liste = Kern.Verlauf(volleH, seit(), nil, true)     -- mit Entzaubertem und ohne Wertung Vergebenem (10.12.2026)
 
     -- Suchfilter nach Spieler oder Gegenstand
     if zustand.verlaufSuchText and zustand.verlaufSuchText ~= "" then
@@ -1355,7 +1355,7 @@ local function zeigeVerlauf(H)
         if not e then break end
         gezeigt = i
 
-        z.spielername = (not e.entzaubert) and e.name or nil
+        z.spielername = (not (e.entzaubert or e.ohneWertung)) and e.name or nil
         z.hover:SetShown(false)
         z.markiert:SetShown(false)
         if z.bankBtn then z.bankBtn:Hide() end
@@ -1373,6 +1373,11 @@ local function zeigeVerlauf(H)
             -- Zum Entzaubern raus: steht der Vollständigkeit halber da, zählt nicht, nichts zurückzunehmen
             z.c:SetText(GRAU .. L["Entzaubern"] .. "|r")
             z.d:SetText(Quelle.Gegenstandstext(e.eintrag) .. " " .. GRAU .. L["(entzaubert)"] .. "|r")
+            z.undo:Hide()
+        elseif e.ohneWertung then
+            -- Ohne Wertung vergeben (z. B. Questgegenstand): steht da, zählt nicht
+            z.c:SetText(GRAU .. L["Ohne Wertung"] .. "|r")
+            z.d:SetText(Quelle.Gegenstandstext(e.eintrag) .. " " .. GRAU .. L["(ohne Wertung)"] .. "|r")
             z.undo:Hide()
         else
             z.c:SetText(e.zweit and (GRAU .. L["Zweit"] .. "|r") or L["Haupt"])
