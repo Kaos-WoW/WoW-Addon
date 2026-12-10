@@ -274,8 +274,12 @@ function Kompakt.Aktualisieren()
         end
     end
 
-    -- Wurf starten: wer starten darf (Plündermeister, Leiter, Assistent), ohne das grosse Fenster zu brauchen
-    local darfStarten = vorschau ~= nil or (ns.Wurf and ns.Wurf.DarfStarten and ns.Wurf.DarfStarten()) and true or false
+    -- Wurf starten: im Kompaktfenster nur beim Plündermeister (Nutzerwunsch 10.12.2026); Leiter und
+    -- Assistenten starten weiter über das große Fenster oder /kl wurf.
+    local darfStarten = vorschau ~= nil
+    if not darfStarten and ns.Wurf and ns.Wurf.DarfStarten and ns.Wurf.DarfStarten() then
+        darfStarten = (ns.Rolle and ns.Rolle.IchBinPluendermeister and ns.Rolle.IchBinPluendermeister()) and true or false
+    end
     startBtn:SetShown(not leiste and (W == nil or W.erkannt ~= nil) and darfStarten)
 
     itemText:SetShown(W ~= nil and not leiste)
@@ -474,6 +478,11 @@ end
 
 function Kompakt.Sichtbar()
     return rahmen and rahmen:IsShown() and true or false
+end
+
+--- Steht der Knopf „Wurf starten“ im kleinen Fenster? (Tests)
+function Kompakt.StartKnopfSichtbar()
+    return startBtn and startBtn:IsShown() and true or false
 end
 
 --- Die Vorschau mit Beispieldaten: aus -> Wertung -> Wurf -> aus. Ohne Gruppe und ohne Wurf pruefbar.
