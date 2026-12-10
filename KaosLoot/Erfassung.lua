@@ -720,7 +720,7 @@ local function ohneWertungEintragen(name, link, id, jetzt)
     if db().ansagen ~= false then
         gruppenChat(string.format(L["%s wurde an %s vergeben!"], link, Kern.Anzeigename(name)) .. " " .. L["(ohne Wertung)"], true)
     end
-    return true, "ohne", kennung
+    return true, nil, kennung
 end
 
 --- Ein Gegenstand geht zum Entzaubern an einen Verzauberer (Wurf.lua). Das ist
