@@ -28,6 +28,15 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 
 -- Neueste Version zuerst. Gezeigt werden alle Abschnitte, das „!“ gilt nur für den ersten.
 Neu.LISTE = {
+    { version = "1.1.5", eintraege = {
+        { text = L["Neu: Gegenstände ohne Wertung vergeben (Startdialog „Ohne Wertung“). Questgegenstände gehen immer ohne Wertung in den Verlauf."], seite = "wuerfeln" },
+        { text = L["Neu: Symbol an der Minikarte (Links: Fenster, Rechts: Kompaktfenster), abschaltbar oder /kl minimap."], seite = "wuerfeln" },
+        { text = L["Neu: Im Verlauf setzt Shift-Klick den Gegenstand in den Chat."] },
+        { text = L["Geändert: Entzaubertes steht im Verlauf als „entzaubert“ ohne Wertung. Das Material daraus wird nicht erfasst, im Gruppenchat wird nichts angesagt."] },
+        { text = L["Geändert: Items pro Abend: Wer noch kein Main-Item hat, steht auf 0."], seite = "verteilung" },
+        { text = L["Behoben: Ein Raidabend lässt sich auch nach Mitternacht oder nach einem Gruppenwechsel noch abschließen (oben die Gruppe wählen)."] },
+        { text = L["Behoben: „Wurf starten“ im Kompaktfenster nur noch beim Plündermeister. Kein Fehler mehr durch geschützte Chatmeldungen im Bosskampf."] },
+    } },
     { version = "1.1.4", eintraege = {
         { text = L["Einfacher: Teilen und Abgleich stehen in einer Karte (Würfeln & Abgleich → Abgleich) und laufen immer von selbst; ein Knopf „Abgleichen“ für alles."], seite = "wuerfeln" },
         { text = L["Geändert: Die Spielerliste hat breitere Spalten; die Köpfe heißen „Main“ und „OS“."] },
