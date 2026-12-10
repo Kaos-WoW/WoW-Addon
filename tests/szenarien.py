@@ -820,6 +820,17 @@ w3.weiter(70)
 g3["__ereignis"]("CHAT_MSG_SYSTEM", "Lina rolls 95 (1-100)")
 fest(ns3.Erfassung.AktuelleWuerfe()["Wuerfe"]["lina"] == 95, "nach einer Minute gilt ein neuer Wurf als neue Runde")
 
+# Im Bosskampf kommen Chat-Meldungen als Secret (Screenshot 10.12.2026): still uebergehen, kein roter Fehler
+w3.weiter(70)
+w3.clients[0]["lua"].execute('__geheimText = "Timo rolls 12 (1-100)"; issecretvalue = function(v) return v == __geheimText end')
+vorher = len(list(g3["__ausgabe"].values()))
+g3["__ereignis"]("CHAT_MSG_SYSTEM", "Timo rolls 12 (1-100)")
+g3["__ereignis"]("CHAT_MSG_LOOT", "Timo rolls 12 (1-100)")
+neu = [str(x) for x in list(g3["__ausgabe"].values())[vorher:]]
+fest(not any("Fehler" in t for t in neu), "geheime Chat-Meldung: kein Fehler beim Aufzeichnen (%s)" % neu)
+fest(ns3.Erfassung.AktuelleWuerfe()["Wuerfe"]["timo"] is None, "und sie wird nicht gelesen")
+w3.clients[0]["lua"].execute("issecretvalue = nil")
+
 print("== 20. Eigenes Wuerfelfenster: Start, Klick, Wurf, Ende ==")
 w = gruppe(3)
 w.ereignis("PLAYER_ENTERING_WORLD")

@@ -1142,6 +1142,11 @@ rahmen:SetScript("OnEvent", function(_, ereignis, a1)
     -- noch Wurfanzeige noch aufspringendes Fenster (Entscheid 15.10.2026).
     if not (ns.Rolle and ns.Rolle.Aktiv()) then return end
 
+    -- Im Bosskampf kommen Chat-Meldungen als Secret: type() sagt „string“, jedes :match wirft
+    -- (Screenshot 10.12.2026, Erfassung.lua:1100). Nicht lesbar, also still übergehen.
+    local geheim = rawget(_G, "issecretvalue")
+    if type(geheim) == "function" and geheim(a1) then return end
+
     -- Achtung: Ein Fehler hier darf nicht den Chat mitreissen.
     local ok, fehler = pcall(function()
         if ereignis == "START_LOOT_ROLL" then
