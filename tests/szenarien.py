@@ -1440,6 +1440,35 @@ liste = tup(ns.Kern.Bilanz(w.hist(0), 0))[0]
 fest(sum(1 for _ in liste.keys()) == 1, "die Liste fuehrt nur noch Timo (Lina hat nichts mehr)")
 fest(w.stand(0) == w.stand(1) == w.stand(2), "und die Pruefsummen sind wieder gleich")
 
+# --- Shift-Klick im Verlauf: Gegenstand in den Chat (Nutzerwunsch 10.12.2026) -----
+w = welt23()
+ns, g, lua = w.clients[0]["ns"], w.clients[0]["g"], w.clients[0]["lua"]
+ns.Fenster.Zeigen(False)
+g["__klick"]("Verlauf")
+lua.execute("""
+__linkzeile = nil
+for _, f in ipairs(__frames) do
+    if f.itemLink and f._scripts and f._scripts.OnClick and f.IsShown and f:IsShown() then __linkzeile = f break end
+end
+__chat, __geoeffnet, __detail = {}, {}, nil
+ChatEdit_InsertLink = function(t) if __chatOffen then __chat[#__chat + 1] = t return true end return false end
+ChatFrame_OpenChat = function(t) __geoeffnet[#__geoeffnet + 1] = t end
+""")
+zl = g["__linkzeile"]
+fest(zl is not None, "im Verlauf haben die Zeilen einen Gegenstandslink")
+g["IsShiftKeyDown"] = lambda: True
+g["IsControlKeyDown"] = lambda: False
+lua.execute("__chatOffen = true")
+zl._scripts.OnClick(zl, "LeftButton")
+fest(len(g["__chat"]) == 1 and str(g["__chat"][1]) == str(zl["itemLink"]), "Shift-Klick bei offenem Chat fuegt den Link ein")
+lua.execute("__chatOffen = false")
+zl._scripts.OnClick(zl, "LeftButton")
+fest(len(g["__geoeffnet"]) == 1 and str(g["__geoeffnet"][1]) == str(zl["itemLink"]), "Shift-Klick ohne offenen Chat oeffnet ihn mit dem Link")
+fest(not ns.Wurf.StarterSichtbar(), "und startet keinen Wurf")
+g["IsShiftKeyDown"] = lambda: False
+zl._scripts.OnClick(zl, "LeftButton")
+fest(len(g["__chat"]) == 1 and len(g["__geoeffnet"]) == 1, "ohne Shift kein Link")
+
 # --- Verlorenes Item: wird es nie neu vergeben, behaelt der Empfaenger den Punkt -----
 w = welt23()
 ns, g = w.clients[0]["ns"], w.clients[0]["g"]

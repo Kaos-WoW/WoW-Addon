@@ -120,6 +120,27 @@ function Fenster.AutoSetzen(an)
     db().autoOeffnen = an and true or false
 end
 
+--- Shift-Klick: Link in den Chat (offenes Eingabefeld, sonst wird es geöffnet); Strg-Klick: Anprobe.
+--  Nicht über HandleModifiedItemClick, damit der Shift-Klick-Wurfstart (Wurf.ShiftKlick) außen vor bleibt.
+--  @return true, wenn der Klick damit erledigt ist
+function Fenster.LinkKlick(link)
+    if type(link) ~= "string" or link == "" then return false end
+    if IsShiftKeyDown and IsShiftKeyDown() then
+        local CFU = rawget(_G, "ChatFrameUtil")
+        local einfuegen = (CFU and CFU.InsertLink) or rawget(_G, "ChatEdit_InsertLink")
+        if einfuegen and einfuegen(link) then return true end
+        local oeffnen = (CFU and CFU.OpenChat) or rawget(_G, "ChatFrame_OpenChat")
+        if oeffnen then oeffnen(link) end
+        return true
+    end
+    if IsControlKeyDown and IsControlKeyDown() then
+        local anprobe = rawget(_G, "DressUpItemLink")
+        if anprobe then pcall(anprobe, link) end
+        return true
+    end
+    return false
+end
+
 -- =====================================================================
 --  Daten
 -- =====================================================================
@@ -220,6 +241,7 @@ local function baueZeile(index)
                     s.tippOffen = false
                     return
                 end
+                GameTooltip:AddLine(L["Shift-Klick: in den Chat"], 0.6, 0.6, 0.6)
                 GameTooltip:Show()
             end
         else
@@ -230,6 +252,9 @@ local function baueZeile(index)
     z:SetScript("OnClick", function(s, taste)
         if zustand.ansicht == "einteilung" then return end      -- dort arbeiten nur die Knöpfe
         if taste == "RightButton" then return end
+        -- Shift-Klick auf eine Vergabe (Verlauf, Spielerdetail) setzt den Gegenstand in den Chat,
+        -- Strg-Klick zeigt ihn in der Anprobe (Nutzerwunsch 10.12.2026). Item-Links sind keine Secrets.
+        if s.itemLink and Fenster.LinkKlick(s.itemLink) then return end
         if zustand.ansicht == "bank" then return end
         if zustand.spieler or not s.spielername then return end
         zustand.spieler = s.spielername

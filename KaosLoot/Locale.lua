@@ -63,6 +63,7 @@ local EN = {
     ["Items pro Abend"] = "Items per evening",
     ["Punkte mit Zuschlägen"] = "Points with surcharges",
     ["Items/Abend"] = "Items/evening",
+    ["Shift-Klick: in den Chat"] = "Shift-click: link in chat",
     ["Verteilung"] = "Distribution",
     ["Wie die Wertung zustande kommt, die Regel für den Abend und Korrekturen der Leitung."] = "How the rating comes about, the rule for the evening and corrections by the leadership.",
     ["Verfahren"] = "Procedure",
