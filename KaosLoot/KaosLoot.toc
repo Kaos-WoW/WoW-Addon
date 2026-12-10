@@ -25,5 +25,6 @@ Neu.lua
 Einstellungen.lua
 Fenster.lua
 Kompakt.lua
+Minimap.lua
 Befehle.lua
 Tests.lua

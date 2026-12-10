@@ -45,6 +45,7 @@ local function hilfe()
     print(L["  |cffffff78/kl verzauberer|r  – Verzauberer fürs Entzaubern (|cffffff78verzauberer add Name, Name|r, |cffffff78verzauberer del Name|r)"])
     print(L["  |cffffff78/kl beutetest|r    – Diagnose: Beutefenster und Zuteilung durch den Plündermeister"])
     print(L["  |cffffff78/kl kompakt|r      – kleines Fenster für den Raid (|cffffff78kompakt test|r = Vorschau)"])
+    print(L["  |cffffff78/kl minimap|r      – Symbol an der Minikarte ein- und ausblenden"])
     print(L["  |cffffff78/kl gruppe|r       – Kader und Raidgruppen (|cffffff78gruppe hilfe|r)"])
     print(L["  |cffffff78/kl anwesenheit|r  – Anwesenheit und Bosskämpfe des heutigen Abends"])
     print(L["  |cffffff78/kl abschluss|r     – Raidabend abschließen und Zuschläge festschreiben"])
@@ -267,6 +268,15 @@ befehle["kompakt"] = function(arg)
     end
 end
 befehle["compact"] = befehle["kompakt"]
+
+befehle["minimap"] = function()
+    if not ns.MinimapKnopf then return end
+    if ns.MinimapKnopf.Umschalten() then
+        sag(L["Symbol an der Minikarte an."])
+    else
+        sag(L["Symbol an der Minikarte aus. |cffffff78/kl minimap|r holt es zurück."])
+    end
+end
 
 --- „Neu in KaosLoot“: die Änderungen dieser Version.
 befehle["neu"] = function()

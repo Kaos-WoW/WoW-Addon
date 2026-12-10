@@ -616,6 +616,10 @@ local function seiteWuerfeln(P)
         beschr = L["Die Übersicht springt auf, sobald der erste Bedarfswurf fällt."],
         get = function() return ns.Fenster.AutoOeffnen() end,
         set = function(v) ns.Fenster.AutoSetzen(v) end })
+    zeile(kf, { art = "schalter", label = L["Symbol an der Minikarte"],
+        beschr = L["Linksklick öffnet das Fenster, Rechtsklick das kleine Fenster."],
+        get = function() return ns.MinimapKnopf and ns.MinimapKnopf.An() end,
+        set = function(v) if ns.MinimapKnopf then ns.MinimapKnopf.Setzen(v) end end })
 
     -- Teilen (Nutzerwunsch 08.12.2026: vorher zwei Karten mit sieben Zeilen, das verwirrte). Alles läuft von selbst:
     -- die Leitung stellt ein (Konfig.AutoSenden), Historie und Wertungen gleichen sich ab (Abgleich). Übrig bleiben

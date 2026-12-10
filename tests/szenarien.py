@@ -3019,6 +3019,28 @@ fest(not ns.Erfassung.OhneWertung(QUEST), "Neuer Wurf ohne Schalter: der Gegenst
 ns.Wurf.Abbrechen()
 lua.execute("GetItemInfoInstant = nil")
 
+print("== 40c. Minimap-Symbol: an, Klick oeffnet das Fenster, abschaltbar (Nutzerwunsch 10.12.2026) ==")
+w = gruppe(3)
+w.ereignis("PLAYER_ENTERING_WORLD")
+w.weiter(5)
+cl = w.clients[0]
+g, ns, lua = cl["g"], cl["ns"], cl["lua"]
+lua.execute("Minimap = CreateFrame('Frame', 'Minimap', UIParent)")
+ns.MinimapKnopf.Anwenden()
+fest(ns.MinimapKnopf.Sichtbar(), "das Symbol ist von selbst da")
+mk = g["KaosLootMinimapKnopf"]
+mk._scripts.OnClick(mk, "LeftButton")
+fest(ns.Fenster.Sichtbar(), "Linksklick oeffnet das Fenster")
+mk._scripts.OnClick(mk, "LeftButton")
+fest(not ns.Fenster.Sichtbar(), "noch einmal: zu")
+mk._scripts.OnClick(mk, "RightButton")
+fest(ns.Kompakt.Sichtbar(), "Rechtsklick oeffnet das kleine Fenster")
+ns.Kompakt.Verstecken()
+g["SlashCmdList"]["FAIRSHARE"]("minimap")
+fest(not ns.MinimapKnopf.Sichtbar() and g["FairshareDB"]["minimap"]["aus"] is True, "/kl minimap blendet es aus und merkt das")
+ns.MinimapKnopf.Setzen(True)
+fest(ns.MinimapKnopf.Sichtbar(), "und wieder an")
+
 print("== 41. Rueckgabe: Entzaubern loest sie auf, /kl rueckgabe, Spielerdetail zeigt den Gegenstand (Fund im Spiel 17.10.2026) ==")
 L9802 = "|cff1eff00|Hitem:9802::::::::60:::::|h[Ding 9802]|h|r"
 
