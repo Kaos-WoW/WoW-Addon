@@ -825,11 +825,17 @@ function Kern.Zusammenfuehren(historie, alias, eingehend, fenster)
 
     -- Index Spieler:Gegenstand -> { { id, zeit }, ... }
     local Index = {}
-    local function schluessel(e)
+    -- Nicht gewertete Einträge (Entzaubert, ohne Wertung) haben alle denselben awardedTo: Der Spieler steht
+    -- in der Kennung. Sonst gälten fünf Questgegenstände an fünf Spieler binnen 15 s als Doppelgänger.
+    local function schluessel(e, id)
+        if e.awardedTo == Kern.ENTZAUBERT then
+            local art, n = Kern.NichtGewertet(id)
+            if n then return art .. ":" .. (Kern.Schluessel(n) or "?") .. ":" .. tostring(e.itemID) end
+        end
         return (Kern.Schluessel(e.awardedTo) or "?") .. ":" .. tostring(e.itemID)
     end
     local function merke(id, e)
-        local k = schluessel(e)
+        local k = schluessel(e, id)
         Index[k] = Index[k] or {}
         Index[k][#Index[k] + 1] = { id = id, zeit = e.timestamp }
     end
@@ -853,7 +859,7 @@ function Kern.Zusammenfuehren(historie, alias, eingehend, fenster)
         else
             local treffer
             local idSuffix = id:match("#(%d+)$")
-            for _, B in ipairs(Index[schluessel(e)] or {}) do
+            for _, B in ipairs(Index[schluessel(e, id)] or {}) do
                 local bSuffix = B.id:match("#(%d+)$")
                 local beideFS = id:match("^[^:]+:%d+:%d+") and B.id:match("^[^:]+:%d+:%d+")
                 local maxDelta = beideFS and 2 or fenster

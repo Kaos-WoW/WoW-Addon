@@ -3017,6 +3017,22 @@ fest(w.stand(0) == w.stand(1), "der Eintrag kommt beim Mitspieler an (gleiche Pr
 ns.Wurf.Starten(QUEST, 5, False)
 fest(not ns.Erfassung.OhneWertung(QUEST), "Neuer Wurf ohne Schalter: der Gegenstand wird wieder gewertet")
 ns.Wurf.Abbrechen()
+# Ein Questgegenstand, ohne Wurf per Beutemeldung erhalten: steht im Verlauf, zaehlt aber nicht (11.12.2026)
+EULE = "|cff0070dd|Hitem:7400::::::::60:::::|h[Unbefleckte Eulenstatuette]|h|r"
+ns.Erfassung.OhneWertungSetzen(EULE, False)
+g["__ereignis"]("CHAT_MSG_LOOT", "Timo receives loot: " + EULE + ".")
+eul = [(k, v) for k, v in w.hist(0).items() if v["itemID"] == 7400 and str(k).startswith("ow:Timo")]
+fest(len(eul) == 1 and eul[0][1]["awardedTo"] == "||de||", "Questgegenstand aus der Beutemeldung: ohne Wertung eingetragen (%s)" % [str(k) for k, _ in eul])
+fest({str(e["name"]): int(e["haupt"]) for e in tup(ns.Kern.Bilanz(ns.Erfassung.Historie(), 0))[0].values()}.get("Timo", 0) == vorher.get("Timo", 0),
+     "und Timo bekommt keine Wertung dafuer")
+# Abgleich: zwei ohne Wertung an verschiedene Spieler binnen Sekunden sind keine Doppelgaenger
+lua.execute('__h, __a = { ["ow:Timo:7400:1700000100"] = { awardedTo = "||de||", itemID = 7400, timestamp = 1700000100 } }, {}')
+g["__ein"] = lua.eval("""{
+  { id = "ow:Lina:7400:1700000103", e = { awardedTo = "||de||", itemID = 7400, timestamp = 1700000103 } },
+  { id = "ow:Timo:7400:1700000105", e = { awardedTo = "||de||", itemID = 7400, timestamp = 1700000105 } },
+}""")
+r = tup3(ns.Kern.Zusammenfuehren(g["__h"], g["__a"], g["__ein"], 15))
+fest(r[0] == 1 and r[1] == 1, "Abgleich: Linas Eintrag binnen 3 s nach Timos ist neu, Timos zweiter ist doppelt (%s)" % (r[:2],))
 lua.execute("GetItemInfoInstant = nil")
 
 print("== 40c. Minimap-Symbol: an, Klick oeffnet das Fenster, abschaltbar (Nutzerwunsch 10.12.2026) ==")

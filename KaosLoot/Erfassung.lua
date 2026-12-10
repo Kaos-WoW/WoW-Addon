@@ -695,6 +695,14 @@ function Erfassung.OhneWertung(link)
     return true
 end
 
+--- Questgegenstand (Gegenstandsklasse 12)? Ohne Auskunft des Clients: nein.
+function Erfassung.IstQuestGegenstand(link)
+    local f = rawget(_G, "GetItemInfoInstant")
+    if type(f) ~= "function" then return false end
+    local ok, _, _, _, _, _, klasse = pcall(f, link)
+    return (ok and klasse == 12) and true or false
+end
+
 local function ohneWertungEintragen(name, link, id, jetzt)
     local V = Erfassung.Historie()
     local kennung = string.format("ow:%s:%d:%d", tostring(name), id, jetzt)
@@ -871,7 +879,11 @@ function Erfassung.Eintragen(name, link, zeit, art, kennung, extra)
 
     local id = tonumber(tostring(link):match("item:(%d+)"))
     local jetzt = zeit or (GetServerTime and GetServerTime()) or time()
-    if id and Erfassung.OhneWertung(id) then return ohneWertungEintragen(name, link, id, jetzt) end
+    -- Ohne Wertung: im Wurf so gewählt, oder ein Questgegenstand (Klasse 12; Nutzerwunsch 11.12.2026:
+    -- „Unbefleckte Eulenstatuette“ ist kein Raidloot, darf im Verlauf stehen, zählt aber nicht)
+    if id and (Erfassung.OhneWertung(id) or Erfassung.IstQuestGegenstand(link)) then
+        return ohneWertungEintragen(name, link, id, jetzt)
+    end
     kennung = kennung or Erfassung.Kennung(name, id or link, jetzt)
 
     local V = Erfassung.Historie()
