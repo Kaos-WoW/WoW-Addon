@@ -90,8 +90,10 @@ function Anwesenheit.AktiverAbend(erstellen)
         -- archiviert, wenn er schon Bosskaempfe hatte, sonst verworfen. Ein abgeschlossener Abend bleibt
         -- unberuehrt stehen (er gehoert zu seiner Gruppe).
         local gruppeAnders = (not akt.abgeschlossen) and (akt.gruppe or "") ~= (aktiveGruppe or "")
+        -- Der Kalendertag zählt nur ohne Startzeit: ein Raid über Mitternacht bleibt derselbe Abend
+        -- (Nutzerfund 11.12.2026: nach Mitternacht war er archiviert und ließ sich nicht mehr abschließen).
         local alt = (akt.start and (jetzt - akt.start > 14 * 3600))
-                 or (akt.datum and akt.datum ~= heute)
+                 or ((not akt.start) and akt.datum and akt.datum ~= heute)
                  or gruppeAnders
         if alt then
             if (akt.bosse or 0) > 0 then
@@ -106,6 +108,18 @@ function Anwesenheit.AktiverAbend(erstellen)
             akt.abgemeldet = akt.abgemeldet or {}
             akt.vergessen = akt.vergessen or {}
             akt.protokoll = akt.protokoll or {}
+        end
+    end
+
+    -- Nur lesen (Ansicht, Vorschau, Abschluss): ohne laufenden Abend der jüngste nie abgeschlossene der Gruppe,
+    -- damit er sich noch abschließen lässt. Ein Bosskampf (erstellen) beginnt dagegen einen neuen Abend.
+    if not akt and not erstellen then
+        local offen = Anwesenheit.OffenerAlterAbend(aktiveGruppe)
+        if offen then
+            for _, feld in ipairs({ "bank", "unentschuldigt", "abgemeldet", "vergessen", "protokoll" }) do
+                offen[feld] = offen[feld] or {}
+            end
+            return offen
         end
     end
 
@@ -130,6 +144,27 @@ function Anwesenheit.AktiverAbend(erstellen)
     end
 
     return akt
+end
+
+--- Der jüngste archivierte, nie abgeschlossene Abend einer Gruppe mit Bosskämpfen (höchstens 7 Tage alt und
+--  nur, wenn seither kein Abend dieser Gruppe abgeschlossen wurde), sonst nil.
+function Anwesenheit.OffenerAlterAbend(gruppe)
+    local d = db()
+    local kennung = Anwesenheit.GruppenKennung(gruppe)
+    local jetzt = time()
+    local bester, neuesterZu = nil, 0
+    for _, ab in pairs(d.abende or {}) do
+        if type(ab) == "table" and not ab.ausgeblendet and abendGruppenKennung(ab) == kennung then
+            local s = ab.start or 0
+            if ab.abgeschlossen then
+                if s > neuesterZu then neuesterZu = s end
+            elseif (ab.bosse or 0) > 0 and jetzt - s <= 7 * 86400 and (not bester or s > (bester.start or 0)) then
+                bester = ab
+            end
+        end
+    end
+    if bester and (bester.start or 0) > neuesterZu then return bester end
+    return nil
 end
 
 --- Setzt den aktuellen Abend zurück.
@@ -492,7 +527,7 @@ function Anwesenheit.BankSetzen(spielerName, an, vonName)
     local k = Kern.Schluessel(spielerName)
     if not k then return nil, L["Ungültiger Spielername."] end
 
-    local abend = Anwesenheit.AktiverAbend(true)
+    local abend = (Anwesenheit.AktiverAbend(false) or Anwesenheit.AktiverAbend(true))
     abend.bank = abend.bank or {}
     abend.unentschuldigt = abend.unentschuldigt or {}
     abend.protokoll = abend.protokoll or {}
@@ -541,7 +576,7 @@ function Anwesenheit.UnentschuldigtSetzen(spielerName, an, vonName)
     local k = Kern.Schluessel(spielerName)
     if not k then return nil, L["Ungültiger Spielername."] end
 
-    local abend = Anwesenheit.AktiverAbend(true)
+    local abend = (Anwesenheit.AktiverAbend(false) or Anwesenheit.AktiverAbend(true))
     abend.bank = abend.bank or {}
     abend.unentschuldigt = abend.unentschuldigt or {}
     abend.protokoll = abend.protokoll or {}
@@ -593,7 +628,7 @@ function Anwesenheit.VergessenSetzen(spielerName, an, vonName)
     local k = Kern.Schluessel(spielerName)
     if not k then return nil, L["Ungültiger Spielername."] end
 
-    local abend = Anwesenheit.AktiverAbend(true)
+    local abend = (Anwesenheit.AktiverAbend(false) or Anwesenheit.AktiverAbend(true))
     abend.bank = abend.bank or {}
     abend.unentschuldigt = abend.unentschuldigt or {}
     abend.vergessen = abend.vergessen or {}
@@ -632,7 +667,7 @@ function Anwesenheit.AbmeldungSetzen(spielerName, an, vonName)
     local k = Kern.Schluessel(spielerName)
     if not k then return nil, L["Ungültiger Spielername."] end
 
-    local abend = Anwesenheit.AktiverAbend(true)
+    local abend = (Anwesenheit.AktiverAbend(false) or Anwesenheit.AktiverAbend(true))
     abend.bank = abend.bank or {}
     abend.unentschuldigt = abend.unentschuldigt or {}
     abend.vergessen = abend.vergessen or {}
@@ -684,7 +719,7 @@ function Anwesenheit.AlleOffenenAbmelden(vonName)
     if autor ~= "System" and not Anwesenheit.DarfBankVerwalten(autor) then
         return nil, L["Keine Berechtigung (nur Raidleiter oder Gildenleitung)."]
     end
-    local abend = Anwesenheit.AktiverAbend(true)
+    local abend = (Anwesenheit.AktiverAbend(false) or Anwesenheit.AktiverAbend(true))
     local zahl = 0
     for _, name in ipairs(Anwesenheit.OffeneSpieler(abend)) do
         if Anwesenheit.AbmeldungSetzen(name, true, autor) then zahl = zahl + 1 end

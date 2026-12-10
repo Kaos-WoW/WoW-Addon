@@ -3211,6 +3211,34 @@ fest(float(raid) >= 2 and float(s) > 0, "der Schnitt ist nicht 0 (%s)" % (s,))
 fest(str(ns0.Anwesenheit.GruppenKennung("20er: Grp 2")) == "20er-Grp-2", "Gruppennamen werden zu gueltigen Kennungen (%s)" % (ns0.Anwesenheit.GruppenKennung("20er: Grp 2"),))
 fest(str(ns0.Anwesenheit.AbendId("2026-10-17", None)) == "2026-10-17", "ohne Gruppe bleibt die Kennung das Datum")
 
+print("== 45b. Abend nach Mitternacht und nach Gruppenwechsel noch abschliessbar (Nutzerfund 11.12.2026) ==")
+import datetime as _dt
+w = welt36()
+ns0 = w.clients[0]["ns"]
+ns0.Gruppen.Anlegen("Grp 1")
+ns0.Gruppen.Aktivieren("Grp 1")
+abend36(w)
+ns0.Anwesenheit.AbmeldungSetzen("Protti", True, "System")
+start = _dt.datetime.fromtimestamp(int(w.t))
+w.t += ((start.replace(hour=0, minute=0, second=0) + _dt.timedelta(days=1)) - start).total_seconds() + 600   # 00:10 am Folgetag
+a = ns0.Anwesenheit.AktiverAbend(False)
+fest(a is not None and str(a["id"]).endswith("_Grp-1") and ns0.Anwesenheit.Daten()["aktiverAbend"] is not None,
+     "nach Mitternacht laeuft derselbe Abend weiter")
+ns0.Gruppen.Anlegen("Grp 2")
+ns0.Gruppen.Aktivieren("Grp 2")
+fest(ns0.Anwesenheit.AktiverAbend(False) is None, "in Grp 2 gibt es keinen offenen Abend")
+ns0.Gruppen.Aktivieren("Grp 1")
+a = ns0.Anwesenheit.AktiverAbend(False)
+fest(a is not None and int(a["bosse"]) == 1, "zurueck in Grp 1: der archivierte Abend ist wieder da")
+ok, v, n = tup3(ns0.Anwesenheit.AbendAbschliessen(None, "System", True))
+fest(ok is True, "und laesst sich abschliessen (%s)" % (v,))
+fest(tup(ns0.Anwesenheit.AbendIstAbgeschlossen())[0] is True, "danach gilt er als abgeschlossen")
+fest(ns0.Anwesenheit.AktiverAbend(False) is None, "kein offener Abend mehr")
+w.t += 3600
+ns0.Anwesenheit.BossBuchen("Magmadar", 1002, True, w.clients[0]["lua"].table_from(["Leiter Kaos", "Timo"]))
+a = ns0.Anwesenheit.Daten()["aktiverAbend"]
+fest(a is not None and int(a["bosse"]) == 1 and not a["abgeschlossen"], "ein neuer Bosskampf beginnt einen neuen Abend")
+
 print("== 46. Abgemeldet ausdruecklich, offene Spieler sperren den Abschluss (Entscheid 17.10.2026) ==")
 w = welt36()
 ns0 = w.clients[0]["ns"]
