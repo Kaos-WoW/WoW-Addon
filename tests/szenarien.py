@@ -1464,6 +1464,7 @@ end
 __chat, __geoeffnet, __detail = {}, {}, nil
 ChatEdit_InsertLink = function(t) if __chatOffen then __chat[#__chat + 1] = t return true end return false end
 ChatFrame_OpenChat = function(t) __geoeffnet[#__geoeffnet + 1] = t end
+GetItemInfo = function(id) return "X", "|cffffffff|H" .. "item:" .. id .. "|h[X]|h|r" end
 """)
 zl = g["__linkzeile"]
 fest(zl is not None, "im Verlauf haben die Zeilen einen Gegenstandslink")
@@ -1471,14 +1472,28 @@ g["IsShiftKeyDown"] = lambda: True
 g["IsControlKeyDown"] = lambda: False
 lua.execute("__chatOffen = true")
 zl._scripts.OnClick(zl, "LeftButton")
-fest(len(g["__chat"]) == 1 and str(g["__chat"][1]) == str(zl["itemLink"]), "Shift-Klick bei offenem Chat fuegt den Link ein")
+fest(len(g["__chat"]) == 1 and ("|H" + str(zl["itemLink"]) + "|h") in str(g["__chat"][1]), "Shift-Klick bei offenem Chat fuegt den Link ein")
 lua.execute("__chatOffen = false")
 zl._scripts.OnClick(zl, "LeftButton")
-fest(len(g["__geoeffnet"]) == 1 and str(g["__geoeffnet"][1]) == str(zl["itemLink"]), "Shift-Klick ohne offenen Chat oeffnet ihn mit dem Link")
+fest(len(g["__geoeffnet"]) == 1 and ("|H" + str(zl["itemLink"]) + "|h") in str(g["__geoeffnet"][1]), "Shift-Klick ohne offenen Chat oeffnet ihn mit dem Link")
 fest(not ns.Wurf.StarterSichtbar(), "und startet keinen Wurf")
 g["IsShiftKeyDown"] = lambda: False
 zl._scripts.OnClick(zl, "LeftButton")
 fest(len(g["__chat"]) == 1 and len(g["__geoeffnet"]) == 1, "ohne Shift kein Link")
+# Nachgetragener Eintrag ohne gespeicherten Link: nur "item:<Nummer>" -> der echte Link aus dem Cache (11.12.2026)
+g["IsShiftKeyDown"] = lambda: True
+lua.execute("""
+__chatOffen = true
+__altGII = GetItemInfo
+GetItemInfo = function(id) if id == 279511 then return "Wurzelseidenmanschetten", "|cffa335ee|Hitem:279511::::::::60:::::|h[Wurzelseidenmanschetten]|h|r" end end
+""")
+r1 = ns.Fenster.LinkKlick("item:279511")
+lua.execute("GetItemInfo = function() return nil end")
+r2 = ns.Fenster.LinkKlick("item:279512")
+lua.execute("GetItemInfo = __altGII")
+fest(r1 and "|Hitem:279511" in str(g["__chat"][len(g["__chat"])]), "Shift-Klick auf einen Eintrag ohne Link setzt den echten Link ein (%s)" % (g["__chat"][len(g["__chat"])],))
+fest(r2 and not any("279512" in str(x) for x in g["__chat"].values()), "noch nicht geladen: kein bloßer Text im Chat")
+g["IsShiftKeyDown"] = lambda: False
 
 # --- Verlorenes Item: wird es nie neu vergeben, behaelt der Empfaenger den Punkt -----
 w = welt23()

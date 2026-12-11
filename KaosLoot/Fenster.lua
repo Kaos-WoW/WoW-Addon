@@ -123,9 +123,26 @@ end
 --- Shift-Klick: Link in den Chat (offenes Eingabefeld, sonst wird es geöffnet); Strg-Klick: Anprobe.
 --  Nicht über HandleModifiedItemClick, damit der Shift-Klick-Wurfstart (Wurf.ShiftKlick) außen vor bleibt.
 --  @return true, wenn der Klick damit erledigt ist
+--- Einträge ohne gespeicherten Link (von Hand nachgetragen) haben nur "item:<Nummer>": Das wäre im Chat bloßer
+--  Text. Dann den echten Link aus dem Gegenstands-Cache holen (Nutzerfund 11.12.2026).
+local function chatLink(link)
+    if link:find("|H", 1, true) then return link end
+    local id = tonumber(link:match("item:(%d+)"))
+    if not id then return nil end
+    local info = (rawget(_G, "C_Item") and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+    if info then
+        local ok, _, voll = pcall(info, id)
+        if ok and type(voll) == "string" and voll ~= "" then return voll end
+    end
+    if rawget(_G, "C_Item") and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+    return nil
+end
+
 function Fenster.LinkKlick(link)
     if type(link) ~= "string" or link == "" then return false end
     if IsShiftKeyDown and IsShiftKeyDown() then
+        link = chatLink(link)
+        if not link then return true end      -- noch nicht geladen: der nächste Klick klappt
         local CFU = rawget(_G, "ChatFrameUtil")
         local einfuegen = (CFU and CFU.InsertLink) or rawget(_G, "ChatEdit_InsertLink")
         if einfuegen and einfuegen(link) then return true end
