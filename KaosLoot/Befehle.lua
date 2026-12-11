@@ -278,6 +278,12 @@ befehle["minimap"] = function()
     end
 end
 
+--- Hinweis auf neue Version: Diagnose, „fake <Version>“ täuscht eine Meldung vor.
+befehle["verdiag"] = function(rest)
+    if not ns.UpdateHinweis then return end
+    for _, z in ipairs(ns.UpdateHinweis.Diagnose(rest)) do print("  " .. z) end
+end
+
 --- „Neu in KaosLoot“: die Änderungen dieser Version.
 befehle["neu"] = function()
     ns.Neu.Umschalten()

@@ -29,6 +29,7 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 -- Neueste Version zuerst. Gezeigt werden alle Abschnitte, das „!“ gilt nur für den ersten.
 Neu.LISTE = {
     { version = "1.1.6", eintraege = {
+        { text = L["Neu: Hinweis im Chat, wenn ein Mitspieler eine neuere KaosLoot-Version hat (abschaltbar unter Würfeln & Abgleich → Fenster)."], seite = "wuerfeln" },
         { text = L["Behoben: Shift-Klick im Verlauf setzt auch bei nachgetragenen Einträgen einen anklickbaren Gegenstandslink in den Chat."] },
     } },
     { version = "1.1.5", eintraege = {

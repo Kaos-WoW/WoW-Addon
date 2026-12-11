@@ -3052,6 +3052,36 @@ r = tup3(ns.Kern.Zusammenfuehren(g["__h"], g["__a"], g["__ein"], 15))
 fest(r[0] == 1 and r[1] == 1, "Abgleich: Linas Eintrag binnen 3 s nach Timos ist neu, Timos zweiter ist doppelt (%s)" % (r[:2],))
 lua.execute("GetItemInfoInstant = nil")
 
+print("== 40d. Hinweis auf neue Version (Nutzerwunsch 11.12.2026) ==")
+w = welt23()
+ns, g, lua = w.clients[0]["ns"], w.clients[0]["g"], w.clients[0]["lua"]
+H = ns.UpdateHinweis
+lua.execute('GetAddOnMetadata = function(_, feld) if feld == "Version" then return "1.1.6" end end')
+def hinweise():
+    return [str(x) for x in g["__ausgabe"].values() if "ist verfügbar" in str(x)]
+fest(H.Neuer("1.1.10", "1.1.9") and H.Neuer("1.2", "1.1.9") and not H.Neuer("1.1.6", "1.1.6") and not H.Neuer("1.1.5", "1.1.6"),
+     "Versionen werden als Zahlen verglichen (1.1.10 > 1.1.9)")
+H.Empfangen("V1|1.1.5", "GUILD", "Timo")
+H.Empfangen("V1|1.1.6", "GUILD", "Lina")
+fest(len(hinweise()) == 0, "aeltere oder gleiche Version: kein Hinweis")
+H.Empfangen("V1|1.1.7", "GUILD", "Timo")
+fest(len(hinweise()) == 1 and "1.1.7" in hinweise()[0] and "1.1.6" in hinweise()[0], "neuere Version: ein Hinweis mit beiden Versionen (%s)" % (hinweise(),))
+H.Empfangen("V1|1.1.7", "RAID", "Lina")
+fest(len(hinweise()) == 1, "dieselbe Version meldet sich nur einmal")
+H.Empfangen("V1|1.1.8", "RAID", "Lina")
+fest(len(hinweise()) == 2, "eine noch neuere meldet sich wieder")
+H.Setzen(False)
+H.Empfangen("V1|1.1.9", "RAID", "Lina")
+fest(len(hinweise()) == 2 and lua.eval("FairshareDB.updateHinweis") is False, "abgeschaltet: kein Hinweis")
+H.Setzen(True)
+H.Empfangen("Unsinn", "RAID", "Lina")
+H.Empfangen("V1|1.1.99", "RAID", g["UnitName"]("player"))
+fest(len(hinweise()) == 2, "Unlesbares und die eigene Nachricht werden uebergangen")
+lua.execute('GetAddOnMetadata = function(_, feld) if feld == "Version" then return "1.1.6" end if feld == "X-KaosLoot-Dev" then return "1" end end')
+z = [str(x) for x in H.Diagnose(None).values()]
+fest(any("Test-Stand: true" in x for x in z), "ein ausgerollter Test-Stand wird erkannt (sendet nicht)")
+lua.execute('GetAddOnMetadata = function() return "0.1.0" end')
+
 print("== 40c. Minimap-Symbol: an, Klick oeffnet das Fenster, abschaltbar (Nutzerwunsch 10.12.2026) ==")
 w = gruppe(3)
 w.ereignis("PLAYER_ENTERING_WORLD")

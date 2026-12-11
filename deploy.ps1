@@ -103,6 +103,10 @@ foreach ($client in $clients) {
     Copy-Item -Path (Join-Path $src "KaosLoot.toc") -Destination $target
     Copy-Item -Path (Join-Path $src "*.lua")          -Destination $target
     Copy-Item -Path (Join-Path $src "Media")          -Destination $target -Recurse
+    # Test-Stand kennzeichnen: der Versionshinweis (UpdateHinweis.lua) sendet dann die eigene Version nicht
+    $toc = Join-Path $target "KaosLoot.toc"
+    $zeilen = [System.IO.File]::ReadAllText($toc) -replace "(## Version: [^\r\n]*)", "`$1`r`n## X-KaosLoot-Dev: 1"
+    [System.IO.File]::WriteAllText($toc, $zeilen, (New-Object System.Text.UTF8Encoding($false)))
 
     Write-Host "ausgerollt: $client" -ForegroundColor Green
     $ausgerollt++
