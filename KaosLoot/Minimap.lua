@@ -1,5 +1,5 @@
 --[[
-    KaosLoot – Symbol an der Minikarte (Nutzerwunsch 10.12.2026)
+    KaosLoot – Symbol an der Minikarte (Nutzerwunsch 10.12.2026, eigenes „KL“-Symbol 11.12.2026)
 
     Linksklick: großes Fenster, Rechtsklick: kleines Fenster, Ziehen: um die Minikarte
     verschieben. Abschalten in den Einstellungen (Würfeln & Abgleich → Fenster) oder mit
@@ -13,7 +13,8 @@ local L = ns.L
 local Knopf = {}
 ns.MinimapKnopf = Knopf
 
-local SYMBOL = "Interface\\Icons\\INV_Misc_Coin_02"
+-- Eigenes Symbol „KL“ (Nutzerwunsch 11.12.2026; vorher eine Münze aus dem Spiel)
+local SYMBOL = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Icons\\minimap-kl.tga"
 local knopf
 
 local function db()
@@ -58,9 +59,8 @@ local function bauen()
 
     local bild = b:CreateTexture(nil, "ARTWORK")
     bild:SetTexture(SYMBOL)
-    bild:SetSize(17, 17)
-    bild:SetPoint("TOPLEFT", b, "TOPLEFT", 7, -6)
-    bild:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    bild:SetSize(21, 21)
+    bild:SetPoint("TOPLEFT", b, "TOPLEFT", 6, -5)
 
     local rand = b:CreateTexture(nil, "OVERLAY")
     rand:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")

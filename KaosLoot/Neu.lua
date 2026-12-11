@@ -30,6 +30,7 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 Neu.LISTE = {
     { version = "1.1.7", eintraege = {
         { text = L["Neu: Hinweis im Chat, wenn ein Mitspieler eine neuere KaosLoot-Version hat (abschaltbar unter Würfeln & Abgleich → Fenster)."], seite = "wuerfeln" },
+        { text = L["Geändert: Das Symbol an der Minikarte zeigt jetzt „KL“."] },
     } },
     { version = "1.1.6", eintraege = {
         { text = L["Behoben: Shift-Klick im Verlauf setzt auch bei nachgetragenen Einträgen einen anklickbaren Gegenstandslink in den Chat."] },

@@ -783,6 +783,7 @@ local EN = {
     ["Ziehen: verschieben"] = "Drag: move",
     ["Symbol an der Minikarte"] = "Minimap icon",
     ["Hinweis auf neue Version"] = "New version notice",
+    ["Geändert: Das Symbol an der Minikarte zeigt jetzt „KL“."] = "Changed: the minimap button now shows \"KL\".",
     ["Neu: Hinweis im Chat, wenn ein Mitspieler eine neuere KaosLoot-Version hat (abschaltbar unter Würfeln & Abgleich → Fenster)."] = "New: a chat notice when a group or guild member has a newer KaosLoot version (can be turned off under Roll and Sync → Window).",
     ["Meldet im Chat, wenn ein Mitspieler eine neuere KaosLoot-Version hat."] = "Posts a chat line when a group or guild member has a newer KaosLoot version.",
     ["KaosLoot Hinweis"] = "KaosLoot notice",
