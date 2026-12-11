@@ -169,6 +169,7 @@ local EN = {
     ["Einfacher: Teilen und Abgleich stehen in einer Karte (Würfeln & Abgleich → Abgleich) und laufen immer von selbst; ein Knopf „Abgleichen“ für alles."] = "Simpler: sharing and sync are one card (Roll and Sync → Sync) and always run by themselves; one \"Sync\" button does it all.",
     ["Geändert: Die Spielerliste hat breitere Spalten; die Köpfe heißen „Main“ und „OS“."] = "Changed: the player list has wider columns; the headers read \"Main\" and \"OS\".",
     ["Behoben: Ohne Plündermeister meldet sich KaosLoot nicht mehr bei jedem Handel und übernimmt Einstellungen still."] = "Fixed: without a master looter, KaosLoot no longer speaks up on every trade and takes over settings quietly.",
+    ["Behoben: Shift-Klick im Verlauf setzt auch bei nachgetragenen Einträgen einen anklickbaren Gegenstandslink in den Chat."] = "Fixed: shift-click in the history now puts a clickable item link into chat for added entries as well.",
     ["Neu: Gegenstände ohne Wertung vergeben (Startdialog „Ohne Wertung“). Questgegenstände gehen immer ohne Wertung in den Verlauf."] = "New: award items without rating (start dialog \"No rating\"). Quest items always go into the history without rating.",
     ["Neu: Symbol an der Minikarte (Links: Fenster, Rechts: Kompaktfenster), abschaltbar oder /kl minimap."] = "New: minimap button (left: window, right: compact window), can be turned off, or /kl minimap.",
     ["Neu: Im Verlauf setzt Shift-Klick den Gegenstand in den Chat."] = "New: shift-click in the history puts the item into chat.",

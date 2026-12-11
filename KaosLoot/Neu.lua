@@ -28,6 +28,9 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 
 -- Neueste Version zuerst. Gezeigt werden alle Abschnitte, das „!“ gilt nur für den ersten.
 Neu.LISTE = {
+    { version = "1.1.6", eintraege = {
+        { text = L["Behoben: Shift-Klick im Verlauf setzt auch bei nachgetragenen Einträgen einen anklickbaren Gegenstandslink in den Chat."] },
+    } },
     { version = "1.1.5", eintraege = {
         { text = L["Neu: Gegenstände ohne Wertung vergeben (Startdialog „Ohne Wertung“). Questgegenstände gehen immer ohne Wertung in den Verlauf."], seite = "wuerfeln" },
         { text = L["Neu: Symbol an der Minikarte (Links: Fenster, Rechts: Kompaktfenster), abschaltbar oder /kl minimap."], seite = "wuerfeln" },
