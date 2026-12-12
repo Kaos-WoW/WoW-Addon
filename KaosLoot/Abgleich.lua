@@ -392,12 +392,16 @@ end
 --  in den ersten Sekunden noch berichtigen. Gesendet wird der Stand danach.
 function Abgleich.Verteilen(id)
     if Abgleich.LeitungBeaconSpaeter then Abgleich.LeitungBeaconSpaeter(20) end
-    if not kanal() or not C_Timer then return end
+    if not C_Timer then return end
+    local gruppe = kanal() ~= nil
+    if not gruppe and not Abgleich.GildeLiveAn() then return end
     C_Timer.After(4, function()
         local e = hist()[id]
         if not e then return end
-        einreihen("L;0;" .. Kern.Kodieren(id, e))
-        Abgleich.HalloSpaeter(8)
+        local text = "L;0;" .. Kern.Kodieren(id, e)
+        if kanal() then einreihen(text) end
+        Abgleich.GildeLive(text)            -- auch an alle in der Gilde, die nicht in der Gruppe sind
+        if kanal() then Abgleich.HalloSpaeter(8) end
     end)
 end
 
@@ -406,13 +410,16 @@ end
 --  @param items  z. B. { "a:2026-10-16@2", "h:h_kaos_123" }
 function Abgleich.BuchVerteilen(items)
     if Abgleich.LeitungBeaconSpaeter then Abgleich.LeitungBeaconSpaeter(15) end     -- auch ohne Gruppe: die Leitung erfährt es
-    if not kanal() or not ns.Rolle.Aktiv() or type(items) ~= "table" then return end
+    if type(items) ~= "table" then return end
+    local gruppe = kanal() and ns.Rolle.Aktiv()
+    if not gruppe and not Abgleich.GildeLiveAn() then return end
     local d = buchDaten()
     if not d then return end
     for _, paket in ipairs(Kern.Pakete(Kern.BuchZeilen(d, items), PAKETLAENGE)) do
-        einreihen("D;0;" .. paket)
+        if gruppe then einreihen("D;0;" .. paket) end
+        Abgleich.GildeLive("D;0;" .. paket)
     end
-    if C_Timer then Abgleich.HalloSpaeter(8) end
+    if gruppe and C_Timer then Abgleich.HalloSpaeter(8) end
 end
 
 -- =====================================================================
@@ -485,8 +492,13 @@ end
 --- Startet einen Abgleich. Nur Leiter, Assistenten und Pluendermeister.
 --  @return true, oder false und ein Grund
 function Abgleich.Starten()
-    if not kanal() then return false, L["Du bist in keiner Gruppe."] end
-    if not ns.Rolle.Berechtigt(eigenerName()) then
+    -- Ohne Gruppe (oder ohne Recht in der Gruppe): über die Gilde (12.12.2026)
+    if not kanal() or not ns.Rolle.Berechtigt(eigenerName()) then
+        if Abgleich.UeberGilde() then
+            print(MELDUNG .. L["Abgleich über die Gilde angestoßen. Fehlt etwas, gleicht die Leitung im Hintergrund ab."])
+            return true
+        end
+        if not kanal() then return false, L["Du bist in keiner Gruppe."] end
         return false, L["Nur Leiter, Assistenten und der Plündermeister dürfen abgleichen."]
     end
     sitzungStarten(nil)
@@ -730,7 +742,7 @@ end
 --    in der Gruppe), nicht im Gildenkanal. Angenommen wird nur von Spielern mit Schreibrecht (`Konfig.Darf`).
 -- =====================================================================
 
-local Leitung = { partner = {}, beacon = { token = 0, zuletzt = 0 } }
+local Leitung = { partner = {}, beacon = { token = 0, zuletzt = 0 }, anspruch = {}, mitglied = { zuletzt = 0 } }
 
 --- Ist der Leitungs-Abgleich für mich aktiv? (Schalter an, in einer Gilde, Schreibrecht)
 local function leitungAn()
@@ -741,6 +753,95 @@ end
 
 local function leitungErlaubt(sender)
     return leitungAn() and ns.Konfig.Darf(sender) and true or false
+end
+
+-- =====================================================================
+--  Gilden-Abgleich für alle (Nutzerwunsch 12.12.2026): auch wer nicht zur Leitung gehört, bekommt den Stand
+--  ohne Gruppe.
+--  * Live: Neue Vergaben, Rücknahmen (L) und Abschlüsse (D) schickt die Leitung zusätzlich in die Gilde.
+--    Angenommen wird das dort nur von Spielern mit Schreibrecht (`Konfig.Darf`).
+--  * Nachholen: Jedes Mitglied meldet nach dem Anmelden und alle 30 Minuten seinen Stand in der Gilde (G, klein).
+--    Ein Leitungsmitglied, dessen Stand abweicht, kündigt es an (C, damit nicht alle gleichzeitig antworten) und
+--    gleicht per Flüstern mit ihm ab (Q/Y/N/M/D/E wie in der Gruppe). Was das Mitglied selbst zusätzlich hat, geht
+--    dabei nur an dieses Leitungsmitglied, nie direkt an andere Mitglieder.
+--  Schalter: derselbe wie für den Leitungs-Abgleich (`leitungSync`).
+-- =====================================================================
+
+local function gildeAn()
+    if db().leitungSync == false then return false end
+    if ns.Probe and ns.Probe.Aktiv and ns.Probe.Aktiv() then return false end
+    return (IsInGuild and IsInGuild()) and true or false
+end
+
+--- Schicke ich Live-Meldungen auch in die Gilde? (Nur die Leitung.)
+function Abgleich.GildeLiveAn()
+    return leitungAn()
+end
+
+function Abgleich.GildeLive(text)
+    if leitungAn() then einreihen(text, "GUILD") end
+end
+
+--- Mitglied: den eigenen Stand in der Gilde melden (die Leitung meldet ihren mit V).
+local function mitgliedStandSenden(sofort)
+    if not gildeAn() or leitungAn() then return end
+    local n, summe = Abgleich.Stand()
+    local bn, bsumme = Abgleich.BuchStand()
+    local m = Leitung.mitglied
+    if not sofort and m.n == n and m.summe == summe and m.bn == bn and m.bsumme == bsumme and (time() - m.zuletzt) < 1500 then return end
+    m.n, m.summe, m.bn, m.bsumme, m.zuletzt = n, summe, bn, bsumme, time()
+    einreihen(string.format("G;%d;%d;%.0f;%d;%.0f", VERSION, n, summe, bn, bsumme), "GUILD")
+end
+Abgleich.MitgliedStandSenden = mitgliedStandSenden
+
+--- Von Hand anstoßen (Knopf „Abgleichen“ ohne Gruppe): Leitung meldet ihren Stand, Mitglieder ihren.
+--  @return true, wenn etwas gesendet wurde
+function Abgleich.UeberGilde()
+    if leitungAn() then
+        Leitung.beacon.zuletzt = 0
+        Leitung.beacon.n = nil
+        Abgleich.LeitungBeaconSpaeter(1)
+        return true
+    end
+    if gildeAn() then
+        mitgliedStandSenden(true)
+        return true
+    end
+    return false
+end
+
+--- Leitung: Der Stand eines Mitglieds ist da. Weicht er ab, gleicht EIN Leitungsmitglied mit ihm ab.
+function Abgleich.MitgliedStandEmpfangen(rest, sender)
+    if not leitungAn() or Kern.GleicherSpieler(sender, eigenerName()) then return end
+    local v, n, summe, bn, bsumme = tostring(rest):match("^(%d+);(%d+);(%d+);?(%d*);?(%d*)")
+    if not v or tonumber(v) ~= VERSION then return end
+    local mn, msumme = Abgleich.Stand()
+    local mbn, mbsumme = Abgleich.BuchStand()
+    if tonumber(n) == mn and tonumber(summe) == msumme and (tonumber(bn) or 0) == mbn and (tonumber(bsumme) or 0) == mbsumme then
+        return
+    end
+    local k = Kern.Schluessel(sender)
+    if not k or not C_Timer then return end
+    local P = Leitung.partner[k] or {}
+    Leitung.partner[k] = P
+    if P.fp == rest and (time() - (P.zeit or 0)) < 300 then return end
+    -- Gestaffelt: wer zuerst dran ist, kündigt an; die anderen hören das und lassen es
+    C_Timer.After(1 + math.random() * 7, function()
+        if not leitungAn() then return end
+        if (time() - (Leitung.anspruch[k] or 0)) < 120 then return end
+        P.fp, P.zeit = rest, time()
+        Leitung.anspruch[k] = time()
+        einreihen("C;" .. k, "GUILD")
+        sitzungStarten("WHISPER:" .. sender)
+        Abgleich.AbschlussMelden(true)
+    end)
+end
+
+--- Ein anderes Leitungsmitglied gleicht schon mit diesem Mitglied ab.
+function Abgleich.AnspruchEmpfangen(rest, sender)
+    if not (ns.Konfig and ns.Konfig.Darf and ns.Konfig.Darf(sender)) then return end
+    local k = tostring(rest):match("^([^;]+)")
+    if k then Leitung.anspruch[k] = time() end
 end
 
 local function beaconSenden()
@@ -829,11 +930,47 @@ function Abgleich.Empfangen(text, sender, kanalName)
         return
     end
 
-    -- Flüstern gibt es nur im Leitungs-Abgleich: Q/Y/N/M/D/E von Berechtigten an Berechtigte, ohne Gruppe
+    -- Gilden-Abgleich für alle: Stand eines Mitglieds (G), Ankündigung eines Leitungsmitglieds (C)
+    if typ == "G" then
+        if kanalName == "GUILD" then Abgleich.MitgliedStandEmpfangen(rest, sender) end
+        return
+    end
+    if typ == "C" then
+        if kanalName == "GUILD" then Abgleich.AnspruchEmpfangen(rest, sender) end
+        return
+    end
+
+    -- Live über die Gilde (L = Vergabe/Rücknahme, D;0 = Abschluss): nur von Spielern mit Schreibrecht
+    if kanalName == "GUILD" then
+        if not (typ == "L" or typ == "D") or not gildeAn() then return end
+        if Kern.GleicherSpieler(sender, eigenerName()) then return end
+        if not (ns.Konfig and ns.Konfig.Darf and ns.Konfig.Darf(sender)) then return end
+        local sid, zeile = rest:match("^([^;]*);(.*)$")
+        if sid ~= "0" or not zeile then return end
+        if typ == "L" then
+            if #einfuehren({ zeile }, "gilde") > 0 then fensterAktualisieren() end
+        else
+            local zeilen = Kern.Entpacken(zeile)
+            if #zeilen <= 60 and buchEinfuehren(zeilen, nil) > 0 then fensterAktualisieren() end
+        end
+        return
+    end
+
+    -- Flüstern: Leitungs-Abgleich unter Berechtigten, und der Gilden-Abgleich zwischen Leitung und Mitglied.
+    -- Eine Sitzung beginnen (Q, Y) darf nur, wer Schreibrecht hat; Antworten (N, M, D, E) gehören zu einer
+    -- Sitzung, die ich mit genau diesem Spieler habe.
     local leitung = (kanalName == "WHISPER")
     if leitung then
         if not (typ == "Q" or typ == "Y" or typ == "N" or typ == "M" or typ == "D" or typ == "E") then return end
-        if not leitungErlaubt(sender) then return end
+        local erlaubt = leitungErlaubt(sender)
+        if not erlaubt and (typ == "Q" or typ == "Y") then
+            erlaubt = gildeAn() and ns.Konfig and ns.Konfig.Darf and ns.Konfig.Darf(sender) and true or false
+        elseif not erlaubt then
+            local sid = rest:match("^([^;]*)")
+            local S = sid and Sitzungen[sid]
+            erlaubt = S and type(S.kanal) == "string" and Kern.GleicherSpieler(S.kanal:sub(9), sender) and true or false
+        end
+        if not erlaubt then return end
     end
 
     local gilde, unit
@@ -1047,14 +1184,17 @@ rahmen:SetScript("OnEvent", function(_, ereignis, praefix, text, kanalName, send
             if C_Timer and not Leitung.laeuft then
                 Leitung.laeuft = true
                 C_Timer.After(45, function() pcall(beaconSenden) end)
+                C_Timer.After(55, function() pcall(mitgliedStandSenden) end)     -- Gilden-Abgleich für alle
                 if C_Timer.NewTicker then
                     C_Timer.NewTicker(900, function() pcall(beaconSenden) end)
+                    C_Timer.NewTicker(1800, function() pcall(mitgliedStandSenden) end)
                 end
             end
         end
         -- Ebenso die Meldungen der Gilde: geteilte Einstellungen (K, A) und die Einteilung (T) hängen nicht an der
         -- Beutemethode (sonst kämen sie nie bei jemandem an, der gerade nicht im Raid ist).
-        if ereignis == "CHAT_MSG_ADDON" and praefix == PRAEFIX and type(text) == "string" and (text:match("^[UKATVW];") or kanalName == "WHISPER") then
+        if ereignis == "CHAT_MSG_ADDON" and praefix == PRAEFIX and type(text) == "string"
+           and (text:match("^[UKATVWGC];") or kanalName == "WHISPER" or kanalName == "GUILD") then
             Abgleich.Empfangen(text, sender, kanalName)
             return
         end

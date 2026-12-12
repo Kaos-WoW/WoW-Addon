@@ -630,7 +630,7 @@ local function seiteWuerfeln(P)
     -- der Stand, wer zur Leitung gehört, und ein Knopf, der alles auf einmal anstößt.
     -- Die Einzelbefehle gibt es weiter: /kl konfig senden|nachfragen|zurueck, /kl abgleich.
     local ks = karte(P, L["Abgleich"],
-        L["Läuft von selbst. Die Leitung stellt KaosLoot ein, alle anderen bekommen diese Einstellungen. Vergaben und Wertungen gleichen sich zwischen allen mit KaosLoot ab: Es kommt nur hinzu, nichts wird überschrieben."])
+        L["Läuft von selbst. Die Leitung stellt KaosLoot ein, alle anderen bekommen diese Einstellungen. Vergaben und Wertungen gleichen sich zwischen allen mit KaosLoot ab, in der Gruppe und ohne Gruppe über die Gilde: Es kommt nur hinzu, nichts wird überschrieben."])
     zeile(ks, { art = "info",
         label = function()
             if ns.Konfig.DarfSenden() then
@@ -680,10 +680,8 @@ local function seiteWuerfeln(P)
                     ns.Konfig.Anfragen("GUILD")
                     teile[#teile + 1] = L["Einstellungen angefragt"]
                 end
-                if IsInGroup and IsInGroup() then
-                    local ok = ns.Abgleich.Starten()
-                    if ok then teile[#teile + 1] = L["Abgleich mit der Gruppe gestartet, das Ergebnis steht im Chat"] end
-                end
+                local ok = ns.Abgleich.Starten()
+                if ok then teile[#teile + 1] = L["Abgleich gestartet, das Ergebnis steht im Chat"] end
                 Meldung.abgleich = farbig(C.ok, table.concat(teile, " · ") .. ".")
             end } })
 end

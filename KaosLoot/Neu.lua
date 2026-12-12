@@ -28,6 +28,9 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 
 -- Neueste Version zuerst. Gezeigt werden alle Abschnitte, das „!“ gilt nur für den ersten.
 Neu.LISTE = {
+    { version = "1.1.8", eintraege = {
+        { text = L["Neu: Abgleich über die Gilde für alle: Vergaben, Rücknahmen und Abschlüsse kommen auch ohne Gruppe an; beim Anmelden holt die Leitung Fehlendes nach."], seite = "wuerfeln" },
+    } },
     { version = "1.1.7", eintraege = {
         { text = L["Neu: Hinweis im Chat, wenn ein Mitspieler eine neuere KaosLoot-Version hat (abschaltbar unter Würfeln & Abgleich → Fenster)."], seite = "wuerfeln" },
         { text = L["Geändert: Das Symbol an der Minikarte zeigt jetzt „KL“."] },

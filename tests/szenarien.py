@@ -173,8 +173,13 @@ w2.clients[1]["ns"].Abgleich.Empfangen("L;0;kaputt", "Leiter Kaos-Realm")
 w2.clients[1]["ns"].Abgleich.Empfangen("L;0;k5;Kaos;100;5;H;;;", "Leiter Kaos-Realm")
 fest(anz(w2, 1) == 1, "kaputte oder unsinnige Zeilen werden verworfen")
 # Nur Leiter/Assistent darf den Abgleich starten
+w2.protokoll.clear()
 ok, grund = tup(w2.clients[1]["ns"].Abgleich.Starten())
-fest(ok is False, "einfaches Mitglied darf nicht abgleichen (%s)" % grund)
+w2.weiter(2)
+von1 = [str(t) for (wer, t) in w2.protokoll if wer == w2.mitglieder[1]["name"]]
+fest(not any(t.startswith("Q;") or t.startswith("Y;") for t in von1),
+     "einfaches Mitglied startet keinen Gruppen-Abgleich (%s)" % (von1,))
+fest(ok is True and any(t.startswith("G;") for t in von1), "es meldet stattdessen seinen Stand in der Gilde (12.12.2026)")
 
 print("== 6. Keine Gruppe: es wird NICHTS mitgeschrieben ==")
 w = Welt([{"name": "Solo"}], "")
@@ -3976,7 +3981,7 @@ w.ereignis("PLAYER_ENTERING_WORLD")
 w.weiter(150)
 fest(w.stand(0) == w.stand(1), "Timo (Offizier) hat die Historie von Kaos bekommen: %s / %s" % (w.stand(0), w.stand(1)))
 fest(anz(w, 1) == 6, "alle sechs Eintraege (%d)" % anz(w, 1))
-fest(anz(w, 2) == 0, "Lina (ohne Schreibrecht) bekommt nichts (%d)" % anz(w, 2))
+fest(anz(w, 2) == 6, "Lina (ohne Schreibrecht) bekommt sie ueber den Gilden-Abgleich fuer alle (%d, seit 12.12.2026)" % anz(w, 2))
 aus1 = [str(x) for x in w.clients[1]["g"]["__ausgabe"].values()]
 fest(not any("Mit der Leitung abgeglichen" in x or "Synced with the leadership" in x for x in aus1),
      "außer Dienst bleibt der Leitungs-Abgleich still (%s)" % (aus1[-2:],))
@@ -3985,13 +3990,58 @@ w.setze(1, "timo1", {"awardedTo": "Lina", "itemID": 7100, "timestamp": z0 - 100}
 w.clients[1]["ns"].Abgleich.LeitungBeaconSpaeter(1)
 w.weiter(400)
 fest(w.stand(0) == w.stand(1) and anz(w, 0) == 7, "ein Eintrag von Timo kommt bei Kaos an (%d)" % anz(w, 0))
-fest(anz(w, 2) == 0, "und weiterhin nicht bei Lina")
+fest(anz(w, 2) <= 7, "Lina hat hoechstens denselben Stand (%d)" % anz(w, 2))
 # Ausgeschaltet: Timo nimmt nichts mehr an
 w.clients[1]["ns"].Erfassung.Einstellungen()["leitungSync"] = False
 w.setze(0, "kaos9", {"awardedTo": "Moe", "itemID": 7200, "timestamp": z0 - 50})
 w.clients[0]["ns"].Abgleich.LeitungBeaconSpaeter(1)
 w.weiter(400)
 fest(anz(w, 1) == 7, "mit ausgeschaltetem Schalter bleibt Timo unveraendert (%d)" % anz(w, 1))
+
+print("== 59b. Gilden-Abgleich fuer alle: ohne Gruppe, eine Leitung antwortet, Extras nur an die Leitung (Nutzerwunsch 12.12.2026) ==")
+w = gruppe(4, nutzung=None)
+for c_ in w.clients:
+    c_["lua"].execute("""
+__welt.inGruppe = false
+__gilde = {
+  [1] = { name = "Leiter Kaos", guildRank = "Gildenleiter", guildRankOrder = 1 },
+  [2] = { name = "Timo", guildRank = "Offizier", guildRankOrder = 2 },
+  [3] = { name = "Lina", guildRank = "Rekrut", guildRankOrder = 5 },
+  [4] = { name = "Moe", guildRank = "Rekrut", guildRankOrder = 5 },
+}
+C_Club = {
+  GetGuildClubId = function() return 1 end,
+  GetClubMembers = function() local t = {} for id in pairs(__gilde) do t[#t + 1] = id end table.sort(t) return t end,
+  GetMemberInfo = function(club, id) return __gilde[id] end,
+}
+""")
+z0 = int(w.t)
+for i in range(4):
+    w.setze(0, "k%d" % i, {"awardedTo": "Timo", "itemID": 7300 + i, "timestamp": z0 - i * 5000})
+    w.setze(1, "k%d" % i, {"awardedTo": "Timo", "itemID": 7300 + i, "timestamp": z0 - i * 5000})
+w.setze(0, "kz", {"awardedTo": "Lina", "itemID": 7390, "timestamp": z0 - 300, "zurueck": True})
+w.setze(1, "kz", {"awardedTo": "Lina", "itemID": 7390, "timestamp": z0 - 300, "zurueck": True})
+w.setze(2, "kz", {"awardedTo": "Lina", "itemID": 7390, "timestamp": z0 - 300})        # Lina kennt die Ruecknahme nicht
+w.setze(3, "extra", {"awardedTo": "Moe", "itemID": 7391, "timestamp": z0 - 200})    # nur Moe hat diesen Eintrag
+w.protokoll.clear()
+w.ereignis("PLAYER_ENTERING_WORLD")
+w.weiter(200)
+fest(tup(w.clients[2]["ns"].Rolle.Aktiv())[0] is False and str(w.clients[2]["lua"].eval("tostring(IsInGroup())")) == "false",
+     "Ausgangslage: niemand ist in einer Gruppe")
+fest(anz(w, 2) >= 5 and bool(w.hist(2)["kz"]["zurueck"]), "Lina bekommt die Eintraege und die Ruecknahme ohne Gruppe (%d)" % anz(w, 2))
+fest(w.hist(0)["extra"] is not None or w.hist(1)["extra"] is not None, "Moes zusaetzlicher Eintrag kommt bei der Leitung an")
+ansprueche = [t for (wer, t) in w.protokoll if str(t).startswith("C;") and "moe" in str(t).lower()]
+fest(len(ansprueche) == 1, "nur EIN Leitungsmitglied gleicht mit Moe ab (%s)" % (ansprueche,))
+# Live: eine neue Vergabe der Leitung kommt sofort bei allen in der Gilde an, auch ohne Gruppe
+w.setze(0, "live1", {"awardedTo": "Lina", "itemID": 7400, "timestamp": int(w.t)})
+w.clients[0]["ns"].Abgleich.Verteilen("live1")
+w.weiter(10)
+fest(w.hist(2)["live1"] is not None and w.hist(3)["live1"] is not None, "live: die neue Vergabe ist bei Lina und Moe ohne Gruppe da")
+# Ein Mitglied ohne Schreibrecht kann nichts live in die Gilde schicken
+zeile = str(w.clients[3]["ns"].Kern.Kodieren("fake1", w.clients[3]["lua"].table_from({"awardedTo": "Moe", "itemID": 7999, "timestamp": int(w.t)})))
+w.clients[3]["g"]["__senden"]("FSHARE", "L;0;" + zeile, "GUILD")
+w.weiter(5)
+fest(w.hist(2)["fake1"] is None and w.hist(0)["fake1"] is None, "ein Mitglied ohne Schreibrecht kann nichts live in die Gilde schicken")
 
 print("== 60. Gildenweiter Reset: Reset-Marke, nur Stufe 1 und 2, Altes kommt nicht zurueck (Wunsch 22.10.2026) ==")
 w = gruppe(3)
