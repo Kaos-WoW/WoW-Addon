@@ -2188,6 +2188,19 @@ function Anwesenheit.AbendNeuBeginnen(vonName)
 end
 
 --- Liefert aggregierte Zuschlags- und Anhebungssummen je Spieler für Kern.Bilanz.
+--- Die Wertungsliste, wie sie überall im Addon gilt: eigene Historie mit Zuschlägen bzw. „Items pro Abend“
+--  und der Heute-Regel (Kern.Bilanz mit ZuschlaegeDaten). Vorher baute jede Stelle das selbst; /kl liste
+--  rechnete dabei ohne „Items pro Abend“ (Vereinfachung 12.12.2026).
+--  @param pflicht    Namen, die immer in der Liste stehen (auch ohne Vergabe)
+--  @param nur        nur diese Namen (nil = alle)
+--  @param seit       Zeitpunkt, ab dem Vergaben zählen (nil = alle)
+--  @param historie   nil = die eigene Historie (Probe/Beispiel geben ihre eigene)
+--  @param verfahren  nil = das eingestellte Verfahren
+function Anwesenheit.Bilanz(pflicht, nur, seit, historie, verfahren)
+    local H = historie or (ns.Erfassung and ns.Erfassung.Historie and ns.Erfassung.Historie()) or {}
+    return Kern.Bilanz(H, seit or 0, pflicht, nur, Anwesenheit.ZuschlaegeDaten(verfahren))
+end
+
 function Anwesenheit.ZuschlaegeDaten(verfahren)
     local d = db()
     local zMap = {}
@@ -2372,8 +2385,7 @@ function Anwesenheit.KaderNiedrigste(ausser)
     end
     if #namen == 0 then return nil end
 
-    local H = (ns.Erfassung and ns.Erfassung.Historie and ns.Erfassung.Historie()) or {}
-    local liste = Kern.Bilanz(H, 0, namen, namen, Anwesenheit.ZuschlaegeDaten())
+    local liste = Anwesenheit.Bilanz(namen, namen)
     local niedrigste
     for _, e in ipairs(liste) do
         if not niedrigste or e.wertung < niedrigste then niedrigste = e.wertung end
@@ -2403,8 +2415,7 @@ function Anwesenheit.AnhebungSetzen(spielerName, vonName)
     local ref = Anwesenheit.KaderNiedrigste(name)
     if not ref then return nil, L["Zum Vergleichen fehlen andere Kaderspieler im Raid."] end
 
-    local H = (ns.Erfassung and ns.Erfassung.Historie and ns.Erfassung.Historie()) or {}
-    local liste = Kern.Bilanz(H, 0, { name }, { name }, Anwesenheit.ZuschlaegeDaten())
+    local liste = Anwesenheit.Bilanz({ name }, { name })
     local wertung = (liste[1] and liste[1].wertung) or 0
     local ziel = Kern.Runde3(ref + Kern.ANHEBUNG_ABSTAND)
     local diff = Kern.Runde3(ziel - wertung)
@@ -2448,8 +2459,7 @@ function Anwesenheit.AnhebungenAuswerten(anwesende)
     end
     if #namen < 2 then return nil end      -- ohne die anderen gibt es nichts zu vergleichen
 
-    local H = (ns.Erfassung and ns.Erfassung.Historie and ns.Erfassung.Historie()) or {}
-    local liste = Kern.Bilanz(H, 0, namen, namen, Anwesenheit.ZuschlaegeDaten())
+    local liste = Anwesenheit.Bilanz(namen, namen)
 
     -- Zuerst alles aus dem Stand VOR jeder Anhebung rechnen (gleichzeitig), dann buchen.
     local anheben = {}
@@ -2516,8 +2526,7 @@ function Anwesenheit.Rollen(liste, festschreiben)
     end
     local min1, name1, min2
     if #kader > 0 then
-        local H = (ns.Erfassung and ns.Erfassung.Historie and ns.Erfassung.Historie()) or {}
-        for _, e in ipairs(Kern.Bilanz(H, 0, kader, kader, Anwesenheit.ZuschlaegeDaten())) do
+        for _, e in ipairs(Anwesenheit.Bilanz(kader, kader)) do
             if not min1 or e.wertung < min1 then
                 min2 = min1
                 min1, name1 = e.wertung, e.name

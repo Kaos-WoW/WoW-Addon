@@ -1278,7 +1278,7 @@ local function zeigeSpieler(H)
     local fussText
     if ns.Verteilung and ns.Verteilung.ProAbend() and not zustand.beispiel and not zustand.probe then
         -- „Items pro Abend“: die Zahl und woraus sie besteht
-        local lst = Kern.Bilanz(H, 0, { zustand.spieler }, { zustand.spieler }, ns.Anwesenheit.ZuschlaegeDaten())
+        local lst = ns.Anwesenheit.Bilanz({ zustand.spieler }, { zustand.spieler }, 0, H)
         local zb = lst[1]
         if zb then
             fussText = string.format(L["Items pro Abend: %s · %d Items in %d Abenden (letzte %d Raid-IDs)"],
@@ -1872,6 +1872,8 @@ function Fenster.GruppeWaehlen(wert)
 end
 
 function Fenster.Aktualisieren()
+    -- Was das große Fenster neu zeichnen lässt (Vergabe, Abschluss, Einstellung), gilt auch fürs Kompaktfenster
+    if ns.Kompakt and ns.Kompakt.Neu then ns.Kompakt.Neu() end
     if not rahmen then return end
     for _, z in ipairs(zeilen) do z.itemLink = nil end        -- nur Verlauf und Spielerdetail setzen ihn wieder
 

@@ -334,6 +334,20 @@ end
 
 --- Der Wurf eines Spielers in der Runde dieses Gegenstands.
 --  @return Wert, Art  oder nil
+--- Ein kurzer Fingerabdruck der Würfe zu einem Gegenstand (Anzahl, Summe, Passen): ändert er sich, ist
+--  ein Wurf dazugekommen. Fürs Kompaktfenster, das sonst jeden Takt neu rechnen müsste.
+function Erfassung.WurfSignatur(link)
+    local r = runde(link, false)
+    if not r then return "-" end
+    local n, summe, pass = 0, 0, 0
+    for _, X in pairs(r.Spieler) do
+        n = n + 1
+        summe = summe + (tonumber(X.wert) or 0)
+        if X.art == "pass" then pass = pass + 1 end
+    end
+    return n .. ":" .. summe .. ":" .. pass
+end
+
 function Erfassung.WurfVon(name, link)
     local r = runde(link, false)
     if not r then return nil end

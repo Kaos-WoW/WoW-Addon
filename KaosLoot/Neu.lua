@@ -31,6 +31,8 @@ Neu.LISTE = {
     { version = "1.1.7", eintraege = {
         { text = L["Neu: Hinweis im Chat, wenn ein Mitspieler eine neuere KaosLoot-Version hat (abschaltbar unter Würfeln & Abgleich → Fenster)."], seite = "wuerfeln" },
         { text = L["Geändert: Das Symbol an der Minikarte zeigt jetzt „KL“."] },
+        { text = L["Geändert: Das Kompaktfenster rechnet die Wertung nur noch neu, wenn sich etwas ändert, und braucht so deutlich weniger Leistung."] },
+        { text = L["Behoben: /kl liste sortiert nach derselben Wertung wie das Fenster (auch bei „Items pro Abend“)."] },
     } },
     { version = "1.1.6", eintraege = {
         { text = L["Behoben: Shift-Klick im Verlauf setzt auch bei nachgetragenen Einträgen einen anklickbaren Gegenstandslink in den Chat."] },

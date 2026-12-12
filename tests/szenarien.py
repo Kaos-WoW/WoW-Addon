@@ -3052,6 +3052,27 @@ r = tup3(ns.Kern.Zusammenfuehren(g["__h"], g["__a"], g["__ein"], 15))
 fest(r[0] == 1 and r[1] == 1, "Abgleich: Linas Eintrag binnen 3 s nach Timos ist neu, Timos zweiter ist doppelt (%s)" % (r[:2],))
 lua.execute("GetItemInfoInstant = nil")
 
+print("== 40e. Kompaktfenster rechnet nur bei Aenderungen neu (Optimierung 12.12.2026) ==")
+w = welt23()
+ns, g, lua = w.clients[0]["ns"], w.clients[0]["g"], w.clients[0]["lua"]
+g["__ns"] = ns
+lua.execute("""
+__bilanzen = 0
+local alt = __ns.Kern.Bilanz
+__ns.Kern.Bilanz = function(...) __bilanzen = __bilanzen + 1 return alt(...) end
+""")
+ns.Kompakt.Umschalten()
+n0 = g["__bilanzen"]
+w.weiter(2)
+n1 = g["__bilanzen"]
+fest(n1 - n0 <= 1, "ohne Aenderung keine neue Rechnung je Takt (%d in 2 s)" % (n1 - n0,))
+w.eintragen(0, "Timo", 9901, int(w.t))
+w.weiter(1)
+fest(g["__bilanzen"] > n1, "nach einer Vergabe wird neu gerechnet")
+n2 = g["__bilanzen"]
+w.weiter(6)
+fest(1 <= g["__bilanzen"] - n2 <= 2, "spaetestens nach 5 s ohnehin (%d)" % (g["__bilanzen"] - n2,))
+
 print("== 40d. Hinweis auf neue Version (Nutzerwunsch 11.12.2026) ==")
 w = welt23()
 ns, g, lua = w.clients[0]["ns"], w.clients[0]["g"], w.clients[0]["lua"]

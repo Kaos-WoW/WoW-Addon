@@ -1126,8 +1126,7 @@ local function rangliste(link)
         end
     end
 
-    local zuschlaegeDaten = ns.Anwesenheit and ns.Anwesenheit.ZuschlaegeDaten and ns.Anwesenheit.ZuschlaegeDaten()
-    local liste = Kern.Bilanz(ns.Erfassung.Historie(), 0, R.namen, R.namen, zuschlaegeDaten)
+    local liste = ns.Anwesenheit.Bilanz(R.namen, R.namen)
     if ns.Erfassung.OhneWertung(link) then
         -- Ohne Wertung: nur der Wurf entscheidet (Haupt vor OS), keine Anhebung, keine Heute-Regel,
         -- kein Proberaid-Ausschluss

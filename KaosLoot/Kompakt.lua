@@ -102,6 +102,46 @@ local function farbName(name, klasse)
     return (f or HELL) .. Kern.Anzeigename(name) .. "|r"
 end
 
+-- ---------------------------------------------------------------------
+--  Zwischenspeicher (Optimierung 12.12.2026): Das Fenster aktualisiert sich alle 0,5 s, die Wertung
+--  aller Spieler neu zu rechnen kostete bei einem Jahr Daten rund 3 ms je Takt. Neu gerechnet wird nur,
+--  wenn sich Würfe, Historie oder Gruppe ändern, sonst spätestens nach SPAETESTENS Sekunden (so kommen
+--  auch Zuschläge, Abschlüsse und Einstellungen an). Die Restzeit läuft weiter jeden Takt.
+-- ---------------------------------------------------------------------
+local SPAETESTENS = 5
+local merk = {}
+
+--- Historie und Gruppe als kurzer Fingerabdruck (ein Durchlauf ohne Rechnen).
+local function datenStand()
+    local H = Quelle.Historie() or {}
+    local n, z, r = 0, 0, 0
+    for _, e in pairs(H) do
+        n = n + 1
+        if e.zurueck then z = z + 1 end
+        if e.rueckgabe then r = r + 1 end
+    end
+    local grp = (GetNumGroupMembers and GetNumGroupMembers()) or 0
+    return n .. ":" .. z .. ":" .. r .. ":" .. grp
+end
+
+local function wurfStand(link)
+    return tostring(link) .. "|" .. ((ns.Erfassung and ns.Erfassung.WurfSignatur and ns.Erfassung.WurfSignatur(link)) or "")
+end
+
+local function gemerkt(art, schluessel, rechnen)
+    local jetzt = (GetTime and GetTime()) or time()
+    local m = merk[art]
+    if m and m.schluessel == schluessel and (jetzt - m.zeit) < SPAETESTENS then return m.wert end
+    local wert = rechnen()
+    merk[art] = { schluessel = schluessel, zeit = jetzt, wert = wert }
+    return wert
+end
+
+--- Beim nächsten Takt alles neu rechnen.
+function Kompakt.Neu()
+    merk = {}
+end
+
 --- Die Spieler nach Wertung, niedrigste zuerst (wie die Uebersicht, ohne Wurf).
 --  In einer Gruppe nur wer dabei ist, sonst der Kader der aktiven Gruppe.
 local function wertungListe()
@@ -114,8 +154,7 @@ local function wertungListe()
     elseif ns.Gruppen and ns.Gruppen.Pflicht then
         pflicht = ns.Gruppen.Pflicht(nil)
     end
-    local daten = ns.Anwesenheit and ns.Anwesenheit.ZuschlaegeDaten and ns.Anwesenheit.ZuschlaegeDaten() or nil
-    local liste = Kern.Bilanz(H, 0, pflicht, nur, daten)
+    local liste = ns.Anwesenheit.Bilanz(pflicht, nur, 0, H)
     if ns.Anwesenheit and ns.Anwesenheit.Rollen then ns.Anwesenheit.Rollen(liste, false) end
     -- Die Reihenfolge wie beim Wurf (Regel „Heute schon ein Item“): oben steht, wer als Naechster dran waere
     Kern.WurfReihenfolge(liste, function() return "haupt" end)
@@ -173,7 +212,7 @@ local function zeigeWertung()
             liste[#liste + 1] = { name = d[1], klasse = d[2], wertung = d[3], ich = d[4] }
         end
     else
-        liste = wertungListe()
+        liste = gemerkt("wertung", datenStand(), wertungListe)
     end
 
     local platz
@@ -261,12 +300,14 @@ function Kompakt.Aktualisieren()
     elseif not vorschau and ns.Wurf and ns.Wurf.Laufend then
         W = ns.Wurf.Laufend()
         if W then
-            liste = ns.Wurf.RangListe(W.link) or {}
+            liste = gemerkt("wurf", wurfStand(W.link) .. "|" .. datenStand(),
+                function() return ns.Wurf.RangListe(W.link) or {} end)
         else
             -- Kein Wurf aus dem Addon (oder er ist vorbei): Würfe aus dem Chat, aus Blizzards Fenster
             -- oder das Ergebnis des letzten Wurfs zeigen, bis der Gegenstand vergeben ist.
             local R = Quelle.Wurf()
-            local rl = R and ns.Wurf.RangListe(R.link)
+            local rl = R and gemerkt("chat", wurfStand(R.link) .. "|" .. datenStand(),
+                function() return ns.Wurf.RangListe(R.link) end)
             if rl and #rl > 0 then
                 W = { link = R.link or L["Wurf läuft"], erkannt = #rl }
                 liste = rl
@@ -445,7 +486,7 @@ local function bauen()
         if not ok then rahmen:SetScript("OnUpdate", nil) end      -- bei einem Fehler nicht jeden Takt wiederholen
     end)
 
-    rahmen:SetScript("OnShow", function() Kompakt.Aktualisieren() end)
+    rahmen:SetScript("OnShow", function() Kompakt.Neu() Kompakt.Aktualisieren() end)
     rahmen:Hide()
 end
 

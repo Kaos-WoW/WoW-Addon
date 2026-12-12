@@ -1103,7 +1103,7 @@ befehle["vergleich"] = function()
     if not namen or #namen == 0 then sag(L["Keine Spieler zum Vergleichen."]) return end
     sag(L["Reihenfolge nach den beiden Verfahren (niedrigste Wertung zuerst):"])
     for _, v in ipairs({ "zuschlag", "abend" }) do
-        local liste = Kern.Bilanz(H, 0, namen, namen, ns.Anwesenheit.ZuschlaegeDaten(v))
+        local liste = ns.Anwesenheit.Bilanz(namen, namen, 0, H, v)
         local teile = {}
         for i, e in ipairs(liste) do
             if i > 10 then break end
@@ -1261,7 +1261,7 @@ befehle["liste"] = function(arg)
     if not H then sag(ROT .. tostring(grund) .. "|r") return end
 
     local seit = Kern.Seit(time(), wochen)
-    local liste, gesamt, aeltester = Kern.Bilanz(H, seit, ns.Gruppen.Pflicht(nil))
+    local liste, gesamt, aeltester = ns.Anwesenheit.Bilanz(ns.Gruppen.Pflicht(nil), nil, seit, H)
 
     if #liste == 0 then sag(L["Keine Vergabe im Zeitraum."]) return end
 
