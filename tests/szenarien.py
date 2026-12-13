@@ -3130,6 +3130,36 @@ fest(not ns.MinimapKnopf.Sichtbar() and g["FairshareDB"]["minimap"]["aus"] is Tr
 ns.MinimapKnopf.Setzen(True)
 fest(ns.MinimapKnopf.Sichtbar(), "und wieder an")
 
+print("== 40c2. Minimap-Symbol ueber LibDBIcon, damit Sammel-Addons es finden (Nutzerhinweis 13.12.2026) ==")
+import os as _os
+lade = lua.eval("function(code, name) return loadstring(code, name) end")
+lua.execute("strmatch = strmatch or string.match; strfind = strfind or string.find; strsub = strsub or string.sub; "
+            "strlower = strlower or string.lower; format = format or string.format; tinsert = tinsert or table.insert; "
+            "tremove = tremove or table.remove; wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end; "
+            "geterrorhandler = geterrorhandler or function() return print end")
+for datei in ["Libs/LibStub/LibStub.lua", "Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua",
+              "Libs/LibDataBroker-1.1/LibDataBroker-1.1.lua", "Libs/LibDBIcon-1.0/LibDBIcon-1.0.lua"]:
+    code = open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "KaosLoot", datei), encoding="utf-8").read()
+    r = lade(code, "@" + datei)
+    if isinstance(r, tuple):
+        raise RuntimeError("Syntaxfehler %s: %s" % (datei, r[1]))
+    r("KaosLoot", ns)
+g["FairshareDB"]["minimap"]["winkel"] = 123
+g["FairshareDB"]["minimap"]["minimapPos"] = None
+g["KaosLootMinimapKnopf"].Hide(g["KaosLootMinimapKnopf"])
+ns.MinimapKnopf.Anwenden()
+lb = g["LibDBIcon10_KaosLoot"]
+fest(lb is not None, "LibDBIcon legt den Knopf an (LibDBIcon10_KaosLoot, so finden ihn Sammel-Addons)")
+fest(ns.MinimapKnopf.Sichtbar(), "das LibDBIcon-Symbol ist zu sehen")
+fest(g["FairshareDB"]["minimap"]["minimapPos"] == 123, "die bisherige Lage wird uebernommen")
+lb._scripts.OnClick(lb, "LeftButton")
+fest(ns.Fenster.Sichtbar(), "Linksklick oeffnet das Fenster (LibDBIcon)")
+lb._scripts.OnClick(lb, "LeftButton")
+ns.MinimapKnopf.Setzen(False)
+fest(not ns.MinimapKnopf.Sichtbar() and g["FairshareDB"]["minimap"]["hide"] is True, "abschalten blendet es aus (hide fuer LibDBIcon)")
+ns.MinimapKnopf.Setzen(True)
+fest(ns.MinimapKnopf.Sichtbar(), "und wieder an (LibDBIcon)")
+
 print("== 41. Rueckgabe: Entzaubern loest sie auf, /kl rueckgabe, Spielerdetail zeigt den Gegenstand (Fund im Spiel 17.10.2026) ==")
 L9802 = "|cff1eff00|Hitem:9802::::::::60:::::|h[Ding 9802]|h|r"
 

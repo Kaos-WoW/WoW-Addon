@@ -3,8 +3,11 @@
 
     Linksklick: großes Fenster, Rechtsklick: kleines Fenster, Ziehen: um die Minikarte
     verschieben. Abschalten in den Einstellungen (Würfeln & Abgleich → Fenster) oder mit
-    /kl minimap. Ohne Bibliothek (kein LibDBIcon): ein Knopf am Rand der Minikarte, der
-    Winkel steht in FairshareDB.minimap.
+    /kl minimap.
+    Seit 1.1.8 über LibDBIcon (mitgeliefert in Libs\): Nur so finden Sammel-Addons für
+    Minikarten-Symbole den Knopf (Nutzerhinweis 13.12.2026). Fehlt die Bibliothek, baut
+    KaosLoot den Knopf wie bisher selbst. Winkel und Schalter stehen in FairshareDB.minimap
+    (winkel/aus, für LibDBIcon gespiegelt als minimapPos/hide).
 ]]
 
 local ADDON, ns = ...
@@ -20,7 +23,53 @@ local knopf
 local function db()
     FairshareDB = FairshareDB or {}
     FairshareDB.minimap = FairshareDB.minimap or { winkel = 200 }
-    return FairshareDB.minimap
+    local m = FairshareDB.minimap
+    if m.minimapPos == nil then m.minimapPos = tonumber(m.winkel) or 200 end   -- bisherige Lage übernehmen
+    m.hide = m.aus and true or nil
+    return m
+end
+
+-- LibDBIcon, wenn da (mitgeliefert); sonst nil
+local function bibliothek()
+    local stub = rawget(_G, "LibStub")
+    if not stub then return nil end
+    local ldb = stub("LibDataBroker-1.1", true)
+    local icon = stub("LibDBIcon-1.0", true)
+    if ldb and icon then return ldb, icon end
+    return nil
+end
+
+local function tooltipFuellen(tt)
+    tt:AddLine("KaosLoot")
+    tt:AddLine(L["Linksklick: Fenster öffnen"], 1, 1, 1)
+    tt:AddLine(L["Rechtsklick: kleines Fenster"], 1, 1, 1)
+    tt:AddLine(L["Ziehen: verschieben"], 0.6, 0.6, 0.6)
+end
+
+local function klick(taste)
+    if taste == "RightButton" then
+        if ns.Kompakt then ns.Kompakt.Umschalten() end
+    elseif ns.Fenster then
+        ns.Fenster.Umschalten()
+    end
+end
+
+local lib            -- LibDBIcon, sobald angemeldet
+local function anmelden()
+    if lib then return true end
+    local ldb, icon = bibliothek()
+    if not ldb then return false end
+    local objekt = ldb:GetDataObjectByName("KaosLoot") or ldb:NewDataObject("KaosLoot", {
+        type = "launcher",
+        text = "KaosLoot",
+        icon = SYMBOL,
+        OnClick = function(_, taste) klick(taste) end,
+        OnTooltipShow = function(tt) if tt and tt.AddLine then tooltipFuellen(tt) end end,
+    })
+    if not objekt then return false end
+    if not icon:IsRegistered("KaosLoot") then icon:Register("KaosLoot", objekt, db()) end
+    lib = icon
+    return true
 end
 
 local function lageSetzen()
@@ -67,22 +116,13 @@ local function bauen()
     rand:SetSize(53, 53)
     rand:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
 
-    b:SetScript("OnClick", function(_, taste)
-        if taste == "RightButton" then
-            if ns.Kompakt then ns.Kompakt.Umschalten() end
-        elseif ns.Fenster then
-            ns.Fenster.Umschalten()
-        end
-    end)
+    b:SetScript("OnClick", function(_, taste) klick(taste) end)
     b:SetScript("OnDragStart", function(s) s:SetScript("OnUpdate", ziehen) end)
     b:SetScript("OnDragStop", function(s) s:SetScript("OnUpdate", nil) end)
     b:SetScript("OnEnter", function(s)
         if not GameTooltip then return end
         GameTooltip:SetOwner(s, "ANCHOR_LEFT")
-        GameTooltip:AddLine("KaosLoot")
-        GameTooltip:AddLine(L["Linksklick: Fenster öffnen"], 1, 1, 1)
-        GameTooltip:AddLine(L["Rechtsklick: kleines Fenster"], 1, 1, 1)
-        GameTooltip:AddLine(L["Ziehen: verschieben"], 0.6, 0.6, 0.6)
+        tooltipFuellen(GameTooltip)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -90,7 +130,12 @@ end
 
 --- Zeigt oder versteckt das Symbol nach der Einstellung.
 function Knopf.Anwenden()
-    if db().aus then
+    local m = db()
+    if anmelden() then
+        if m.aus then lib:Hide("KaosLoot") else lib:Show("KaosLoot") end
+        return
+    end
+    if m.aus then
         if knopf then knopf:Hide() end
         return
     end
@@ -118,6 +163,10 @@ end
 
 --- Ist das Symbol zu sehen? (Tests)
 function Knopf.Sichtbar()
+    if lib then
+        local b = lib:GetMinimapButton("KaosLoot")
+        return b ~= nil and b:IsShown() and true or false
+    end
     return knopf ~= nil and knopf:IsShown() and true or false
 end
 

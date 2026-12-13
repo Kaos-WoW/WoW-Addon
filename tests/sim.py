@@ -73,6 +73,8 @@ local function mock()
         if k == "GetVerticalScroll" then return function() return 0 end end
         if k == "IsMouseOver" then return function() return true end end
         if k == "GetHighlightTexture" then return function(self) return self end end
+        if k == "GetParent" then return function(self) return self._eltern end end
+        if k == "GetVertexColor" then return function() return 1, 1, 1, 1 end end
         return function(self, ...) return self end
     end })
 end

@@ -29,6 +29,7 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 -- Neueste Version zuerst. Gezeigt werden alle Abschnitte, das „!“ gilt nur für den ersten.
 Neu.LISTE = {
     { version = "1.1.8", eintraege = {
+        { text = L["Neu: Das Minikarten-Symbol läuft über LibDBIcon, Sammel-Addons für Minikarten-Symbole nehmen es jetzt mit auf."], seite = "wuerfeln" },
         { text = L["Neu: Abgleich über die Gilde für alle: Vergaben, Rücknahmen und Abschlüsse kommen auch ohne Gruppe an; beim Anmelden holt die Leitung Fehlendes nach."], seite = "wuerfeln" },
     } },
     { version = "1.1.7", eintraege = {
