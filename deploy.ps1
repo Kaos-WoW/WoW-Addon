@@ -1,4 +1,4 @@
-# deploy.ps1 (KaosLoot in WoW Forever ausrollen: Release-Client und, falls noch da, die Beta)
+﻿# deploy.ps1 (KaosLoot in WoW Forever ausrollen: Release-Client und, falls noch da, die Beta)
 #
 # Das Addon ist nur fuer WoW Forever. TBC Anniversary braucht es
 # nicht (Entscheid des Gildenleiters, 14.10.2026).
@@ -103,6 +103,7 @@ foreach ($client in $clients) {
     Copy-Item -Path (Join-Path $src "KaosLoot.toc") -Destination $target
     Copy-Item -Path (Join-Path $src "*.lua")          -Destination $target
     Copy-Item -Path (Join-Path $src "Media")          -Destination $target -Recurse
+    Copy-Item -Path (Join-Path $src "Libs")           -Destination $target -Recurse -Force   # LibDBIcon & Co. (seit 1.1.8)
     # Test-Stand kennzeichnen: der Versionshinweis (UpdateHinweis.lua) sendet dann die eigene Version nicht
     $toc = Join-Path $target "KaosLoot.toc"
     $zeilen = [System.IO.File]::ReadAllText($toc) -replace "(## Version: [^\r\n]*)", "`$1`r`n## X-KaosLoot-Dev: 1"
