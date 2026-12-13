@@ -1,4 +1,4 @@
-﻿# deploy.ps1 (KaosLoot in WoW Forever ausrollen: Release-Client und, falls noch da, die Beta)
+# deploy.ps1 (KaosLoot in WoW Forever ausrollen: Release-Client und, falls noch da, die Beta)
 #
 # Das Addon ist nur fuer WoW Forever. TBC Anniversary braucht es
 # nicht (Entscheid des Gildenleiters, 14.10.2026).
