@@ -3199,7 +3199,8 @@ w.hist(0)["offen1"] = None
 print("== 40d3. Automatik: Abend schliesst sich selbst ab, Woche wird gebucht (Nutzerwunsch 15.12.2026) ==")
 w = gruppe(3)
 w.ereignis("PLAYER_ENTERING_WORLD")
-w.weiter(15)
+fest(w.clients[0]["ns"].Automatik.AbendePruefen() == 0, "gleich nach dem Anmelden: nichts (erst den Abgleich abwarten)")
+w.weiter(185, 1)
 cl = w.clients[0]
 ns, lua = cl["ns"], cl["lua"]
 Au = ns.Automatik
@@ -3336,6 +3337,70 @@ fest(tup(Au.WocheFaellig())[1] == "proabend", "Items pro Abend: die Automatik bu
 ns.Fenster.ZeigenAnsicht("bank")
 fest(not ns.Fenster.WocheBtnSichtbar(), "auch nicht in der Anwesenheit")
 ns.Verteilung.VerfahrenSetzen("zuschlag")
+
+print("== 40d4. Leitung schreibt mit: Rueckfall, wenn der Pluendermeister nicht abschliesst (Nutzerwunsch 15.12.2026) ==")
+def leitungswelt():
+    w = gruppe(3)
+    for cl in w.clients:
+        cl["ns"].Konfig.Darf = cl["lua"].eval('function(n) n = tostring(n or "") return n:find("Leiter") ~= nil or n:find("Timo") ~= nil end')
+    w.ereignis("PLAYER_ENTERING_WORLD")
+    w.weiter(185, 1)
+    return w
+def boss_alle(w, nr):
+    for k in range(2):
+        lk = w.clients[k]["lua"]
+        w.clients[k]["ns"].Anwesenheit.BossBuchen("Boss %d" % nr, 950 + nr, True, lt(lk, ["Leiter Kaos", "Timo", "Lina"]))
+def draussen(w):
+    for cl in w.clients:
+        cl["lua"].execute("IsInInstance = function() return false end")
+def geschlossene(w, k):
+    n = 0
+    for _, ab in w.clients[k]["ns"].Anwesenheit.Daten().abende.items():
+        if ab.abgeschlossen and not str(ab.id).endswith("_wb1"):
+            n += 1
+    return n
+
+# (a) Der Pluendermeister schliesst ab, die Mitschrift der Leitung faellt weg (auch bei anderer Kennung)
+w = leitungswelt()
+boss_alle(w, 1)
+A0 = w.clients[0]["ns"].Anwesenheit.Daten()
+A1 = w.clients[1]["ns"].Anwesenheit.Daten()
+fest(A0.aktiverAbend.mitschrift is None and A0.aktiverAbend.aufzeichner is True, "Pluendermeister: selbst aufgezeichnet")
+fest(A1.aktiverAbend is not None and A1.aktiverAbend.mitschrift is True, "Leitung: Bosskampf mitgeschrieben")
+A1.aktiverAbend.id = "andere_kennung"          # andere aktive Gruppe eingestellt
+draussen(w)
+w.weiter(31 * 60, 1)
+fest(geschlossene(w, 0) == 1, "der Pluendermeister schliesst nach 30 Minuten ab")
+fest(A1.aktiverAbend is None and geschlossene(w, 1) == 1, "bei der Leitung: genau ein Abend, die eigene Mitschrift ist weg")
+w.weiter(16 * 60, 1)
+fest(geschlossene(w, 1) == 1 and geschlossene(w, 0) == 1, "auch nach dem Rueckfall-Zeitpunkt kein zweiter Abend")
+
+# (b) Der Pluendermeister schliesst nicht ab (aus, offline, alte Fassung): die Leitung tut es
+w = leitungswelt()
+w.clients[0]["ns"].Automatik.AbendSetzen(False)
+boss_alle(w, 2)
+A0 = w.clients[0]["ns"].Anwesenheit.Daten()
+A1 = w.clients[1]["ns"].Anwesenheit.Daten()
+draussen(w)
+w.weiter(31 * 60, 1)
+fest(geschlossene(w, 1) == 0, "nach 30 Minuten wartet die Leitung noch auf den Pluendermeister")
+w.weiter(16 * 60, 1)
+fest(geschlossene(w, 1) == 1, "nach weiteren 15 Minuten schliesst die Leitung ab")
+fest(geschlossene(w, 0) == 1 and A0.aktiverAbend is None, "der Abschluss kommt beim Pluendermeister an")
+# Von Hand ein zweites Mal abschliessen geht nicht
+w.clients[0]["ns"].Automatik.AbendSetzen(True)
+A0.abende["zweit"] = lt(w.clients[0]["lua"], {"id": "zweit", "datum": str(list(A0.abende.values())[0].datum),
+    "start": int(w.t) - 3600, "bosse": 1, "anwesenheit": {}, "teilnehmer": {}, "gesehen": {}, "bossListe": [{"name": "Q", "zeit": int(w.t) - 3600, "anwesende": ["Leiter Kaos"]}]})
+okm, grm = tup(w.clients[0]["ns"].Anwesenheit.AbendAbschliessen(A0.abende["zweit"], "Leiter Kaos"))
+fest(okm is None and "schon abgeschlossen" in str(grm), "von Hand: derselbe Raid laesst sich nicht doppelt abschliessen (%s)" % grm)
+
+# (c) einfache Mitglieder schreiben nicht mit
+w = gruppe(3)
+cl2 = w.clients[2]
+cl2["g"]["__ereignis"]("BOSS_KILL", 999, "Boss X")
+fest(cl2["ns"].Anwesenheit.Daten().aktiverAbend is None, "ein Mitglied ohne Leitung schreibt keine Bosskaempfe mit")
+w.clients[0]["g"]["__ereignis"]("BOSS_KILL", 999, "Boss X")
+fest(w.clients[0]["ns"].Anwesenheit.Daten().aktiverAbend is not None, "(Gegenprobe: der Pluendermeister schreibt ihn auf)")
 
 print("== 41. Rueckgabe: Entzaubern loest sie auf, /kl rueckgabe, Spielerdetail zeigt den Gegenstand (Fund im Spiel 17.10.2026) ==")
 L9802 = "|cff1eff00|Hitem:9802::::::::60:::::|h[Ding 9802]|h|r"

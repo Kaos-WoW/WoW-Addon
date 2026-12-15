@@ -67,6 +67,8 @@ GRUPPEN UND EINTEILUNG (nur mit Schreibrecht sichtbar)
    "Anwesend" (kein Schliessungs-Stress nach Raidende). 3 Knoepfe je Zeile:
    [Bank/Bench], [Abwesend], [Unent.]. Der Abend schliesst sich nach dem
    Raid von selbst ab (seit 1.1.9); "Abend abschliessen" geht weiter von Hand.
+   Die Leitung schreibt Bosskaempfe mit: Schliesst der Pluendermeister nicht
+   ab, tut es 15 Minuten spaeter ein Leitungsmitglied, das dabei war.
  * Wochenabschluss: bucht die Leitung nach dem Wechsel der Raid-ID von selbst;
    von Hand in der Einteilung "Woche abschliessen" (zweimal klicken).
    Beides abschaltbar unter Einstellungen -> Verteilung -> Automatik.

@@ -352,6 +352,11 @@ function Anwesenheit.BossBuchen(encounterName, encounterID, erfolg, anwesendeMan
     end
 
     abend.bosse = abend.bosse + 1
+    -- Selbst aufgezeichnet oder nur mitgeschrieben (Leitung, 1.1.9)? Mitgeschriebene Abende schließt die Automatik
+    -- erst als Rückfall ab, wenn vom Aufzeichner nichts kommt.
+    local schreibe = not (ns.Rolle and ns.Rolle.IchSchreibe) or ns.Rolle.IchSchreibe()
+    if schreibe then abend.aufzeichner = true end
+    abend.mitschrift = (not abend.aufzeichner) or nil
     -- Art der Instanz (1.1.9): Fünfer-Instanzen schließt die Automatik nicht ab (nur zum Erproben)
     if IsInInstance then
         local okI, _, typ = pcall(IsInInstance)
@@ -1228,27 +1233,30 @@ if frame then
             return
         end
 
-        -- Nur aufzeichnen, wenn in einer Gruppe und Aufzeichner
+        -- Nur in einer Gruppe. Der Aufzeichner schreibt mit, und seit 1.1.9 auch die Leitung (Nutzerwunsch 15.12.2026:
+        -- Schließt der Plündermeister nicht ab, kann es ein Leitungsmitglied, das dabei war). Die Leitung schreibt
+        -- still mit; Items zeichnet weiter nur einer auf.
         if not (IsInGroup and IsInGroup()) then return end
-        if ns.Rolle and ns.Rolle.IchSchreibe and not ns.Rolle.IchSchreibe() then return end
+        local schreibe = not (ns.Rolle and ns.Rolle.IchSchreibe) or ns.Rolle.IchSchreibe()
+        if not schreibe then
+            local aktiv = ns.Rolle and ns.Rolle.Aktiv and ns.Rolle.Aktiv()
+            local leitung = ns.Konfig and ns.Konfig.Darf and ns.Konfig.Darf(ichName())
+            if not (aktiv and leitung) then return end
+        end
 
+        local ok, anzahl, bName
         if ereignis == "ENCOUNTER_END" then
             -- a1 = encounterID, a2 = encounterName, a5 = success (1 = kill, 0 = wipe)
-            local success = (a5 == 1 or a5 == true)
-            if success then
-                local ok, anzahl, bName = Anwesenheit.BossBuchen(a2, a1, true)
-                if ok then
-                    print(string.format(L["|cff1B6B57KaosLoot|r: Bosskampf %s erfasst (%d Spieler anwesend)."],
-                        tostring(bName), anzahl))
-                end
+            if a5 == 1 or a5 == true then
+                ok, anzahl, bName = Anwesenheit.BossBuchen(a2, a1, true)
             end
         elseif ereignis == "BOSS_KILL" then
             -- a1 = encounterID, a2 = encounterName
-            local ok, anzahl, bName = Anwesenheit.BossBuchen(a2, a1, true)
-            if ok then
-                print(string.format(L["|cff1B6B57KaosLoot|r: Bosskampf %s erfasst (%d Spieler anwesend)."],
-                    tostring(bName), anzahl))
-            end
+            ok, anzahl, bName = Anwesenheit.BossBuchen(a2, a1, true)
+        end
+        if ok and schreibe then
+            print(string.format(L["|cff1B6B57KaosLoot|r: Bosskampf %s erfasst (%d Spieler anwesend)."],
+                tostring(bName), anzahl))
         end
     end)
 end
@@ -1651,6 +1659,15 @@ function Anwesenheit.AbendAbschliessen(abend, autorName, streng, automatisch)
     abend = abend or Anwesenheit.AktiverAbend(false)
     if not abend then return nil, L["Kein aktiver Abend vorhanden."] end
     if abend.abgeschlossen then return nil, L["Abend ist bereits abgeschlossen."] end
+    -- Hat ein anderer diesen Raid schon abgeschlossen (Plündermeister oder Leitung), nicht ein zweites Mal
+    if not dbOverride and ns.Automatik and ns.Automatik.Abgedeckt then
+        local x = ns.Automatik.Abgedeckt(abend, db())
+        if x then
+            local von = tostring((x.abschluss and x.abschluss.autor) or "?")
+            if von == "System" then von = L["Automatik"] end
+            return nil, string.format(L["Dieser Raid ist schon abgeschlossen (von %s)."], von)
+        end
+    end
 
     -- Wer weder im Raid noch zugeordnet ist, verhindert den Abschluss. Nur der Prüfstand („System“) darf
     -- offene wie Abgemeldete behandeln.

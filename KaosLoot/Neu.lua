@@ -30,6 +30,7 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 Neu.LISTE = {
     { version = "1.1.9", eintraege = {
         { text = L["Neu: Der Abend schließt sich von selbst ab, sobald der Raid vorbei ist. Die Wertung stimmt ohne Klick; kommt noch ein Boss, öffnet er sich wieder."], seite = "verteilung" },
+        { text = L["Neu: Die Leitung schreibt Bosskämpfe und Anwesenheit mit. Schließt der Plündermeister den Abend nicht ab, tut es ein Leitungsmitglied, das dabei war."], seite = "verteilung" },
         { text = L["Neu: Nach dem Wechsel der Raid-ID bucht die Leitung die alte Woche von selbst (Abgemeldet und Keine Meldung)."], seite = "verteilung" },
         { text = L["Behoben: Bei „Items pro Abend“ zählte der laufende Abend auch ohne Gruppe und nach dem Abschluss doppelt."] },
         { text = L["Neu: Hinweis in der Übersicht, wenn Items von einem Tag ohne abgeschlossenen Abend zählen."] },

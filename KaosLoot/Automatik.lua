@@ -18,6 +18,12 @@
     Nie angefasst: Abende, die jemand von Hand abgeschlossen oder von Hand
     wieder geöffnet hat, empfangene Abende und Fünfer-Instanzen.
 
+    Leitung (seit 1.1.9): Die Leitung schreibt Bosskämpfe und Anwesenheit mit
+    (`mitschrift`). Kommt vom Aufzeichner kein Abschluss, schließt nach
+    RUECKFALL ein Leitungsmitglied ab, das dabei war (Ankündigung „C;a_<Tag>“,
+    Gleichstand: kleinerer Name). Kommt ein Abschluss an, in dem ich im Raid
+    stehe, wird der eigene mitgeschriebene Abend verworfen (Abgedeckt).
+
     Woche: Nach dem Wechsel der Raid-ID bucht das erste Leitungsmitglied, das
     online ist, die alte Woche (Abgemeldet / Keine Meldung). Nicht, solange in
     der Woche noch ein eigener Abend offen ist, und nie, wenn die Woche schon
@@ -37,6 +43,8 @@ Automatik.RUHE = 6 * 3600
 Automatik.MAX_ALTER = 14 * 86400
 Automatik.WOCHE_NACH_WECHSEL = 6 * 3600
 Automatik.TAKT = 15
+Automatik.RUECKFALL = 15 * 60       -- Leitung: so lange auf den Abschluss des Aufzeichners warten
+Automatik.NACH_LOGIN = 180          -- nach dem Anmelden erst den Abgleich abwarten
 
 local function sv()
     FairshareDB = FairshareDB or {}
@@ -75,6 +83,8 @@ function Automatik.WocheSetzen(v) sv().autoWoche = v and true or false end
 -- =====================================================================
 
 local seit = {}      -- Abend-Kennung -> seit wann der Raid vorbei aussieht (nur im Speicher)
+local mein = {}      -- Abend-Kennung -> wann ich den Rückfall-Abschluss angekündigt habe
+local startZeit = 0  -- Anmeldung: alte Abende erst nach dem ersten Abgleich anfassen
 
 local function letzteAktivitaet(ab)
     local t = tonumber(ab.start) or 0
@@ -95,12 +105,61 @@ function Automatik.Kandidat(ab, jetzt)
     return true
 end
 
---- Wie lange muss der Raid vorbei sein, bevor abgeschlossen wird? nil = er läuft noch.
-local function wartezeit(ab, d)
-    if d.aktiverAbend ~= ab then return 0 end
-    if not (IsInGroup and IsInGroup()) then return Automatik.OHNE_GRUPPE end
-    if IsInInstance and not IsInInstance() then return Automatik.AUSSERHALB end
+--- Ist dieser Raid schon abgeschlossen, von wem auch immer? Erkannt an einem Abschluss vom selben Tag, nach dem
+--  Beginn des Abends (und höchstens 12 Stunden nach dem letzten Boss), in dem ich selbst im Raid stehe. Die Kennung hilft nicht: Sie hängt an der aktiven Gruppe, und die stellt jeder
+--  für sich ein. @return der abgeschlossene Abend, oder nil
+function Automatik.Abgedeckt(ab, d)
+    local A = ns.Anwesenheit
+    d = d or A.Daten()
+    local ich = Kern.Schluessel(ichName())
+    local start = tonumber(ab.start) or 0
+    if not ich or start <= 0 then return nil end
+    for _, x in pairs(d.abende or {}) do
+        if x ~= ab and type(x) == "table" and x.abgeschlossen and x.abschluss and not A.IstWochenbuchung(x) then
+            local z = tonumber(x.abschluss.zeit) or 0
+            local sp = x.abschluss.spieler and x.abschluss.spieler[ich]
+            local tag = x.abschluss.datum or x.datum
+            if sp and sp.status == "imRaid" and tag == ab.datum and z >= start
+               and z - letzteAktivitaet(ab) < 12 * 3600 then
+                return x
+            end
+        end
+    end
     return nil
+end
+
+--- Der eigene, nur mitgeschriebene Abend ist schon abgeschlossen angekommen: weg damit, sonst zählte er doppelt.
+local function verwerfen(ab, d)
+    if d.aktiverAbend == ab then d.aktiverAbend = nil end
+    if ab.id and d.abende[ab.id] == ab then d.abende[ab.id] = nil end
+    seit[tostring(ab.id)] = nil
+    mein[tostring(ab.id)] = nil
+end
+
+--- Wie lange muss der Raid vorbei sein, bevor abgeschlossen wird? nil = er läuft noch.
+local function wartezeit(ab, d, jetzt)
+    local w
+    if d.aktiverAbend ~= ab then
+        w = 0
+    elseif not (IsInGroup and IsInGroup()) then
+        w = Automatik.OHNE_GRUPPE
+    elseif IsInInstance and not IsInInstance() then
+        w = Automatik.AUSSERHALB
+    end
+    if jetzt - letzteAktivitaet(ab) >= Automatik.RUHE then w = 0 end
+    -- Nur mitgeschrieben (Leitung): erst als Rückfall, RUECKFALL nach dem Zeitpunkt, zu dem der Aufzeichner abschließt
+    if w and ab.mitschrift then w = w + Automatik.RUECKFALL end
+    return w
+end
+
+--- Sekunden bis zum Abschluss (0 = jetzt), oder nil, solange der Raid läuft.
+function Automatik.Rest(ab, d, jetzt)
+    jetzt = jetzt or time()
+    local w = wartezeit(ab, d, jetzt)
+    if w == nil then return nil end
+    local r = w - (jetzt - (seit[tostring(ab.id)] or jetzt))
+    if r < 0 then r = 0 end
+    return r
 end
 
 --- Schließt einen Abend als Automatik ab. @return ok, Vorschau oder Grund
@@ -108,6 +167,7 @@ function Automatik.AbendAbschliessen(ab)
     local ok, v, zahl = ns.Anwesenheit.AbendAbschliessen(ab, "System", nil, true)
     if ok then
         seit[tostring(ab.id)] = nil
+        mein[tostring(ab.id)] = nil
         local t = tonumber(ab.start) or time()
         sag(string.format(L["Abend vom %s automatisch abgeschlossen (%d im Raid). Ändern: Abend wiedereröffnen."],
             date(L["%d.%m."], t), (v and v.raidSpieler) or 0))
@@ -116,10 +176,39 @@ function Automatik.AbendAbschliessen(ab)
     return ok, v, zahl
 end
 
+--- Rückfall der Leitung: erst ankündigen, beim nächsten Takt abschließen, wenn keiner schneller war.
+--  @return true, wenn jetzt abgeschlossen werden darf
+local function rueckfallFrei(ab, jetzt)
+    local A2 = ns.Abgleich
+    if not (A2 and A2.AnspruchAlter and A2.AnspruchSenden) then return true end
+    local key = "a_" .. tostring(ab.datum or ab.id)
+    local id = tostring(ab.id)
+    local alter = A2.AnspruchAlter(key)
+    if not mein[id] then
+        if alter < 900 then return false end              -- ein anderes Leitungsmitglied ist dran
+        mein[id] = jetzt
+        A2.AnspruchSenden(key)
+        return false
+    end
+    if jetzt - mein[id] < 5 then return false end
+    if alter < 900 then
+        -- gleichzeitig angekündigt: der kleinere Name schließt ab
+        local von = A2.AnspruchVon and A2.AnspruchVon(key)
+        local ich = Kern.Schluessel(ichName())
+        if not (alter <= (jetzt - mein[id]) + 10 and von and ich and ich < von) then
+            mein[id] = nil
+            return false
+        end
+    end
+    return true
+end
+
 --- Prüft alle eigenen offenen Abende. @return Zahl der abgeschlossenen
 function Automatik.AbendePruefen(jetzt)
     if probe() or not Automatik.AbendAn() then return 0 end
     jetzt = jetzt or time()
+    -- Gleich nach dem Anmelden nichts abschließen: Erst soll der Abgleich bringen, was andere schon abgeschlossen haben
+    if startZeit > 0 and jetzt - startZeit < Automatik.NACH_LOGIN then return 0 end
     local d = ns.Anwesenheit.Daten()
     local liste = {}
     if Automatik.Kandidat(d.aktiverAbend, jetzt) then liste[#liste + 1] = d.aktiverAbend end
@@ -131,16 +220,20 @@ function Automatik.AbendePruefen(jetzt)
     local zahl = 0
     for _, ab in ipairs(liste) do
         local key = tostring(ab.id)
-        local warten = wartezeit(ab, d)
-        if jetzt - letzteAktivitaet(ab) >= Automatik.RUHE then warten = 0 end
-        if warten == nil then
-            seit[key] = nil
+        if Automatik.Abgedeckt(ab, d) then
+            verwerfen(ab, d)
         else
-            seit[key] = seit[key] or jetzt
-            if jetzt - seit[key] >= warten then
-                local ok = Automatik.AbendAbschliessen(ab)
-                if ok then zahl = zahl + 1 end
+            local warten = wartezeit(ab, d, jetzt)
+            if warten == nil then
                 seit[key] = nil
+                mein[key] = nil
+            else
+                seit[key] = seit[key] or jetzt
+                if jetzt - seit[key] >= warten and (not ab.mitschrift or rueckfallFrei(ab, jetzt)) then
+                    local ok = Automatik.AbendAbschliessen(ab)
+                    if ok then zahl = zahl + 1 end
+                    seit[key] = nil
+                end
             end
         end
     end
@@ -301,17 +394,15 @@ function Automatik.Status(jetzt)
             text = L["Abend vom %s (%d Bosse): älter als 14 Tage, bleibt offen."]
         elseif not Automatik.AbendAn() then
             text = L["Abend vom %s (%d Bosse): offen, die Automatik ist aus."]
+        elseif Automatik.Abgedeckt(ab, d) then
+            text = L["Abend vom %s (%d Bosse): ist schon abgeschlossen angekommen, die eigene Mitschrift fällt weg."]
         else
-            local warten = wartezeit(ab, d)
-            local rest
-            if jetzt - letzteAktivitaet(ab) >= Automatik.RUHE then
-                rest = 0
-            elseif warten ~= nil then
-                rest = warten - (jetzt - (seit[tostring(ab.id)] or jetzt))
-                if rest < 0 then rest = 0 end
-            end
+            local rest = Automatik.Rest(ab, d, jetzt)
             if rest == nil then
                 text = L["Abend vom %s (%d Bosse): Raid läuft noch."]
+            elseif ab.mitschrift then
+                zeilen[#zeilen + 1] = string.format(L["Abend vom %s (%d Bosse): mitgeschrieben. Kommt vom Plündermeister kein Abschluss, schließt KaosLoot ihn in %d Minuten ab."],
+                    tag, bosse, math.ceil(rest / 60))
             else
                 zeilen[#zeilen + 1] = string.format(L["Abend vom %s (%d Bosse): wird in %d Minuten abgeschlossen."],
                     tag, bosse, math.ceil(rest / 60))
@@ -364,6 +455,7 @@ end
 function Automatik.Starten()
     if laeuft or not (C_Timer and C_Timer.After) then return end
     laeuft = true
+    startZeit = time()
     wocheZuletzt = time() - 1800 + 120          -- die Woche zuerst 2 Minuten nach dem Anmelden
     C_Timer.After(Automatik.TAKT, takt)
 end
