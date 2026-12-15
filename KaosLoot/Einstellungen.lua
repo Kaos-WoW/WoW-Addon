@@ -859,7 +859,7 @@ local function seiteVerteilung(P)
     local kau = karte(P, L["Automatik"],
         L["Damit die Wertung ohne Klicks stimmt. Ändern lässt sich danach alles: Abend wiedereröffnen, Woche zurücknehmen."])
     zeile(kau, { art = "schalter", label = L["Abend automatisch abschließen"],
-        beschr = L["Wer den Abend aufgezeichnet hat, schließt ihn ab, sobald der Raid vorbei ist (Gruppe verlassen oder 2 Minuten außerhalb der Instanz). Kommt noch ein Boss, öffnet er sich wieder."],
+        beschr = L["Wer den Abend aufgezeichnet hat, schließt ihn ab, sobald der Raid vorbei ist (Gruppe verlassen oder 30 Minuten außerhalb der Instanz). Kommt noch ein Boss, öffnet er sich wieder."],
         get = function() return ns.Automatik and ns.Automatik.AbendAn() end,
         set = function(v) if ns.Automatik then ns.Automatik.AbendSetzen(v) end end })
     zeile(kau, { art = "schalter", label = L["Woche automatisch buchen"],

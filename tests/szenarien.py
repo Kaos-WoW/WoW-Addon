@@ -3212,9 +3212,12 @@ fest(str(ab.instanzTyp) == "raid", "die Art der Instanz wird beim Boss gemerkt")
 fest(Au.AbendePruefen() == 0, "im Raid und in der Instanz: nichts")
 lua.execute("__alt_IsInInstance = IsInInstance; IsInInstance = function() return false end")
 fest(Au.AbendePruefen() == 0, "gerade erst draussen: noch nicht")
-w.weiter(125, 1)
+w.weiter(20 * 60, 5)
 Au.AbendePruefen()
-fest(A.abende[aid] is not None and A.abende[aid].abgeschlossen is True, "2 Minuten ausserhalb der Instanz: abgeschlossen")
+fest(not A.aktiverAbend.abgeschlossen, "20 Minuten draussen (Reparieren): noch offen")
+w.weiter(11 * 60, 5)
+Au.AbendePruefen()
+fest(A.abende[aid] is not None and A.abende[aid].abgeschlossen is True, "30 Minuten ausserhalb der Instanz: abgeschlossen")
 fest(A.abende[aid].autoZu is True and str(A.abende[aid].abschluss.autor) == "System", "als Automatik vermerkt")
 fest(A.aktiverAbend is None, "kein laufender Abend mehr")
 sp = A.abende[aid].abschluss.spieler
@@ -3300,12 +3303,14 @@ w.clients[1]["ns"].Automatik.WochePruefen()
 w.weiter(75, 0.5)
 fest(len(gebucht) == 1, "genau ein Leitungsmitglied bucht die Woche (%s)" % gebucht)
 # Gleichstand: beide kuendigen in derselben Sekunde an, der kleinere Name bucht
+w.weiter(950, 5)   # die Ankuendigung der ersten Runde laeuft ab
 gebucht[:] = []
 for k in range(2):
     Ak = w.clients[k]["ns"].Anwesenheit.Daten()
     Ak.abende[str(mon) + "_wb1"] = None
     w.clients[k]["lua"].execute("math.random = function() return 0 end")
-w.weiter(950, 5)   # die Ankuendigung der ersten Runde laeuft ab
+A.abende["fuenfer"].datum = str(mon)
+fest(tup(Au.WocheFaellig())[0] is not None, "ein offener Fuenfer-Abend sperrt die Woche nicht")
 w.clients[0]["ns"].Automatik.WochePruefen()
 w.clients[1]["ns"].Automatik.WochePruefen()
 w.weiter(20, 0.5)

@@ -32,7 +32,7 @@ local Automatik = {}
 ns.Automatik = Automatik
 
 Automatik.OHNE_GRUPPE = 30
-Automatik.AUSSERHALB = 120
+Automatik.AUSSERHALB = 30 * 60      -- Reparieren zwischendurch (Nutzerhinweis 15.12.2026: 2 Minuten waren zu kurz)
 Automatik.RUHE = 6 * 3600
 Automatik.MAX_ALTER = 14 * 86400
 Automatik.WOCHE_NACH_WECHSEL = 6 * 3600
@@ -180,6 +180,7 @@ function Automatik.WocheFaellig(jetzt)
     local function offen(ab)
         return type(ab) == "table" and not ab.abgeschlossen and not ab.empfangen and not ab.ausgeblendet
            and (tonumber(ab.bosse) or 0) > 0 and imTag[ab.datum or ""] and not A.IstWochenbuchung(ab)
+           and ab.instanzTyp ~= "party"            -- Fünfer-Instanz: schließt nie, darf nicht ewig sperren
     end
     if offen(d.aktiverAbend) then return nil, "offen" end
     for _, ab in pairs(d.abende) do
