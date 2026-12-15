@@ -3262,6 +3262,12 @@ Au.AbendePruefen()
 fest(A.abende["alt_ab"].abgeschlossen is True, "alter offener Abend wird sofort abgeschlossen")
 fest(not A.abende["fuenfer"].abgeschlossen, "Fuenfer-Instanz bleibt offen")
 fest(not A.abende["fremd"].abgeschlossen, "empfangener Abend wird nie angefasst")
+# Diagnose /kl automatik
+gA = w.clients[0]["g"]
+gA["__ausgabe"] = lua.table_from([]) if gA["__ausgabe"] is not None else None
+gA["SlashCmdList"]["FAIRSHARE"]("automatik")
+aus_ = [str(x) for x in (gA["__ausgabe"].values() if gA["__ausgabe"] is not None else [])]
+fest(any("Fünfer-Instanz" in x for x in aus_) and any("Woche" in x for x in aus_), "/kl automatik nennt offene Abende und die Woche (%s)" % aus_[-3:])
 # Schalter aus
 Au.AbendSetzen(False)
 A.abende["alt2"] = lt(lua, {"id": "alt2", "datum": "2023-11-12", "start": jetzt - 7 * 3600, "bosse": 1,

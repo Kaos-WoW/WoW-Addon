@@ -260,6 +260,89 @@ function Automatik.WochePruefen()
 end
 
 -- =====================================================================
+--  Diagnose (/kl automatik): was die Automatik gerade tun würde
+-- =====================================================================
+
+local function anAus(v) if v then return L["an"] end return L["aus"] end
+
+--- @return Liste von Zeilen
+function Automatik.Status(jetzt)
+    jetzt = jetzt or time()
+    local A = ns.Anwesenheit
+    local d = A.Daten()
+    local zeilen = {
+        string.format(L["Abend automatisch abschließen: %s. Woche automatisch buchen: %s."],
+            anAus(Automatik.AbendAn()), anAus(Automatik.WocheAn())),
+    }
+
+    local liste = {}
+    local function nehmen(ab)
+        if type(ab) == "table" and not ab.abgeschlossen and not ab.empfangen and not ab.ausgeblendet
+           and (tonumber(ab.bosse) or 0) > 0 and not A.IstWochenbuchung(ab) then
+            liste[#liste + 1] = ab
+        end
+    end
+    nehmen(d.aktiverAbend)
+    for _, ab in pairs(d.abende or {}) do
+        if ab ~= d.aktiverAbend then nehmen(ab) end
+    end
+    table.sort(liste, function(a, b) return (tonumber(a.start) or 0) < (tonumber(b.start) or 0) end)
+
+    for _, ab in ipairs(liste) do
+        local tag = date(L["%d.%m."], tonumber(ab.start) or jetzt)
+        local bosse = tonumber(ab.bosse) or 0
+        local text
+        if ab.instanzTyp == "party" then
+            text = L["Abend vom %s (%d Bosse): Fünfer-Instanz, bleibt offen."]
+        elseif Kern.BuchRev(ab) > 0 and not ab.autoWieder then
+            text = L["Abend vom %s (%d Bosse): von Hand wiedereröffnet, bitte von Hand abschließen."]
+        elseif jetzt - (tonumber(ab.start) or 0) > Automatik.MAX_ALTER then
+            text = L["Abend vom %s (%d Bosse): älter als 14 Tage, bleibt offen."]
+        elseif not Automatik.AbendAn() then
+            text = L["Abend vom %s (%d Bosse): offen, die Automatik ist aus."]
+        else
+            local warten = wartezeit(ab, d)
+            local rest
+            if jetzt - letzteAktivitaet(ab) >= Automatik.RUHE then
+                rest = 0
+            elseif warten ~= nil then
+                rest = warten - (jetzt - (seit[tostring(ab.id)] or jetzt))
+                if rest < 0 then rest = 0 end
+            end
+            if rest == nil then
+                text = L["Abend vom %s (%d Bosse): Raid läuft noch."]
+            else
+                zeilen[#zeilen + 1] = string.format(L["Abend vom %s (%d Bosse): wird in %d Minuten abgeschlossen."],
+                    tag, bosse, math.ceil(rest / 60))
+            end
+        end
+        if text then zeilen[#zeilen + 1] = string.format(text, tag, bosse) end
+    end
+    if #liste == 0 then zeilen[#zeilen + 1] = L["Kein offener Abend mit Bosskämpfen."] end
+
+    local vortag, grund = Automatik.WocheFaellig(jetzt)
+    if vortag then
+        zeilen[#zeilen + 1] = string.format(L["Woche ab %s: fällig, wird in den nächsten Minuten gebucht."],
+            date(L["%d.%m."], tagBeginn(grund) or jetzt))
+    elseif grund == "aus" then
+        zeilen[#zeilen + 1] = L["Woche: automatisch buchen ist aus."]
+    elseif grund == "gilde" then
+        zeilen[#zeilen + 1] = L["Woche: ohne Gilde wird nichts gebucht."]
+    elseif grund == "recht" then
+        zeilen[#zeilen + 1] = L["Woche: bucht nur die Leitung (Gildenrang mit Schreibrecht)."]
+    elseif grund == "frueh" then
+        zeilen[#zeilen + 1] = L["Woche: noch nicht fällig (ab 6 Uhr am Tag des ID-Wechsels)."]
+    elseif grund == "gebucht" then
+        zeilen[#zeilen + 1] = L["Woche: die vorige Woche ist schon gebucht."]
+    elseif grund == "offen" then
+        zeilen[#zeilen + 1] = L["Woche: wartet, ein Abend der vorigen Woche ist noch offen."]
+    else
+        zeilen[#zeilen + 1] = string.format(L["Woche: nichts zu buchen (%s)."], tostring(grund))
+    end
+    return zeilen
+end
+
+-- =====================================================================
 --  Takt
 -- =====================================================================
 

@@ -63,6 +63,7 @@ local function hilfe()
     print(L["  |cffffff78/kl einladewort [Wort, Wort|an|aus|nurgilde an|aus]|r – wer dir ein Stichwort flüstert, wird eingeladen"])
     print(L["  |cffffff78/kl neu|r          – was ist neu in dieser Version"])
     print(L["  |cffffff78/kl verfahren|r    – wie die Wertung zustande kommt (|cffffff78zuschlag|r oder |cffffff78abend|r)"])
+    print(L["  |cffffff78/kl automatik|r    – was der automatische Abend- und Wochenabschluss gerade tun würde"])
     print(L["  |cffffff78/kl korrektur <Name> <Wert> <Kommentar>|r – Plus oder Minus mit Kommentar (Leitung)"])
     print(L["  |cffffff78/kl vergleich|r     – beide Verfahren nebeneinander"])
     print(L["  |cffffff78/kl reset|r        – Historie auf diesem Rechner leeren (mit Rückfrage und Sicherung)"])
@@ -1095,6 +1096,13 @@ befehle["verfahren"] = function(arg)
         V.Name(V.Verfahren()), V.Fenster(), V.Glaettung(), V.Regel()))
 end
 befehle["procedure"] = befehle["verfahren"]
+
+--- Diagnose der Automatik (1.1.9): offene Abende, Wartezeit, Woche.
+befehle["automatik"] = function()
+    if not ns.Automatik then return end
+    for _, z in ipairs(ns.Automatik.Status()) do sag(z) end
+end
+befehle["automation"] = befehle["automatik"]
 
 --- Vergleich der beiden Verfahren fuer die Spieler, die jetzt in der Gruppe sind (oder den Kader).
 befehle["vergleich"] = function()
