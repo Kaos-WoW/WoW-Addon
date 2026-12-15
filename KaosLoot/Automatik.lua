@@ -160,6 +160,7 @@ end
 --- Ist die vorige Woche fällig? @return Datum in der Woche, Wochenkennung (oder nil und ein Grund)
 function Automatik.WocheFaellig(jetzt)
     if probe() or not Automatik.WocheAn() then return nil, "aus" end
+    if ns.Verteilung and ns.Verteilung.ProAbend() then return nil, "proabend" end      -- Fehlen kostet dort nichts
     if not (IsInGuild and IsInGuild()) then return nil, "gilde" end
     local G = ns.Gruppen
     if not (G and G.EinteilungDarf and G.EinteilungDarf(ichName())) then return nil, "recht" end
@@ -324,6 +325,8 @@ function Automatik.Status(jetzt)
     if vortag then
         zeilen[#zeilen + 1] = string.format(L["Woche ab %s: fällig, wird in den nächsten Minuten gebucht."],
             date(L["%d.%m."], tagBeginn(grund) or jetzt))
+    elseif grund == "proabend" then
+        zeilen[#zeilen + 1] = L["Bei „Items pro Abend“ kostet Fehlen nichts. Die Woche muss darum nicht abgeschlossen werden."]
     elseif grund == "aus" then
         zeilen[#zeilen + 1] = L["Woche: automatisch buchen ist aus."]
     elseif grund == "gilde" then

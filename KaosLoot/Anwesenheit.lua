@@ -2143,8 +2143,8 @@ function Anwesenheit.WocheGruppeSetzen(datum, gruppe, status, autorName)
     if ue.alleBereit then
         local v, grund = Anwesenheit.WocheBuchen(datum, autor)
         if v then
-            print("|cff1B6B57KaosLoot|r: " .. string.format(L["Alle Gruppen bereit (%d/%d)! Wochenabschluss für Woche ab %s gebucht: %d Zuschläge."],
-                ue.bereit, ue.gesamt, montag, v.gebucht or 0))
+            print("|cff1B6B57KaosLoot|r: " .. string.format(L["Woche ab %s abgeschlossen: %d Spieler bekommen einen Fehl-Zuschlag."],
+                (tostring(montag):gsub("^(%d+)-(%d+)-(%d+)$", "%3.%2.")), #v.abgemeldet + #v.keineMeldung))
             return true, "gebucht", v
         else
             print("|cff1B6B57KaosLoot|r: " .. string.format(L["Alle Gruppen bereit (%d/%d), aber Buchung fehlgeschlagen: %s"],

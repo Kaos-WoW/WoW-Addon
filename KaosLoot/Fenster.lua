@@ -468,6 +468,14 @@ local function baueFenster()
 
     unterzeile = S.Text(rahmen, 12, C.mu, "LEFT")
     unterzeile:SetWordWrap(false)
+    -- Eine Erklärung im Tooltip gilt nur für den Text, zu dem sie gesetzt wurde
+    do
+        local setText = unterzeile.SetText
+        unterzeile.SetText = function(selbst, text)
+            selbst.erklaerung = nil
+            return setText(selbst, text)
+        end
+    end
     -- Reicht der Platz neben den Knöpfen nicht, wird der Hinweis abgeschnitten (Nutzerfund 03.12.2026):
     -- Mit der Maus darüber steht er dann ganz im Tooltip. Fängt keine Klicks ab.
     do
@@ -475,9 +483,11 @@ local function baueFenster()
         maus:SetAllPoints(unterzeile)
         if maus.SetMouseMotionEnabled then maus:SetMouseMotionEnabled(true) else maus:EnableMouse(true) end
         maus:SetScript("OnEnter", function(f)
-            if not GameTooltip or not (unterzeile.IsTruncated and unterzeile:IsTruncated()) then return end
+            local erkl = unterzeile.erklaerung
+            if not GameTooltip or not (erkl or (unterzeile.IsTruncated and unterzeile:IsTruncated())) then return end
             GameTooltip:SetOwner(f, "ANCHOR_BOTTOMLEFT")
             GameTooltip:SetText(unterzeile:GetText() or "", 1, 1, 1, 1, true)
+            if erkl then GameTooltip:AddLine(erkl, 1, 0.82, 0, true) end
             GameTooltip:Show()
         end)
         maus:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -617,8 +627,8 @@ local function baueFenster()
     rahmen.wocheBtn:Hide()
     rahmen.wocheBtn:SetScript("OnClick", function()
         if zustand.beispiel then
-            print("|cff1B6B57KaosLoot|r: " .. string.format(L["Woche ab %s: %d Abende je Spieler, %d abgemeldet, %d Keine Meldung. Nochmal klicken zum Buchen."],
-                date("%d.%m.%Y"), 2, 2, 1))
+            print("|cff1B6B57KaosLoot|r: " .. string.format(L["Woche ab %s abschließen? %d Spieler waren in keiner Gruppe eingeteilt, %d standen bei „Keine Meldung“. Sie bekommen einen Fehl-Zuschlag. Zum Bestätigen noch einmal klicken."],
+                date("%d.%m."), 2, 1))
             return
         end
         local datum = (zustand.ansicht == "einteilung") and einteilungsTag() or (ns.Gruppen and ns.Gruppen.EinteilungTag and ns.Gruppen.EinteilungTag(0)) or date("%Y-%m-%d")
@@ -644,8 +654,8 @@ local function baueFenster()
                 local v, grund = ns.Anwesenheit.WocheVorschau(datum)
                 if v then
                     zustand.wocheBestaetigung = jetzt
-                    print("|cff1B6B57KaosLoot|r: " .. string.format(L["Woche ab %s: %d Abende je Spieler, %d abgemeldet, %d Keine Meldung. Nochmal klicken zum Buchen."],
-                        v.montag, v.n, #v.abgemeldet, #v.keineMeldung))
+                    print("|cff1B6B57KaosLoot|r: " .. string.format(L["Woche ab %s abschließen? %d Spieler waren in keiner Gruppe eingeteilt, %d standen bei „Keine Meldung“. Sie bekommen einen Fehl-Zuschlag. Zum Bestätigen noch einmal klicken."],
+                        (tostring(v.montag):gsub("^(%d+)-(%d+)-(%d+)$", "%3.%2.")), #v.abgemeldet, #v.keineMeldung))
                 else
                     print("|cff1B6B57KaosLoot|r: " .. ROT .. (L[grund] or tostring(grund)) .. "|r")
                 end
@@ -712,6 +722,13 @@ local function baueFenster()
                       or (ns.Gruppen and ns.Gruppen.Namen and ns.Gruppen.Namen()[1])
         local ue = ns.Anwesenheit and ns.Anwesenheit.WochenGruppenUebersicht and ns.Anwesenheit.WochenGruppenUebersicht(datum)
         local darf = zustand.beispiel or zustand.probe or (ns.Gruppen and ns.Gruppen.EinteilungDarf and ns.Gruppen.EinteilungDarf())
+
+        -- Bei „Items pro Abend“ kostet Fehlen nichts: kein Wochenabschluss, kein Knopf (Nutzerfund 15.12.2026)
+        if not zustand.beispiel and not zustand.probe and ns.Verteilung and ns.Verteilung.ProAbend() then
+            rahmen.wocheBtn:Hide()
+            if rahmen.wochePauseBtn then rahmen.wochePauseBtn:Hide() end
+            return
+        end
 
         rahmen.wocheBtn:Show()
         rahmen.wocheBtn:SetPoint("RIGHT", ankerRechts, "LEFT", -8, 0)
@@ -1150,8 +1167,9 @@ local function zeigeListe(H)
             local y, m, d = t:match("^(%d+)-(%d+)-(%d+)$")
             tage[#tage + 1] = (d and (d .. "." .. m .. ".")) or t
         end
-        unterzeile:SetText(GELB .. string.format(L["Wertung unvollständig: Items vom %s ohne abgeschlossenen Abend. Abend abschließen oder abgleichen."],
-            table.concat(tage, ", ")) .. "|r")
+        local liste = table.concat(tage, ", ")
+        unterzeile:SetText(GELB .. string.format(L["Wertung vorläufig: Raid vom %s fehlt noch"], liste) .. "|r")
+        unterzeile.erklaerung = string.format(L["Vom Raid am %s sind die Items schon da, der Raidabend selbst aber noch nicht. Bis er kommt, zählen diese Items ohne den Abend, die Wertung ist dann zu hoch. Der Abend kommt von selbst, sobald der Plündermeister von damals ihn abgeschlossen hat (ab 1.1.9 geschieht das nach dem Raid automatisch)."], liste)
     else
         unterzeile:SetText("")
     end
@@ -2014,7 +2032,12 @@ function Fenster.Aktualisieren()
         for _, b in ipairs({ syncBtn, tagBtn, sendenBtn }) do b:Show() end
         if rahmen.AktualisiereWoche then
             rahmen.AktualisiereWoche(sendenBtn)
-            local linksVomBtn = (rahmen.wochePauseBtn and rahmen.wochePauseBtn:IsShown()) and rahmen.wochePauseBtn or rahmen.wocheBtn
+            local linksVomBtn = sendenBtn
+            if rahmen.wochePauseBtn and rahmen.wochePauseBtn:IsShown() then
+                linksVomBtn = rahmen.wochePauseBtn
+            elseif rahmen.wocheBtn:IsShown() then
+                linksVomBtn = rahmen.wocheBtn
+            end
             unterzeile:SetPoint("RIGHT", linksVomBtn, "LEFT", -10, 0)
         else
             unterzeile:SetPoint("RIGHT", sendenBtn, "LEFT", -10, 0)

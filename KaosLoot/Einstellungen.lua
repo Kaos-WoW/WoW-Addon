@@ -863,6 +863,7 @@ local function seiteVerteilung(P)
         get = function() return ns.Automatik and ns.Automatik.AbendAn() end,
         set = function(v) if ns.Automatik then ns.Automatik.AbendSetzen(v) end end })
     zeile(kau, { art = "schalter", label = L["Woche automatisch buchen"],
+        sichtbar = function() return not V.ProAbend() end,
         beschr = L["Nach dem Wechsel der Raid-ID bucht das erste Leitungsmitglied, das online ist, die alte Woche (Abgemeldet und Keine Meldung). Nicht, solange dort noch ein Abend offen ist."],
         get = function() return ns.Automatik and ns.Automatik.WocheAn() end,
         set = function(v) if ns.Automatik then ns.Automatik.WocheSetzen(v) end end })

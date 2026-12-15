@@ -33,6 +33,8 @@ Neu.LISTE = {
         { text = L["Neu: Nach dem Wechsel der Raid-ID bucht die Leitung die alte Woche von selbst (Abgemeldet und Keine Meldung)."], seite = "verteilung" },
         { text = L["Behoben: Bei „Items pro Abend“ zählte der laufende Abend auch ohne Gruppe und nach dem Abschluss doppelt."] },
         { text = L["Neu: Hinweis in der Übersicht, wenn Items von einem Tag ohne abgeschlossenen Abend zählen."] },
+        { text = L["Geändert: Bei „Items pro Abend“ gibt es keinen Wochenabschluss mehr, Fehlen kostet dort nichts."] },
+        { text = L["Geändert: Verständlichere Hinweise zu Wertung, Wochenabschluss und Abgleich."] },
     } },
     { version = "1.1.8", eintraege = {
         { text = L["Neu: Das Minikarten-Symbol läuft über LibDBIcon, Sammel-Addons für Minikarten-Symbole nehmen es jetzt mit auf."], seite = "wuerfeln" },

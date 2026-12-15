@@ -3326,6 +3326,16 @@ fest(tup(Au.WocheFaellig())[1] == "gebucht" or tup(w.clients[1]["ns"].Automatik.
 Au.WocheSetzen(False)
 fest(tup(Au.WocheFaellig())[1] == "aus", "Schalter aus: keine Buchung")
 Au.WocheSetzen(True)
+# Items pro Abend: Fehlen kostet nichts, also keine Woche (Nutzerfund 15.12.2026)
+ns.Fenster.ZeigenAnsicht("einteilung")
+fest(ns.Fenster.WocheBtnSichtbar(), "Punkte-Verfahren: Knopf Woche abschliessen da")
+ns.Verteilung.VerfahrenSetzen("abend")
+ns.Fenster.Aktualisieren()
+fest(not ns.Fenster.WocheBtnSichtbar(), "Items pro Abend: kein Knopf Woche abschliessen")
+fest(tup(Au.WocheFaellig())[1] == "proabend", "Items pro Abend: die Automatik bucht keine Woche")
+ns.Fenster.ZeigenAnsicht("bank")
+fest(not ns.Fenster.WocheBtnSichtbar(), "auch nicht in der Anwesenheit")
+ns.Verteilung.VerfahrenSetzen("zuschlag")
 
 print("== 41. Rueckgabe: Entzaubern loest sie auf, /kl rueckgabe, Spielerdetail zeigt den Gegenstand (Fund im Spiel 17.10.2026) ==")
 L9802 = "|cff1eff00|Hitem:9802::::::::60:::::|h[Ding 9802]|h|r"

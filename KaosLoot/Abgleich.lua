@@ -495,7 +495,7 @@ function Abgleich.Starten()
     -- Ohne Gruppe (oder ohne Recht in der Gruppe): über die Gilde (12.12.2026)
     if not kanal() or not ns.Rolle.Berechtigt(eigenerName()) then
         if Abgleich.UeberGilde() then
-            print(MELDUNG .. L["Abgleich über die Gilde angestoßen. Fehlt etwas, gleicht die Leitung im Hintergrund ab."])
+            print(MELDUNG .. L["Abgleich gestartet. Was dir fehlt, schickt dir die Gildenleitung in den nächsten Minuten."])
             return true
         end
         if not kanal() then return false, L["Du bist in keiner Gruppe."] end

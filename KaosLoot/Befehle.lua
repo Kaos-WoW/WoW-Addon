@@ -502,6 +502,10 @@ befehle["woche"] = function(rest)
         if Fenster.Sichtbar() then Fenster.Aktualisieren() end
         return
     end
+    if ns.Verteilung and ns.Verteilung.ProAbend() then
+        sag(L["Bei „Items pro Abend“ kostet Fehlen nichts. Die Woche muss darum nicht abgeschlossen werden."])
+        return
+    end
     if unter == "ja" or unter == "yes" then
         local v, grund = ns.Anwesenheit.WocheBuchen(datum)
         if not v then sag(ROT .. tostring(grund) .. "|r") return end
