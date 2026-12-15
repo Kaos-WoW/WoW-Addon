@@ -3160,6 +3160,42 @@ fest(not ns.MinimapKnopf.Sichtbar() and g["FairshareDB"]["minimap"]["hide"] is T
 ns.MinimapKnopf.Setzen(True)
 fest(ns.MinimapKnopf.Sichtbar(), "und wieder an (LibDBIcon)")
 
+print("== 40d2. Items pro Abend: der laufende Abend zaehlt nur mit Gruppe und offenem Abend (Nutzerfund 15.12.2026) ==")
+w = gruppe(3)
+cl = w.clients[0]
+ns, lua = cl["ns"], cl["lua"]
+ich = str(w.mitglieder[0]["name"])
+k_ich = str(ns.Kern.Schluessel(ich))
+A = ns.Anwesenheit.Daten()
+heute_ = str(lua.eval('date("%Y-%m-%d", time())'))
+A.abende["t_abend"] = lua.table_from({"id": "t_abend", "datum": heute_, "abgeschlossen": True,
+    "abschluss": lua.table_from({"spieler": lua.table_from({k_ich: lua.table_from({"status": "imRaid"})})})})
+A.aktiverAbend = None
+def heute_hat_mich():
+    return ns.Verteilung.AbendDaten().heute[k_ich] is not None
+lua.execute("__welt.inGruppe = false")
+fest(not heute_hat_mich(), "allein zaehlt kein laufender Abend (vorher: der eigene Name, ein Abend zu viel)")
+lua.execute("__welt.inGruppe = true")
+fest(not heute_hat_mich(), "in der Gruppe, aber ohne offenen Abend: nichts zusaetzlich")
+A.aktiverAbend = lua.table_from({"id": "t_neu", "datum": heute_})
+fest(heute_hat_mich(), "in der Gruppe mit offenem Abend zaehlt er schon mit")
+A.aktiverAbend.abgeschlossen = True
+fest(not heute_hat_mich(), "nach dem Abschluss nicht doppelt")
+A.aktiverAbend = None
+A.abende["t_abend"] = None
+# Items ohne abgeschlossenen Abend werden gemeldet (der Abend kam nicht per Abgleich mit)
+V_ = ns.Verteilung
+V_.VerfahrenSetzen("abend")
+vor2 = int(lua.eval("time()")) - 2 * 86400
+tag2 = str(lua.eval('date("%%Y-%%m-%%d", %d)' % (vor2 - 6 * 3600)))
+w.setze(0, "offen1", {"awardedTo": "Timo", "itemID": 7700, "timestamp": vor2})
+oa = [str(x) for x in V_.OffeneAbende().values()]
+fest(oa == [tag2], "Items ohne abgeschlossenen Abend werden gemeldet (%s)" % oa)
+A.abende["t_zu"] = lua.table_from({"id": "t_zu", "datum": tag2, "abgeschlossen": True})
+fest(len(list(V_.OffeneAbende().values())) == 0, "mit abgeschlossenem Abend nicht mehr")
+A.abende["t_zu"] = None
+w.hist(0)["offen1"] = None
+
 print("== 41. Rueckgabe: Entzaubern loest sie auf, /kl rueckgabe, Spielerdetail zeigt den Gegenstand (Fund im Spiel 17.10.2026) ==")
 L9802 = "|cff1eff00|Hitem:9802::::::::60:::::|h[Ding 9802]|h|r"
 
@@ -5079,6 +5115,7 @@ g["__abend"]("A1_g", str(tag(1)), lua.table_from({
     "leiter kaos": lua.table_from({"status": "imRaid"}), "timo": lua.table_from({"status": "imRaid"}), "lina": lua.table_from({"status": "imRaid"})}))
 g["__abend"]("A2_g", str(tag(8)), lua.table_from({
     "leiter kaos": lua.table_from({"status": "imRaid"}), "timo": lua.table_from({"status": "abgemeldet"}), "lina": lua.table_from({"status": "bank"})}))
+lua.execute("FairshareDB.aktiverAbend = { id = 'laeuft', datum = date('%Y-%m-%d') }")   # der Raid laeuft gerade
 V.VerfahrenSetzen("abend")
 d = ns.Anwesenheit.ZuschlaegeDaten()
 fest(d["abend"] is not None and d["abend"]["abende"]["leiter kaos"] == 2 and d["abend"]["abende"]["timo"] == 1
@@ -5103,6 +5140,7 @@ def reihenfolge(regel):
 fest(reihenfolge("streng")[0] == "Leiter Kaos", "streng: wer heute noch kein Item hat, steht zuerst, auch mit hoeherer Zahl (%s)" % reihenfolge("streng"))
 fest(reihenfolge("aus")[0] != "Leiter Kaos", "aus: nur die Zahl entscheidet (%s)" % reihenfolge("aus"))
 V.RegelSetzen("streng")
+lua.execute("FairshareDB.aktiverAbend = nil")
 
 # Korrektur der Leitung
 k1 = tup(ns.Anwesenheit.KorrekturBuchen("Timo", -1, ""))

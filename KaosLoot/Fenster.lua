@@ -1142,6 +1142,16 @@ local function zeigeListe(H)
         end
         unterzeile:SetText(GELB .. L["Wurf läuft"] .. "|r  " .. (was and (was .. "  ") or "") ..
             GRAU .. "—  " .. string.format(L["%d Haupt · %d Zweit · %d passt · niedrigste Wertung, dann höchster Wurf"], haupt, zweit, passt) .. "|r")
+    elseif ns.Verteilung and ns.Verteilung.ProAbend() and not zustand.beispiel and not zustand.probe
+           and #ns.Verteilung.OffeneAbende() > 0 then
+        -- Items ohne abgeschlossenen Abend: die Wertung ist dann noch nicht richtig
+        local tage = {}
+        for _, t in ipairs(ns.Verteilung.OffeneAbende()) do
+            local y, m, d = t:match("^(%d+)-(%d+)-(%d+)$")
+            tage[#tage + 1] = (d and (d .. "." .. m .. ".")) or t
+        end
+        unterzeile:SetText(GELB .. string.format(L["Wertung unvollständig: Items vom %s ohne abgeschlossenen Abend. Abend abschließen oder abgleichen."],
+            table.concat(tage, ", ")) .. "|r")
     else
         unterzeile:SetText("")
     end

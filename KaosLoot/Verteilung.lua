@@ -158,6 +158,37 @@ local function istWochenbuchung(ab)
     return (ab.woche or tostring(ab.id or ""):match("_wb%d+$") ~= nil) and true or false
 end
 
+--- Tage im Zeitfenster mit Main-Items, zu denen hier kein abgeschlossener Abend liegt (Nutzerfund 15.12.2026:
+--  die Items eines Abends waren per Abgleich da, der Abend selbst nicht; dann zählen die Items, der Abend nicht,
+--  und die Wertung stimmt nicht). Der laufende Abend zählt nicht als offen.
+--  @return Liste der Tage ("JJJJ-MM-TT"), älteste zuerst
+function Verteilung.OffeneAbende(jetzt)
+    jetzt = jetzt or time()
+    local von, vonDatum = Verteilung.FensterVon(jetzt)
+    local A = ns.Anwesenheit.Daten()
+    local da = {}
+    for _, ab in pairs(A.abende or {}) do
+        if ab.abgeschlossen and not istWochenbuchung(ab) and ab.datum then da[tostring(ab.datum)] = true end
+    end
+    local akt = A.aktiverAbend
+    if akt and not akt.abgeschlossen and akt.datum then da[tostring(akt.datum)] = true end
+    local offen, liste = {}, {}
+    local H = (ns.Erfassung and ns.Erfassung.Historie and ns.Erfassung.Historie()) or {}
+    for _, e in pairs(H) do
+        local ts = tonumber(e.timestamp) or 0
+        if Kern.Zaehlt(e) and not e.OS and ts >= von then
+            -- Ein Raid über Mitternacht gehört zum Vortag
+            local tag, vortag = date("%Y-%m-%d", ts), date("%Y-%m-%d", ts - 6 * 3600)
+            if not da[tag] and not da[vortag] and tostring(vortag) >= tostring(vonDatum) and not offen[vortag] then
+                offen[vortag] = true
+                liste[#liste + 1] = vortag
+            end
+        end
+    end
+    table.sort(liste)
+    return liste
+end
+
 --- Sammelt fuer Kern.Bilanz: besuchte Abende je Spieler, Korrekturen im Fenster, den Gildenschnitt und wer jetzt da ist.
 function Verteilung.AbendDaten(jetzt)
     jetzt = jetzt or time()
@@ -195,8 +226,13 @@ function Verteilung.AbendDaten(jetzt)
     local p0 = 0
     if summeAbende > 0 then p0 = items / summeAbende end
 
+    -- Der laufende Abend zählt für alle in der Gruppe schon mit. Nur mit Gruppe und offenem Abend: Allein lieferte
+    -- Rolle.Namen den eigenen Namen, man bekam einen Abend zu viel (Nutzerfund 15.12.2026: 1 Item / 2 Abende = 0,50).
+    -- Nach dem Abschluss steht der Abend schon in `abende`, er darf nicht doppelt zählen.
     local heute = {}
-    if ns.Rolle and ns.Rolle.Namen then
+    local akt = A.aktiverAbend
+    local laeuft = (IsInGroup and IsInGroup()) and akt and not akt.abgeschlossen
+    if laeuft and ns.Rolle and ns.Rolle.Namen then
         for _, n in ipairs(ns.Rolle.Namen()) do
             local k = Kern.Schluessel(n)
             if k then heute[k] = true end

@@ -784,6 +784,7 @@ local EN = {
     ["Ziehen: verschieben"] = "Drag: move",
     ["Symbol an der Minikarte"] = "Minimap icon",
     ["Hinweis auf neue Version"] = "New version notice",
+    ["Wertung unvollständig: Items vom %s ohne abgeschlossenen Abend. Abend abschließen oder abgleichen."] = "Rating incomplete: items from %s without a closed evening. Close the evening or sync.",
     ["Neu: Das Minikarten-Symbol läuft über LibDBIcon, Sammel-Addons für Minikarten-Symbole nehmen es jetzt mit auf."] = "New: the minimap icon uses LibDBIcon, so minimap button collector addons now pick it up.",
     ["Neu: Abgleich über die Gilde für alle: Vergaben, Rücknahmen und Abschlüsse kommen auch ohne Gruppe an; beim Anmelden holt die Leitung Fehlendes nach."] = "New: sync through the guild for everyone: awards, retractions and closed evenings arrive without a group too; after logging in, the leadership fills in anything missing.",
     ["Geändert: Das Kompaktfenster rechnet die Wertung nur noch neu, wenn sich etwas ändert, und braucht so deutlich weniger Leistung."] = "Changed: the compact window only recalculates the rating when something changes, which saves a lot of processing time.",
