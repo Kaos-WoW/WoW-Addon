@@ -856,6 +856,17 @@ local function seiteVerteilung(P)
         werte = { { wert = 0, label = "0" }, { wert = 2, label = "2" }, { wert = 4, label = "4" }, { wert = 6, label = "6" } },
         get = function() return V.Glaettung() end, set = function(v) V.GlaettungSetzen(v) end })
 
+    local kau = karte(P, L["Automatik"],
+        L["Damit die Wertung ohne Klicks stimmt. Ändern lässt sich danach alles: Abend wiedereröffnen, Woche zurücknehmen."])
+    zeile(kau, { art = "schalter", label = L["Abend automatisch abschließen"],
+        beschr = L["Wer den Abend aufgezeichnet hat, schließt ihn ab, sobald der Raid vorbei ist (Gruppe verlassen oder 2 Minuten außerhalb der Instanz). Kommt noch ein Boss, öffnet er sich wieder."],
+        get = function() return ns.Automatik and ns.Automatik.AbendAn() end,
+        set = function(v) if ns.Automatik then ns.Automatik.AbendSetzen(v) end end })
+    zeile(kau, { art = "schalter", label = L["Woche automatisch buchen"],
+        beschr = L["Nach dem Wechsel der Raid-ID bucht das erste Leitungsmitglied, das online ist, die alte Woche (Abgemeldet und Keine Meldung). Nicht, solange dort noch ein Abend offen ist."],
+        get = function() return ns.Automatik and ns.Automatik.WocheAn() end,
+        set = function(v) if ns.Automatik then ns.Automatik.WocheSetzen(v) end end })
+
     local kh = karte(P, L["Heute schon ein Item"],
         L["Gilt in beiden Verfahren. Wer an diesem Abend schon ein Main-Item bekommen hat, steht bei den weiteren Items hinter denen, die noch keins haben."])
     zeile(kh, { geteilt = true, art = "segment", label = L["Regel"], gestapelt = true,

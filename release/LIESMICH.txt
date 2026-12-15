@@ -65,8 +65,11 @@ GRUPPEN UND EINTEILUNG (nur mit Schreibrecht sichtbar)
    erscheint bei den anderen Zielen nicht mehr.
  * Anwesenheit: Gruppe waehlen; eingeteilte Spieler sind standardmaessig
    "Anwesend" (kein Schliessungs-Stress nach Raidende). 3 Knoepfe je Zeile:
-   [Bank/Bench], [Abwesend], [Unent.]. Am Ende "Abend abschliessen".
- * Wochenabschluss: in der Einteilung "Woche abschliessen" (zweimal klicken).
+   [Bank/Bench], [Abwesend], [Unent.]. Der Abend schliesst sich nach dem
+   Raid von selbst ab (seit 1.1.9); "Abend abschliessen" geht weiter von Hand.
+ * Wochenabschluss: bucht die Leitung nach dem Wechsel der Raid-ID von selbst;
+   von Hand in der Einteilung "Woche abschliessen" (zweimal klicken).
+   Beides abschaltbar unter Einstellungen -> Verteilung -> Automatik.
 
 EINSTELLUNGEN UND DATEN TEILEN
  * Aenderungen an geteilten Einstellungen (Gruppen, Raid-ID, Raidkader-Rang,

@@ -21,6 +21,9 @@ local Kern = ns.Kern
 -- =====================================================================
 
 local dbOverride = nil
+-- Automatischer Abschluss (1.1.9): Wer im Raid war, kommt aus dem letzten Bosskampf, nie aus der Gruppe von jetzt
+-- (der Raid kann schon aufgelöst sein).
+local bosslisteErzwingen = false
 
 local function db()
     if dbOverride then
@@ -120,6 +123,28 @@ function Anwesenheit.AktiverAbend(erstellen)
                 offen[feld] = offen[feld] or {}
             end
             return offen
+        end
+    end
+
+    -- Hat die Automatik den Abend dieser Gruppe schon abgeschlossen (Raid kurz verlassen, Reparieren), und es kommt
+    -- noch ein Boss oder eine Markierung: denselben Abend wieder öffnen statt einen zweiten mit gleicher Kennung.
+    if not akt and erstellen then
+        local kennung = Anwesenheit.GruppenKennung(aktiveGruppe)
+        local wieder
+        for _, ab in pairs(d.abende or {}) do
+            if type(ab) == "table" and ab.autoZu and ab.abgeschlossen and not ab.empfangen and not ab.ausgeblendet
+               and abendGruppenKennung(ab) == kennung and (jetzt - (ab.start or 0)) < 14 * 3600
+               and (not wieder or (ab.start or 0) > (wieder.start or 0)) then
+                wieder = ab
+            end
+        end
+        if wieder and Anwesenheit.AbendWiedereroeffnen(wieder.id, "System") and d.aktiverAbend == wieder then
+            for _, feld in ipairs({ "gesehen", "bossListe", "anwesenheit", "teilnehmer", "bank", "unentschuldigt",
+                                    "abgemeldet", "vergessen", "protokoll" }) do
+                wieder[feld] = wieder[feld] or {}
+            end
+            wieder.bosse = wieder.bosse or 0
+            return wieder
         end
     end
 
@@ -327,6 +352,11 @@ function Anwesenheit.BossBuchen(encounterName, encounterID, erfolg, anwesendeMan
     end
 
     abend.bosse = abend.bosse + 1
+    -- Art der Instanz (1.1.9): Fünfer-Instanzen schließt die Automatik nicht ab (nur zum Erproben)
+    if IsInInstance then
+        local okI, _, typ = pcall(IsInInstance)
+        if okI and type(typ) == "string" and abend.instanzTyp ~= "raid" then abend.instanzTyp = typ end
+    end
     local bName = encounterName or string.format(L["Boss %d"], abend.bosse)
 
     local eintrag = {
@@ -1294,7 +1324,7 @@ function Anwesenheit.RaidMenge(abend, items)
     local namen
     if anwesendeOverride then
         namen = anwesendeOverride
-    elseif ns.Rolle and ns.Rolle.Einheiten and not dbOverride then      -- im Prüfstand (Mock-DB): Liste des letzten Bosses
+    elseif not bosslisteErzwingen and ns.Rolle and ns.Rolle.Einheiten and not dbOverride then      -- im Prüfstand (Mock-DB): Liste des letzten Bosses
         namen = anwesendeNamen()
     else
         local b = abend.bossListe and abend.bossListe[#abend.bossListe]
@@ -1610,7 +1640,9 @@ end
 --  @param autorName  Optionaler Name des Schreibers / Leiters
 --  @return ok, vorschau, anzahlZuschlaege (oder nil und Fehlergrund)
 --  @param streng      true: auch als „System“ keine offenen Spieler zulassen (Prüfstand)
-function Anwesenheit.AbendAbschliessen(abend, autorName, streng)
+--  @param automatisch true: Abschluss der Automatik (1.1.9). Im Raid ist, wer beim letzten Boss dabei war; wer
+--                     offen ist, bleibt draußen (kein Abend, kein Zuschlag). Bestraft wird nur, was markiert ist.
+function Anwesenheit.AbendAbschliessen(abend, autorName, streng, automatisch)
     local autor = autorName or ichName()
     if autor ~= "System" and not Anwesenheit.DarfBankVerwalten(autor) and not Anwesenheit.DarfUnentschuldigtVerwalten(autor) then
         return nil, L["Keine Berechtigung (nur Raidleiter oder Gildenleitung)."]
@@ -1622,9 +1654,19 @@ function Anwesenheit.AbendAbschliessen(abend, autorName, streng)
 
     -- Wer weder im Raid noch zugeordnet ist, verhindert den Abschluss. Nur der Prüfstand („System“) darf
     -- offene wie Abgemeldete behandeln.
-    local lax = (autor == "System") and not streng
-    local vorschau, grund = Anwesenheit.AbendVorschau(abend, lax)
+    local lax = (autor == "System") and not streng and not automatisch
+    bosslisteErzwingen = automatisch and true or false
+    local okV, vorschau, grund = pcall(Anwesenheit.AbendVorschau, abend, lax)
+    bosslisteErzwingen = false
+    if not okV then return nil, tostring(vorschau) end
     if not vorschau then return nil, grund end
+    if automatisch then
+        local bleiben = {}
+        for _, p in ipairs(vorschau.spieler) do
+            if p.status ~= "offen" then bleiben[#bleiben + 1] = p end
+        end
+        vorschau.spieler = bleiben
+    end
     local offene = {}
     for _, p in ipairs(vorschau.spieler) do
         if p.status == "offen" then offene[#offene + 1] = p.name end
@@ -1643,6 +1685,8 @@ function Anwesenheit.AbendAbschliessen(abend, autorName, streng)
     abend.buchRev = Kern.BuchRev(abend) + 1
     abend.abgeschlossen = true
     abend.ende = jetzt
+    abend.autoZu = automatisch and true or nil
+    abend.autoWieder = nil
     abend.abschluss = {
         zeit        = jetzt,
         datum       = abend.datum,
@@ -1749,6 +1793,10 @@ function Anwesenheit.AbendWiedereroeffnen(abendId, autorName)
     abend.abgeschlossen = nil
     abend.abschluss = nil
     abend.ausgeblendet = nil
+    -- Nur was die Automatik selbst wieder öffnet (neuer Boss nach dem Abschluss), schließt sie auch wieder.
+    -- Öffnet die Leitung von Hand, bleibt der Abend offen, bis sie ihn abschließt.
+    abend.autoWieder = (autor == "System") and abend.autoZu or nil
+    abend.autoZu = nil
     d.aktiverAbend = abend
 
     Anwesenheit.BuchVerteilen({ "a:" .. tostring(abend.id) .. "@" .. abend.buchRev })
@@ -1783,6 +1831,8 @@ local function wochenId(montag, k) return string.format("%s_wb%d", montag, k) en
 local function istWochenbuchung(ab)
     return (ab.woche or tostring(ab.id or ""):match("_wb%d+$") ~= nil) and true or false
 end
+Anwesenheit.IstWochenbuchung = istWochenbuchung
+Anwesenheit.AbendGruppenKennung = abendGruppenKennung
 
 --- Die Vorschau der Woche: wer wird gebucht, mit welchem Schnitt. Nichts wird verändert.
 --  @return Tabelle { montag, n, schnitte = {…}, abgemeldet = { Namen }, keineMeldung = { Namen } } oder nil und ein Grund

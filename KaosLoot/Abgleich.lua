@@ -839,9 +839,30 @@ end
 
 --- Ein anderes Leitungsmitglied gleicht schon mit diesem Mitglied ab.
 function Abgleich.AnspruchEmpfangen(rest, sender)
+    if Kern.GleicherSpieler(sender, eigenerName()) then return end      -- die eigene Ankündigung kommt zurück
     if not (ns.Konfig and ns.Konfig.Darf and ns.Konfig.Darf(sender)) then return end
     local k = tostring(rest):match("^([^;]+)")
-    if k then Leitung.anspruch[k] = time() end
+    if k then
+        Leitung.anspruch[k] = time()
+        Leitung.anspruchVon = Leitung.anspruchVon or {}
+        Leitung.anspruchVon[k] = Kern.Schluessel(sender)
+    end
+end
+
+--- Wer hat `k` zuletzt angekündigt (Schlüssel), oder nil.
+function Abgleich.AnspruchVon(k)
+    return Leitung.anspruchVon and Leitung.anspruchVon[k] or nil
+end
+
+--- Allgemeine Ankündigung in der Gilde (1.1.9, z. B. „w_<Woche>“: ich buche diese Woche), damit es nur einer tut.
+function Abgleich.AnspruchSenden(k)
+    if type(k) ~= "string" or k == "" or k:find("[;%c]") then return end
+    if gildeAn() then einreihen("C;" .. k, "GUILD") end
+end
+
+--- Sekunden seit ein ANDERER zuletzt `k` angekündigt hat (sehr groß, wenn nie).
+function Abgleich.AnspruchAlter(k)
+    return time() - (Leitung.anspruch[k] or 0)
 end
 
 local function beaconSenden()

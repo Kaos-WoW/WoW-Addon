@@ -3196,6 +3196,126 @@ fest(len(list(V_.OffeneAbende().values())) == 0, "mit abgeschlossenem Abend nich
 A.abende["t_zu"] = None
 w.hist(0)["offen1"] = None
 
+print("== 40d3. Automatik: Abend schliesst sich selbst ab, Woche wird gebucht (Nutzerwunsch 15.12.2026) ==")
+w = gruppe(3)
+w.ereignis("PLAYER_ENTERING_WORLD")
+w.weiter(15)
+cl = w.clients[0]
+ns, lua = cl["ns"], cl["lua"]
+Au = ns.Automatik
+A = ns.Anwesenheit.Daten()
+namen3 = lt(lua, ["Leiter Kaos", "Timo", "Lina"])
+ns.Anwesenheit.BossBuchen("Boss A", 901, True, namen3)
+ab = A.aktiverAbend
+aid = str(ab.id)
+fest(str(ab.instanzTyp) == "raid", "die Art der Instanz wird beim Boss gemerkt")
+fest(Au.AbendePruefen() == 0, "im Raid und in der Instanz: nichts")
+lua.execute("__alt_IsInInstance = IsInInstance; IsInInstance = function() return false end")
+fest(Au.AbendePruefen() == 0, "gerade erst draussen: noch nicht")
+w.weiter(125, 1)
+Au.AbendePruefen()
+fest(A.abende[aid] is not None and A.abende[aid].abgeschlossen is True, "2 Minuten ausserhalb der Instanz: abgeschlossen")
+fest(A.abende[aid].autoZu is True and str(A.abende[aid].abschluss.autor) == "System", "als Automatik vermerkt")
+fest(A.aktiverAbend is None, "kein laufender Abend mehr")
+sp = A.abende[aid].abschluss.spieler
+fest(sp[str(ns.Kern.Schluessel("Timo"))] is not None and str(sp[str(ns.Kern.Schluessel("Timo"))].status) == "imRaid",
+     "wer beim letzten Boss dabei war, ist im Raid")
+w.weiter(15)
+A1 = w.clients[1]["ns"].Anwesenheit.Daten()
+fest(A1.abende[aid] is not None and A1.abende[aid].abgeschlossen is True, "der Abschluss kommt live bei den anderen an")
+# Noch ein Boss: derselbe Abend oeffnet sich wieder
+lua.execute("IsInInstance = __alt_IsInInstance")
+rev1 = int(ns.Kern.BuchRev(A.abende[aid]))
+ns.Anwesenheit.BossBuchen("Boss B", 902, True, namen3)
+fest(A.aktiverAbend is not None and str(A.aktiverAbend.id) == aid, "ein weiterer Boss oeffnet denselben Abend wieder")
+fest(int(A.aktiverAbend.bosse) == 2 and A.aktiverAbend.autoWieder is True, "mit beiden Bossen, von der Automatik geoeffnet")
+fest(int(ns.Kern.BuchRev(A.aktiverAbend)) == rev1 + 1, "Revision steigt (Wiedereroeffnen geht an alle)")
+# Gruppe verlassen: nach 30 Sekunden zu
+lua.execute("__welt.inGruppe = false")
+Au.AbendePruefen()
+w.weiter(35, 1)
+Au.AbendePruefen()
+fest(A.abende[aid].abgeschlossen is True, "Gruppe verlassen: nach 30 Sekunden wieder abgeschlossen")
+lua.execute("__welt.inGruppe = true")
+# Von Hand wiedereroeffnet: die Automatik laesst ihn offen
+ok_w = ns.Anwesenheit.AbendWiedereroeffnen(aid, "Leiter Kaos")
+lua.execute("__welt.inGruppe = false")
+Au.AbendePruefen()
+w.weiter(40, 1)
+fest(Au.AbendePruefen() == 0 and not A.aktiverAbend.abgeschlossen, "von Hand geoeffnet: bleibt offen")
+lua.execute("__welt.inGruppe = true")
+ns.Anwesenheit.AbendAbschliessen(None, "Leiter Kaos")
+# Ein alter, nie abgeschlossener Abend (vor dem Update): sofort
+jetzt = int(lua.eval("time()"))
+A.abende["alt_ab"] = lt(lua, {"id": "alt_ab", "datum": "2023-11-10", "start": jetzt - 7 * 3600, "bosse": 2,
+    "bossListe": [{"name": "X", "zeit": jetzt - 7 * 3600, "anwesende": ["Timo", "Lina"]}],
+    "anwesenheit": {"timo": 2, "lina": 2}, "teilnehmer": {}, "gesehen": {}})
+A.abende["fuenfer"] = lt(lua, {"id": "fuenfer", "datum": "2023-11-11", "start": jetzt - 7 * 3600, "bosse": 1,
+    "instanzTyp": "party", "bossListe": [{"name": "Y", "zeit": jetzt - 7 * 3600, "anwesende": ["Timo"]}],
+    "anwesenheit": {"timo": 1}, "teilnehmer": {}, "gesehen": {}})
+A.abende["fremd"] = lt(lua, {"id": "fremd", "datum": "2023-11-11", "start": jetzt - 7 * 3600, "bosse": 1,
+    "empfangen": True, "anwesenheit": {}, "teilnehmer": {}, "gesehen": {}})
+Au.AbendePruefen()
+fest(A.abende["alt_ab"].abgeschlossen is True, "alter offener Abend wird sofort abgeschlossen")
+fest(not A.abende["fuenfer"].abgeschlossen, "Fuenfer-Instanz bleibt offen")
+fest(not A.abende["fremd"].abgeschlossen, "empfangener Abend wird nie angefasst")
+# Schalter aus
+Au.AbendSetzen(False)
+A.abende["alt2"] = lt(lua, {"id": "alt2", "datum": "2023-11-12", "start": jetzt - 7 * 3600, "bosse": 1,
+    "bossListe": [{"name": "Z", "zeit": jetzt - 7 * 3600, "anwesende": ["Timo"]}],
+    "anwesenheit": {"timo": 1}, "teilnehmer": {}, "gesehen": {}})
+fest(Au.AbendePruefen() == 0 and not A.abende["alt2"].abgeschlossen, "Schalter aus: nichts")
+Au.AbendSetzen(True)
+A.abende["alt2"] = None
+
+# Woche: nach dem ID-Wechsel bucht einer, und nur einmal
+Au.WOCHE_NACH_WECHSEL = 0
+gebucht = []
+for k in range(2):
+    nsk = w.clients[k]["ns"]
+    nsk.Automatik.WOCHE_NACH_WECHSEL = 0
+    nsk.Gruppen.EinteilungDarf = w.clients[k]["lua"].eval("function() return true end")
+    nsk.Konfig.Darf = w.clients[k]["lua"].eval("function() return true end")
+    nsk.Anwesenheit.WocheVorschau = w.clients[k]["lua"].eval("function() return { abgemeldet = {}, keineMeldung = {}, n = 1, schnitte = {0} } end")
+    def mach(k=k):
+        def f(datum, autor):
+            gebucht.append((k, str(datum)))
+            Ak = w.clients[k]["ns"].Anwesenheit.Daten()
+            mon = str(w.clients[k]["ns"].Anwesenheit.WochenTage(datum)[1])
+            Ak.abende[mon + "_wb1"] = w.clients[k]["lua"].table_from({"id": mon + "_wb1", "abgeschlossen": True, "woche": True})
+            return w.clients[k]["lua"].table_from({"abgemeldet": w.clients[k]["lua"].table_from([]),
+                "keineMeldung": w.clients[k]["lua"].table_from([]), "gebucht": 0})
+        return f
+    nsk.Anwesenheit.WocheBuchen = mach()
+vt, mon = Au.WocheFaellig()
+fest(vt is not None, "die vorige Woche ist faellig (%s)" % (mon,))
+A.abende["alt_ab"].datum = str(vt)
+A.abende["alt_ab"].abgeschlossen = None
+A.abende["alt_ab"].autoZu = None
+A.abende["alt_ab"].buchRev = None
+fest(tup(Au.WocheFaellig())[1] == "offen", "mit offenem Abend in der Woche: noch nicht")
+A.abende["alt_ab"].abgeschlossen = True
+w.clients[0]["ns"].Automatik.WochePruefen()
+w.clients[1]["ns"].Automatik.WochePruefen()
+w.weiter(75, 0.5)
+fest(len(gebucht) == 1, "genau ein Leitungsmitglied bucht die Woche (%s)" % gebucht)
+# Gleichstand: beide kuendigen in derselben Sekunde an, der kleinere Name bucht
+gebucht[:] = []
+for k in range(2):
+    Ak = w.clients[k]["ns"].Anwesenheit.Daten()
+    Ak.abende[str(mon) + "_wb1"] = None
+    w.clients[k]["lua"].execute("math.random = function() return 0 end")
+w.weiter(950, 5)   # die Ankuendigung der ersten Runde laeuft ab
+w.clients[0]["ns"].Automatik.WochePruefen()
+w.clients[1]["ns"].Automatik.WochePruefen()
+w.weiter(20, 0.5)
+fest(len(gebucht) == 1 and gebucht[0][0] == 0, "gleichzeitig angekuendigt: der kleinere Name bucht (%s)" % gebucht)
+fest(tup(Au.WocheFaellig())[1] == "gebucht" or tup(w.clients[1]["ns"].Automatik.WocheFaellig())[1] == "gebucht",
+     "danach gilt sie als gebucht")
+Au.WocheSetzen(False)
+fest(tup(Au.WocheFaellig())[1] == "aus", "Schalter aus: keine Buchung")
+Au.WocheSetzen(True)
+
 print("== 41. Rueckgabe: Entzaubern loest sie auf, /kl rueckgabe, Spielerdetail zeigt den Gegenstand (Fund im Spiel 17.10.2026) ==")
 L9802 = "|cff1eff00|Hitem:9802::::::::60:::::|h[Ding 9802]|h|r"
 

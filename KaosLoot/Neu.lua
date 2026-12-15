@@ -28,6 +28,12 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 
 -- Neueste Version zuerst. Gezeigt werden alle Abschnitte, das „!“ gilt nur für den ersten.
 Neu.LISTE = {
+    { version = "1.1.9", eintraege = {
+        { text = L["Neu: Der Abend schließt sich von selbst ab, sobald der Raid vorbei ist. Die Wertung stimmt ohne Klick; kommt noch ein Boss, öffnet er sich wieder."], seite = "verteilung" },
+        { text = L["Neu: Nach dem Wechsel der Raid-ID bucht die Leitung die alte Woche von selbst (Abgemeldet und Keine Meldung)."], seite = "verteilung" },
+        { text = L["Behoben: Bei „Items pro Abend“ zählte der laufende Abend auch ohne Gruppe und nach dem Abschluss doppelt."] },
+        { text = L["Neu: Hinweis in der Übersicht, wenn Items von einem Tag ohne abgeschlossenen Abend zählen."] },
+    } },
     { version = "1.1.8", eintraege = {
         { text = L["Neu: Das Minikarten-Symbol läuft über LibDBIcon, Sammel-Addons für Minikarten-Symbole nehmen es jetzt mit auf."], seite = "wuerfeln" },
         { text = L["Neu: Abgleich über die Gilde für alle: Vergaben, Rücknahmen und Abschlüsse kommen auch ohne Gruppe an; beim Anmelden holt die Leitung Fehlendes nach."], seite = "wuerfeln" },
