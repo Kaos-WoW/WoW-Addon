@@ -650,10 +650,7 @@ end
 --- Questgegenstand? (Gegenstandsklasse 12) Im Dialog steht dann „Ohne Wertung“ an, und er
 --  wird auch unter der Qualitätsschwelle angeboten (Nutzerwunsch 10.12.2026).
 local function istQuestGegenstand(link)
-    local f = rawget(_G, "GetItemInfoInstant")
-    if type(f) ~= "function" then return false end
-    local ok, _, _, _, _, _, klasse = pcall(f, link)
-    return ok and klasse == 12
+    return ns.Erfassung.IstQuestGegenstand(link)       -- Tier-Marken nicht (17.12.2026)
 end
 
 local function beuteZaehlt(e)

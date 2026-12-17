@@ -709,8 +709,38 @@ function Erfassung.OhneWertung(link)
     return true
 end
 
---- Questgegenstand (Gegenstandsklasse 12)? Ohne Auskunft des Clients: nein.
+-- Tier-Marken (Nutzerwunsch 17.12.2026): Sie werden gegen ein Set-Teil eingetauscht und zählen wie ein normales
+-- Item. Sie sind nicht anlegbar und können als Questgegenstand geführt sein; ohne diese Ausnahme gingen sie
+-- „ohne Wertung“ raus oder galten nach einer Entzauber-Vergabe als Material.
+-- Tier 1 (Forever, „Corrupted … of the Warden/Sentinel/Harbinger“): Kopf, Schultern, Brust, Hände, Beine, Füße.
+local TIER_MARKEN = {}
+for id = 279024, 279042 do TIER_MARKEN[id] = true end
+TIER_MARKEN[279027] = nil      -- liegt im Bereich, ist aber keine Marke
+
+--- Eine Tier-Marke? Bekannte Nummern, sonst ein epischer Gegenstand der Klasse Verschiedenes/Plunder (15/0):
+--  So sehen Tier-Marken aus; anderes Episches dieser Art gibt es im Raid nicht.
+function Erfassung.IstTierMarke(link)
+    local id = nummer(link)
+    if id and TIER_MARKEN[id] then return true end
+    local f = rawget(_G, "GetItemInfoInstant")
+    if type(f) ~= "function" or not link then return false end
+    local ok, _, _, _, _, _, klasse, unter = pcall(f, link)
+    if not (ok and klasse == 15 and unter == 0) then return false end
+    local q = tonumber(tostring(link):match("|cnIQ(%d+):"))
+    if not q then
+        local CI = rawget(_G, "C_Item")
+        local g = (CI and CI.GetItemInfo) or rawget(_G, "GetItemInfo")
+        if type(g) == "function" then
+            local ok2, _, _, q2 = pcall(g, link)
+            if ok2 and type(q2) == "number" then q = q2 end
+        end
+    end
+    return (q ~= nil and q >= 4) and true or false
+end
+
+--- Questgegenstand (Gegenstandsklasse 12)? Ohne Auskunft des Clients: nein. Tier-Marken nie.
 function Erfassung.IstQuestGegenstand(link)
+    if Erfassung.IstTierMarke(link) then return false end
     local f = rawget(_G, "GetItemInfoInstant")
     if type(f) ~= "function" then return false end
     local ok, _, _, _, _, _, klasse = pcall(f, link)
@@ -794,6 +824,7 @@ end
 --- Ist diese Beute das Material aus einer Entzauberung? Wer kürzlich etwas zum Entzaubern bekam und
 --  einen nicht anlegbaren Gegenstand erhält, oder ein Verzauberungs-Reagenz (Klasse 7, Unterklasse 12).
 function Erfassung.EntzauberMaterial(wer, was)
+    if Erfassung.IstTierMarke(was) then return false end
     local f = rawget(_G, "GetItemInfoInstant")
     local ok, ort, klasse, unter = false, nil, nil, nil
     if type(f) == "function" then

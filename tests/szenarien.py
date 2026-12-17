@@ -3055,6 +3055,22 @@ g["__ein"] = lua.eval("""{
 }""")
 r = tup3(ns.Kern.Zusammenfuehren(g["__h"], g["__a"], g["__ein"], 15))
 fest(r[0] == 1 and r[1] == 1, "Abgleich: Linas Eintrag binnen 3 s nach Timos ist neu, Timos zweiter ist doppelt (%s)" % (r[:2],))
+# Tier-Marken zaehlen wie normale Items, auch wenn der Client sie als Questgegenstand fuehrt (Nutzerwunsch 17.12.2026)
+lua.execute("GetItemInfoInstant = function(l) local id = tonumber(tostring(l):match('item:(%d+)')) "
+            "if id == 7400 or id == 279031 then return id, 'Quest', 'x', '', 1, 12, 0 end "
+            "if id == 288888 then return id, 'Misc', 'x', '', 1, 15, 0 end return id, 'Armor', 'x', 'INVTYPE_HEAD', 1, 4, 1 end")
+MARKE = "|cnIQ4:|Hitem:279031::::::::60:::::|h[Verderbter Helm des Hueters]|h|r"
+fest(ns.Erfassung.IstTierMarke(MARKE) and not ns.Erfassung.IstQuestGegenstand(MARKE), "Tier-Marke erkannt, kein Questgegenstand")
+fest(ns.Erfassung.IstTierMarke("|cnIQ4:|Hitem:288888::::::::60:::::|h[Kuenftige Marke]|h|r"), "unbekannte epische Plunder-Marke (15/0) gilt auch als Tier-Marke")
+fest(not ns.Erfassung.IstTierMarke("|cnIQ3:|Hitem:288888::::::::60:::::|h[x]|h|r") and not ns.Erfassung.IstTierMarke(EULE),
+     "blauer Plunder und Questgegenstaende sind keine Tier-Marken")
+haupt_vor = {str(e["name"]): int(e["haupt"]) for e in tup(ns.Kern.Bilanz(ns.Erfassung.Historie(), 0))[0].values()}.get("Timo", 0)
+ns.Erfassung.Entzaubert("Timo", "|cnIQ4:|Hitem:8103::::::::60:::::|h[Schwert]|h|r")   # Timo bekam kurz vorher etwas zum Entzaubern
+g["__ereignis"]("CHAT_MSG_LOOT", "Timo receives loot: " + MARKE + ".")
+mk = [(k, v) for k, v in w.hist(0).items() if v["itemID"] == 279031]
+fest(len(mk) == 1 and str(mk[0][1]["awardedTo"]) == "Timo", "Tier-Marke aus der Beutemeldung: normal eingetragen, auch nach Entzaubern (%s)" % [str(k) for k, _ in mk])
+fest({str(e["name"]): int(e["haupt"]) for e in tup(ns.Kern.Bilanz(ns.Erfassung.Historie(), 0))[0].values()}.get("Timo", 0) == haupt_vor + 1,
+     "die Tier-Marke zaehlt Timo als Main-Item")
 lua.execute("GetItemInfoInstant = nil")
 
 print("== 40e. Kompaktfenster rechnet nur bei Aenderungen neu (Optimierung 12.12.2026) ==")
