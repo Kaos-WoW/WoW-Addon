@@ -45,6 +45,20 @@ Automatik.WOCHE_NACH_WECHSEL = 6 * 3600
 Automatik.TAKT = 15
 Automatik.RUECKFALL = 15 * 60       -- Leitung: so lange auf den Abschluss des Aufzeichners warten
 Automatik.NACH_LOGIN = 180          -- nach dem Anmelden erst den Abgleich abwarten
+-- Nutzerfund 17.12.2026: Die Automatik schloss alte, liegengebliebene Abende anderer ab (1 Boss mit 7 Spielern,
+-- vor 1.1.9 aufgezeichnet) und verteilte sie; die Gilde hatte so 5 Abende statt 3. Darum nur echte Raids.
+Automatik.MIN_SPIELER = 10
+
+--- Wie viele waren beim letzten Boss dabei?
+function Automatik.Spielerzahl(ab)
+    local liste = type(ab) == "table" and ab.bossListe
+    local b = type(liste) == "table" and liste[#liste]
+    local n = 0
+    if b and type(b.anwesende) == "table" then
+        for _ in pairs(b.anwesende) do n = n + 1 end
+    end
+    return n
+end
 
 local function sv()
     FairshareDB = FairshareDB or {}
@@ -99,7 +113,8 @@ function Automatik.Kandidat(ab, jetzt)
     local A = ns.Anwesenheit
     if type(ab) ~= "table" or ab.abgeschlossen or ab.empfangen or ab.ausgeblendet then return false end
     if A.IstWochenbuchung(ab) or (tonumber(ab.bosse) or 0) <= 0 then return false end
-    if ab.instanzTyp == "party" then return false end                 -- Fünfer-Instanz: nur zum Erproben
+    if ab.instanzTyp ~= "raid" then return false end                  -- Fünfer-Instanz, oder vor 1.1.9 aufgezeichnet
+    if Automatik.Spielerzahl(ab) < Automatik.MIN_SPIELER then return false end -- kleine Gruppe, kein Gildenraid
     if Kern.BuchRev(ab) > 0 and not ab.autoWieder then return false end -- von Hand geöffnet: bleibt offen
     if (jetzt or time()) - (tonumber(ab.start) or 0) > Automatik.MAX_ALTER then return false end
     return true
@@ -388,6 +403,10 @@ function Automatik.Status(jetzt)
         local text
         if ab.instanzTyp == "party" then
             text = L["Abend vom %s (%d Bosse): Fünfer-Instanz, bleibt offen."]
+        elseif ab.instanzTyp ~= "raid" then
+            text = L["Abend vom %s (%d Bosse): vor 1.1.9 aufgezeichnet, bitte von Hand abschließen."]
+        elseif Automatik.Spielerzahl(ab) < Automatik.MIN_SPIELER then
+            text = L["Abend vom %s (%d Bosse): weniger als 10 Spieler, kein Gildenraid. Bleibt offen."]
         elseif Kern.BuchRev(ab) > 0 and not ab.autoWieder then
             text = L["Abend vom %s (%d Bosse): von Hand wiedereröffnet, bitte von Hand abschließen."]
         elseif jetzt - (tonumber(ab.start) or 0) > Automatik.MAX_ALTER then

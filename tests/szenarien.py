@@ -3198,7 +3198,8 @@ ich = str(w.mitglieder[0]["name"])
 k_ich = str(ns.Kern.Schluessel(ich))
 A = ns.Anwesenheit.Daten()
 heute_ = str(lua.eval('date("%Y-%m-%d", time())'))
-A.abende["t_abend"] = lua.table_from({"id": "t_abend", "datum": heute_, "abgeschlossen": True,
+gestern_ = str(lua.eval('date("%Y-%m-%d", time() - 86400)'))
+A.abende["t_abend"] = lua.table_from({"id": "t_abend", "datum": gestern_, "abgeschlossen": True,
     "abschluss": lua.table_from({"spieler": lua.table_from({k_ich: lua.table_from({"status": "imRaid"})})})})
 A.aktiverAbend = None
 def heute_hat_mich():
@@ -3212,6 +3213,15 @@ fest(heute_hat_mich(), "in der Gruppe mit offenem Abend zaehlt er schon mit")
 A.aktiverAbend.abgeschlossen = True
 fest(not heute_hat_mich(), "nach dem Abschluss nicht doppelt")
 A.aktiverAbend = None
+# Derselbe Tag zweimal abgeschlossen (Aufzeichner und Mitspieler mit anderer Gruppe, Nutzerfund 17.12.2026): ein Abend
+A.abende["t_abend"].datum = heute_
+A.abende["t_doppelt"] = lua.table_from({"id": "t_doppelt", "datum": heute_, "abgeschlossen": True,
+    "abschluss": lua.table_from({"spieler": lua.table_from({k_ich: lua.table_from({"status": "imRaid"})})})})
+fest(ns.Verteilung.AbendDaten().abende[k_ich] == 1, "zwei Abschluesse am selben Tag zaehlen als ein Abend")
+A.aktiverAbend = lua.table_from({"id": "t_neu2", "datum": heute_})
+fest(not heute_hat_mich(), "und der laufende Abend desselben Tages kommt nicht noch dazu")
+A.aktiverAbend = None
+A.abende["t_doppelt"] = None
 A.abende["t_abend"] = None
 # Items ohne abgeschlossenen Abend werden gemeldet (der Abend kam nicht per Abgleich mit)
 V_ = ns.Verteilung
@@ -3228,6 +3238,7 @@ w.hist(0)["offen1"] = None
 
 print("== 40d3. Automatik: Abend schliesst sich selbst ab, Woche wird gebucht (Nutzerwunsch 15.12.2026) ==")
 w = gruppe(3)
+for cl in w.clients: cl["ns"].Automatik.MIN_SPIELER = 0          # die Szenarien rechnen mit 3 Spielern
 w.ereignis("PLAYER_ENTERING_WORLD")
 fest(w.clients[0]["ns"].Automatik.AbendePruefen() == 0, "gleich nach dem Anmelden: nichts (erst den Abgleich abwarten)")
 w.weiter(185, 1)
@@ -3281,7 +3292,7 @@ lua.execute("__welt.inGruppe = true")
 ns.Anwesenheit.AbendAbschliessen(None, "Leiter Kaos")
 # Ein alter, nie abgeschlossener Abend (vor dem Update): sofort
 jetzt = int(lua.eval("time()"))
-A.abende["alt_ab"] = lt(lua, {"id": "alt_ab", "datum": "2023-11-10", "start": jetzt - 7 * 3600, "bosse": 2,
+A.abende["alt_ab"] = lt(lua, {"id": "alt_ab", "datum": "2023-11-10", "start": jetzt - 7 * 3600, "bosse": 2, "instanzTyp": "raid",
     "bossListe": [{"name": "X", "zeit": jetzt - 7 * 3600, "anwesende": ["Timo", "Lina"]}],
     "anwesenheit": {"timo": 2, "lina": 2}, "teilnehmer": {}, "gesehen": {}})
 A.abende["fuenfer"] = lt(lua, {"id": "fuenfer", "datum": "2023-11-11", "start": jetzt - 7 * 3600, "bosse": 1,
@@ -3289,8 +3300,20 @@ A.abende["fuenfer"] = lt(lua, {"id": "fuenfer", "datum": "2023-11-11", "start": 
     "anwesenheit": {"timo": 1}, "teilnehmer": {}, "gesehen": {}})
 A.abende["fremd"] = lt(lua, {"id": "fremd", "datum": "2023-11-11", "start": jetzt - 7 * 3600, "bosse": 1,
     "empfangen": True, "anwesenheit": {}, "teilnehmer": {}, "gesehen": {}})
+A.abende["ohne_typ"] = lt(lua, {"id": "ohne_typ", "datum": "2023-11-09", "start": jetzt - 7 * 3600, "bosse": 1,
+    "bossListe": [{"name": "Z", "zeit": jetzt - 7 * 3600, "anwesende": ["Timo", "Lina"]}],
+    "anwesenheit": {"timo": 1, "lina": 1}, "teilnehmer": {}, "gesehen": {}})
+A.abende["klein"] = lt(lua, {"id": "klein", "datum": "2023-11-08", "start": jetzt - 7 * 3600, "bosse": 1, "instanzTyp": "raid",
+    "bossListe": [{"name": "Z", "zeit": jetzt - 7 * 3600, "anwesende": ["Timo", "Lina"]}],
+    "anwesenheit": {"timo": 1, "lina": 1}, "teilnehmer": {}, "gesehen": {}})
+Au.MIN_SPIELER = 10
+fest(not Au.Kandidat(A.abende["klein"]), "weniger als 10 Spieler beim letzten Boss: kein Gildenraid, bleibt offen")
+Au.MIN_SPIELER = 0
 Au.AbendePruefen()
 fest(A.abende["alt_ab"].abgeschlossen is True, "alter offener Abend wird sofort abgeschlossen")
+fest(not A.abende["ohne_typ"].abgeschlossen, "vor 1.1.9 aufgezeichnet (ohne Instanzart): bleibt offen (Nutzerfund 17.12.2026)")
+A.abende["ohne_typ"] = None
+A.abende["klein"] = None
 fest(not A.abende["fuenfer"].abgeschlossen, "Fuenfer-Instanz bleibt offen")
 fest(not A.abende["fremd"].abgeschlossen, "empfangener Abend wird nie angefasst")
 # Diagnose /kl automatik
@@ -3373,6 +3396,7 @@ def leitungswelt():
     w = gruppe(3)
     for cl in w.clients:
         cl["ns"].Konfig.Darf = cl["lua"].eval('function(n) n = tostring(n or "") return n:find("Leiter") ~= nil or n:find("Timo") ~= nil end')
+        cl["ns"].Automatik.MIN_SPIELER = 0
     w.ereignis("PLAYER_ENTERING_WORLD")
     w.weiter(185, 1)
     return w
@@ -3431,6 +3455,32 @@ cl2["g"]["__ereignis"]("BOSS_KILL", 999, "Boss X")
 fest(cl2["ns"].Anwesenheit.Daten().aktiverAbend is None, "ein Mitglied ohne Leitung schreibt keine Bosskaempfe mit")
 w.clients[0]["g"]["__ereignis"]("BOSS_KILL", 999, "Boss X")
 fest(w.clients[0]["ns"].Anwesenheit.Daten().aktiverAbend is not None, "(Gegenprobe: der Pluendermeister schreibt ihn auf)")
+
+print("== 40d5. Abend streichen, der kein Gildenraid war (Nutzerfund 17.12.2026) ==")
+w = leitungswelt()
+boss_alle(w, 7)
+draussen(w)
+w.weiter(31 * 60, 1)
+fest(geschlossene(w, 0) == 1 and geschlossene(w, 1) == 1, "Abend bei beiden abgeschlossen")
+ab0 = [a for a in w.clients[0]["ns"].Anwesenheit.Daten().abende.values() if a.abgeschlossen][0]
+datum = str(ab0.datum)
+k_timo = str(w.clients[1]["ns"].Kern.Schluessel("Timo"))
+vor1 = w.clients[1]["ns"].Verteilung.AbendDaten().abende[k_timo] or 0
+akt_vor = w.clients[0]["ns"].Anwesenheit.Daten().aktiverAbend
+sl0 = w.clients[0]["g"]["SlashCmdList"]["FAIRSHARE"]
+w.clients[0]["lua"].execute("__ausgabe = {}")
+sl0("abschluss streichen " + datum)
+fest(any("gestrichen" in str(x) for x in w.clients[0]["g"]["__ausgabe"].values()), "Meldung: gestrichen")
+w.weiter(10, 1)
+fest(geschlossene(w, 0) == 0 and geschlossene(w, 1) == 0, "bei beiden nicht mehr abgeschlossen")
+fest((w.clients[1]["ns"].Verteilung.AbendDaten().abende[k_timo] or 0) == vor1 - 1, "der Abend zaehlt beim Mitspieler nicht mehr")
+fest(w.clients[0]["ns"].Anwesenheit.Daten().aktiverAbend == akt_vor, "der gestrichene Abend wird nicht der aktive Abend")
+d_, m_ = datum[8:10], datum[5:7]
+w.clients[0]["lua"].execute("__ausgabe = {}")
+sl0("abschluss streichen %s.%s." % (d_, m_))
+fest(any("Kein abgeschlossener Abend" in str(x) for x in w.clients[0]["g"]["__ausgabe"].values()), "TT.MM. wird verstanden; noch einmal: nichts mehr da")
+w.weiter(31 * 60, 1)
+fest(geschlossene(w, 1) == 0, "die Automatik schliesst ihn nicht wieder ab")
 
 print("== 41. Rueckgabe: Entzaubern loest sie auf, /kl rueckgabe, Spielerdetail zeigt den Gegenstand (Fund im Spiel 17.10.2026) ==")
 L9802 = "|cff1eff00|Hitem:9802::::::::60:::::|h[Ding 9802]|h|r"

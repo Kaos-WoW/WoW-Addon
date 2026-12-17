@@ -1821,6 +1821,34 @@ function Anwesenheit.AbendWiedereroeffnen(abendId, autorName)
     return true, abend
 end
 
+--- Einen Abend streichen, der kein Gildenraid war (Nutzerfund 17.12.2026: 1 Boss mit 7 Spielern, von der Automatik
+--  eines Mitspielers abgeschlossen). Wie Wiedereröffnen, also bei allen wieder offen und ohne Wertung, aber er wird
+--  nicht der aktive Abend und steht hier nicht mehr in der Liste. @param datum JJJJ-MM-TT
+--  @return Zahl der gestrichenen Abende, oder nil und ein Grund
+function Anwesenheit.AbendStreichen(datum)
+    local d = db()
+    local liste = {}
+    for id, ab in pairs(d.abende or {}) do
+        if type(ab) == "table" and ab.abgeschlossen and ab.datum == datum and not Anwesenheit.IstWochenbuchung(ab) then
+            liste[#liste + 1] = id
+        end
+    end
+    if #liste == 0 then return nil, L["Kein abgeschlossener Abend an diesem Tag."] end
+    local vorher = d.aktiverAbend
+    local n = 0
+    for _, id in ipairs(liste) do
+        local ok, grund = Anwesenheit.AbendWiedereroeffnen(id)
+        if not ok then
+            d.aktiverAbend = vorher
+            return nil, grund
+        end
+        d.abende[id].ausgeblendet = true
+        n = n + 1
+    end
+    d.aktiverAbend = vorher
+    return n
+end
+
 -- =====================================================================
 --  Wochenabschluss: Abgemeldete und „Keine Meldung“ (Entscheid 18.10.2026)
 --

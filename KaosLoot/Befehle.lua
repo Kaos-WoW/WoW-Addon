@@ -49,6 +49,7 @@ local function hilfe()
     print(L["  |cffffff78/kl gruppe|r       – Kader und Raidgruppen (|cffffff78gruppe hilfe|r)"])
     print(L["  |cffffff78/kl anwesenheit|r  – Anwesenheit und Bosskämpfe des heutigen Abends"])
     print(L["  |cffffff78/kl abschluss|r     – Raidabend abschließen und Zuschläge festschreiben"])
+    print(L["  |cffffff78/kl abschluss streichen TT.MM.|r – einen Abend streichen, der kein Gildenraid war"])
     print(L["  |cffffff78/kl bank|r         – Bank- und Abwesenheitsliste (|cffffff78/kl bank <Name>|r)"])
     print(L["  |cffffff78/kl unentschuldigt|r – Unentschuldigte Spieler (|cffffff78/kl unent <Name>|r)"])
     print(L["  |cffffff78/kl vergessen|r    – Anmeldung vergessen (|cffffff78/kl vergessen <Name>|r)"])
@@ -670,6 +671,33 @@ befehle["abschluss"] = function(rest)
             if Fenster.Sichtbar() then Fenster.Aktualisieren() end
         else
             sag(ROT .. tostring(vorschau) .. "|r")
+        end
+        return
+    end
+
+    -- /kl abschluss streichen TT.MM. : ein Abend, der kein Gildenraid war, zählt bei niemandem mehr (17.12.2026)
+    local streichen = sub:match("^streichen%s+(.+)$") or sub:match("^remove%s+(.+)$")
+    if streichen then
+        local datum = streichen:match("^(%d%d%d%d%-%d%d%-%d%d)$")
+        local t, m, j = streichen:match("^(%d+)%.(%d+)%.?(%d*)$")
+        if not datum and t then
+            j = tonumber(j) or tonumber(date("%Y"))
+            if j < 100 then j = j + 2000 end
+            datum = string.format("%04d-%02d-%02d", j, tonumber(m), tonumber(t))
+            if datum > date("%Y-%m-%d") and not streichen:match("%.%d+$") then
+                datum = string.format("%04d-%02d-%02d", j - 1, tonumber(m), tonumber(t))
+            end
+        end
+        if not datum then
+            sag(L["Aufruf: |cffffff78/kl abschluss streichen TT.MM.|r"])
+            return
+        end
+        local n, grund = ns.Anwesenheit.AbendStreichen(datum)
+        if n then
+            sag(string.format(L["Abend vom %s gestrichen. Er zählt bei niemandem mehr, das geht jetzt an alle."], datum))
+            if Fenster.Sichtbar() then Fenster.Aktualisieren() end
+        else
+            sag(ROT .. tostring(grund) .. "|r")
         end
         return
     end

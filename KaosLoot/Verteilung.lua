@@ -195,13 +195,20 @@ function Verteilung.AbendDaten(jetzt)
     local von, vonDatum = Verteilung.FensterVon(jetzt)
     local A = ns.Anwesenheit.Daten()
 
-    local abende, summeAbende = {}, 0
+    -- Je Spieler höchstens ein Abend pro Tag (Nutzerfund 17.12.2026: Derselbe Raid stand zweimal da, einmal vom
+    -- Aufzeichner und einmal von einem Mitspieler mit anderer Gruppe; so hatte die Gilde 4 Abende statt 3).
+    local abende, summeAbende, tage = {}, 0, {}
     for _, ab in pairs(A.abende or {}) do
-        if ab.abgeschlossen and ab.abschluss and not istWochenbuchung(ab) and tostring(ab.datum or "") >= vonDatum then
+        local datum = tostring(ab.datum or "")
+        if ab.abgeschlossen and ab.abschluss and not istWochenbuchung(ab) and datum >= vonDatum then
             for k, p in pairs(ab.abschluss.spieler or {}) do
                 if p.status == "imRaid" then
-                    abende[k] = (abende[k] or 0) + 1
-                    summeAbende = summeAbende + 1
+                    tage[k] = tage[k] or {}
+                    if not tage[k][datum] then
+                        tage[k][datum] = true
+                        abende[k] = (abende[k] or 0) + 1
+                        summeAbende = summeAbende + 1
+                    end
                 end
             end
         end
@@ -233,9 +240,10 @@ function Verteilung.AbendDaten(jetzt)
     local akt = A.aktiverAbend
     local laeuft = (IsInGroup and IsInGroup()) and akt and not akt.abgeschlossen
     if laeuft and ns.Rolle and ns.Rolle.Namen then
+        local datum = tostring(akt.datum or "")
         for _, n in ipairs(ns.Rolle.Namen()) do
             local k = Kern.Schluessel(n)
-            if k then heute[k] = true end
+            if k and not (tage[k] and tage[k][datum]) then heute[k] = true end
         end
     end
 
