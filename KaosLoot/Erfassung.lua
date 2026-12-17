@@ -917,7 +917,11 @@ end
 function Erfassung.Eintragen(name, link, zeit, art, kennung, extra)
     if not name or not link then return false, L["unvollständig"] end
 
-    if ns.Rolle then
+    -- Nachtragen von Hand (/kl nachtragen): Die Leitung darf das auch ohne Gruppe und ohne Aufzeichner zu sein
+    -- (Nutzerwunsch 17.12.2026: verpasste Tier-Marken nachtragen); verteilt wird über die Gilde.
+    local nachtrag = extra and extra.nachtrag and ns.Konfig and ns.Konfig.Darf
+        and ns.Konfig.Darf((GetUnitName and GetUnitName("player", true)) or UnitName("player"))
+    if ns.Rolle and not nachtrag then
         local darf, grund = ns.Rolle.IchSchreibe()
         if not darf then return false, grund end
     end

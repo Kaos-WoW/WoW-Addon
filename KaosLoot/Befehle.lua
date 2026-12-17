@@ -55,7 +55,7 @@ local function hilfe()
     print(L["  |cffffff78/kl abmeldung|r    – ausdrücklich abgemeldet (|cffffff78/kl abmeldung <Name>|r, |cffffff78alle|r = alle Offenen)"])
     print(L["  |cffffff78/kl einteilung|r   – Raidkader und Einteilung je Raid-ID und Gruppe (|cffffff78/kl raidkader <Rang>|r liest den Raidkader ein)"])
     print(L["  |cffffff78/kl rueckgabe|r    – zurückgegebene Items, noch nicht neu vergeben (|cffffff78/kl rueckgabe <Nr>|r schließt ab)"])
-    print(L["  |cffffff78/kl nachtragen <Name> <Itemlink> [os]|r – eine nicht aufgezeichnete Vergabe nachtragen"])
+    print(L["  |cffffff78/kl nachtragen <Name> <Itemlink oder Itemnummer> [os]|r – eine nicht aufgezeichnete Vergabe nachtragen"])
     print(L["  |cffffff78/kl einstecken|r   – als Plündermeister alles aus dem Beutefenster selbst einstecken"])
     print(L["  |cffffff78/kl bereiche|r     – Würfelbereiche (|cffffff78bereiche haupt 1 100|r, |cffffff78zweit 1 99|r)"])
     print(L["  |cffffff78/kl auto|r         – Fenster bei Wurfbeginn automatisch öffnen (an/aus)"])
@@ -972,22 +972,41 @@ befehle["rueckgabe"] = function(rest)
 end
 befehle["returned"] = befehle["rueckgabe"]
 
---- Eine Vergabe nachtragen, die nicht aufgezeichnet wurde: /kl nachtragen <Name> <Itemlink> [os].
+--- Eine Vergabe nachtragen, die nicht aufgezeichnet wurde: /kl nachtragen <Name> <Itemlink oder Itemnummer> [os].
 --  Wie jede Vergabe löst sie eine offene Rückgabe desselben Items auf, der Punkt wandert also mit.
+--  Die Leitung darf das auch ohne Gruppe (17.12.2026); die Itemnummer erspart den Shift-Klick.
 befehle["nachtragen"] = function(rest)
     rest = rest or ""
     local vor, link, nach = rest:match("^(.-)(|c.-|Hitem:.-|h.-|h|r)(.*)$")
     if not link then vor, link, nach = rest:match("^(.-)(|Hitem:.-|h.-|h)(.*)$") end
+    if not link then
+        local nummer
+        vor, nummer, nach = rest:match("^(.-)%s(%d+)(.*)$")
+        nummer = tonumber(nummer)
+        if nummer then
+            local CI = rawget(_G, "C_Item")
+            local f = (CI and CI.GetItemInfo) or rawget(_G, "GetItemInfo")
+            local ok, _, l = false, nil, nil
+            if type(f) == "function" then ok, _, l = pcall(f, nummer) end
+            if ok and type(l) == "string" and l ~= "" then
+                link = l
+            else
+                if CI and CI.RequestLoadItemDataByID then pcall(CI.RequestLoadItemDataByID, nummer) end
+                sag(string.format(L["Item %d ist noch nicht geladen. Bitte gleich noch einmal versuchen."], nummer))
+                return
+            end
+        end
+    end
     local name = vor and vor:match("^%s*(.-)%s*$") or ""
     if not link or name == "" then
-        sag(L["Aufruf: |cffffff78/kl nachtragen <Name> <Itemlink> [os]|r (Item per Shift-Klick einfügen)"])
+        sag(L["Aufruf: |cffffff78/kl nachtragen <Name> <Itemlink oder Itemnummer> [os]|r (Item per Shift-Klick einfügen)"])
         return
     end
     local _, unit = ns.Rolle.Absender(name)
     if unit and GetUnitName then name = GetUnitName(unit, true) or name end
     local wort = (nach or ""):lower()
     local art = (wort:find("os", 1, true) or wort:find("zweit", 1, true)) and "zweit" or "haupt"
-    local ok, grund = ns.Erfassung.Eintragen(name, link, nil, art, nil, { herkunft = "wurf" })
+    local ok, grund = ns.Erfassung.Eintragen(name, link, nil, art, nil, { herkunft = "wurf", nachtrag = true })
     if ok then
         sag(GRUEN .. string.format(L["Nachgetragen: %s für %s"], link, name) .. "|r")
         if Fenster.Sichtbar() then Fenster.Aktualisieren() end

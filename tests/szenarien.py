@@ -1203,6 +1203,20 @@ moe = [v for v in w.hist(0).values() if v["itemID"] == 7700]
 fest(len(moe) == 1 and moe[0]["awardedTo"] == "Moe" and moe[0]["OS"], "nachtragen mit os: Zweitbedarf")
 sl("nachtragen Moe")
 fest(any("Aufruf" in str(x) for x in g["__ausgabe"].values()), "ohne Link: Aufruf erklaert")
+# Mit Itemnummer statt Link, und die Leitung auch ohne Gruppe (Nutzerwunsch 17.12.2026: Tier-Marken nachtragen)
+lua.execute('GetItemInfo = function(x) if tonumber(x) == 279030 then return "Schulterstuecke", "|cnIQ4:|Hitem:279030::::::::60:::::|h[Verderbte Schulterstuecke des Vorboten]|h|r", 4 end end')
+lua.execute("IsInGroup = function() return false end; IsInRaid = function() return false end")
+ns.Konfig.Darf = lua.eval("function() return false end")
+sl("nachtragen Xalessa Ryomen 279030")
+fest(not [v for v in w.hist(0).values() if v["itemID"] == 279030], "ohne Gruppe und ohne Leitung: nicht nachgetragen")
+ns.Konfig.Darf = lua.eval("function() return true end")
+sl("nachtragen Xalessa Ryomen 279030")
+xa = [v for v in w.hist(0).values() if v["itemID"] == 279030]
+fest(len(xa) == 1 and str(xa[0]["awardedTo"]) == "Xalessa Ryomen" and not xa[0]["OS"] and "Vorboten" in str(xa[0]["itemLink"]),
+     "Leitung ohne Gruppe, mit Itemnummer: Main-Item fuer Xalessa Ryomen nachgetragen")
+lua.execute("__ausgabe = {}")
+sl("nachtragen Fareli Forever 999111")
+fest(any("noch nicht geladen" in str(x) for x in g["__ausgabe"].values()), "unbekannte Itemnummer: bitte noch einmal")
 
 # --- Behalten: der Plündermeister selbst gewinnt -----------------------------
 w, cl, g, ns, lua = runde()
