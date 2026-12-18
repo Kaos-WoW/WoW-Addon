@@ -3482,6 +3482,45 @@ fest(any("Kein abgeschlossener Abend" in str(x) for x in w.clients[0]["g"]["__au
 w.weiter(31 * 60, 1)
 fest(geschlossene(w, 1) == 0, "die Automatik schliesst ihn nicht wieder ab")
 
+print("== 40d6. Blaue Items ohne Wertung (Nutzerwunsch 18.12.2026) ==")
+w = gruppe(3)
+ns = w.clients[0]["ns"]; lua = w.clients[0]["lua"]; g = w.clients[0]["g"]
+BLAU = "|cnIQ3:|Hitem:13001::::::::60:::::|h[Jungfernreif]|h|r"
+LILA = "|cnIQ4:|Hitem:278303::::::::60:::::|h[Gurt]|h|r"
+jetzt = int(lua.eval("time()"))
+H = ns.Erfassung.Historie()
+H["morfeus:13001:1"] = lt(lua, {"awardedTo": "Timo", "itemID": 13001, "itemLink": BLAU, "timestamp": jetzt - 3600})
+H["timo:278303:2"] = lt(lua, {"awardedTo": "Timo", "itemID": 278303, "itemLink": LILA, "timestamp": jetzt - 3500})
+H["lina:13002:3"] = lt(lua, {"awardedTo": "Lina", "itemID": 13002, "timestamp": jetzt - 3400, "OS": True})   # ohne Link
+lua.execute('GetItemInfo = function(x) if tonumber(x) == 13002 then return "Blau", nil, 3 end end')
+def bil(name):
+    for z in tup(ns.Kern.Bilanz(ns.Erfassung.Historie(), 0))[0].values():
+        if str(z["name"]) == name: return int(z["haupt"]), int(z["zweit"])
+    return 0, 0
+ns.Erfassung.Einstellungen()["blaueOhne"] = None
+fest(ns.Verteilung.BlaueOhne(), "Einstellung steht von selbst an")
+fest(bil("Timo") == (1, 0), "Timo: nur das epische Item zaehlt als Main (%s)" % (bil("Timo"),))
+fest(bil("Lina") == (0, 0), "Lina: blaues OS-Item ohne Link (Qualitaet vom Client) zaehlt auch nicht als OS")
+v = [e for e in ns.Kern.Verlauf(ns.Erfassung.Historie(), 0, None, True).values() if int(e["eintrag"]["itemID"]) == 13001]
+fest(len(v) == 1 and v[0]["ohneWertung"] and str(v[0]["name"]) == "Timo", "im Verlauf: Jungfernreif bei Timo als ohne Wertung")
+fest(not ns.Verteilung.IstBlauOhne(LILA) and ns.Verteilung.IstBlauOhne(BLAU), "IstBlauOhne: blau ja, episch nein")
+ns.Verteilung.BlaueOhneSetzen(False)
+fest(bil("Timo") == (2, 0), "ausgeschaltet: der blaue Ring zaehlt wieder")
+ns.Verteilung.BlaueOhneSetzen(True)
+# geteilte Einstellung reist mit (E|<Rezepte><Blaue>), aeltere Zeile ohne zweites Zeichen laesst sie stehen
+ns.Verteilung.BlaueOhneSetzen(False)
+zeilen = ns.Konfig.Kodieren(ns.Konfig.Sammeln())
+ez = [str(x) for x in zeilen.values() if str(x).startswith("E|")]
+fest(ez and ez[0].endswith("0"), "kodiert: E-Zeile traegt den Schalter (%s)" % ez)
+ns.Verteilung.BlaueOhneSetzen(True)
+dek = ns.Konfig.Dekodieren(zeilen)
+dek = dek[0] if isinstance(dek, tuple) else dek
+fest(dek["blaueOhne"] is False, "dekodiert: blaueOhne = aus")
+alt_ = ns.Konfig.Dekodieren(lua.table_from([x if not str(x).startswith("E|") else "E|1" for x in zeilen.values()]))
+alt_ = alt_[0] if isinstance(alt_, tuple) else alt_
+fest(alt_["blaueOhne"] is None, "aeltere Absender (E|1): blaueOhne bleibt unberuehrt")
+lua.execute("GetItemInfo = nil")
+
 print("== 41. Rueckgabe: Entzaubern loest sie auf, /kl rueckgabe, Spielerdetail zeigt den Gegenstand (Fund im Spiel 17.10.2026) ==")
 L9802 = "|cff1eff00|Hitem:9802::::::::60:::::|h[Ding 9802]|h|r"
 
@@ -5512,7 +5551,7 @@ V.RezepteAusSetzen(True)
 fest(haupt_von("Rezeptina") == 1, "Schalter an: nur das Nicht-Rezept zaehlt (%s)" % haupt_von("Rezeptina"))
 fest(ns.Erfassung.Historie()["rz1"] is not None, "das Rezept bleibt in der Historie")
 zeilenR = ns.Konfig.Kodieren(ns.Konfig.Sammeln())
-fest(any(str(z) == "E|1" for z in zeilenR.values()), "die Einstellung wird geteilt (E|1)")
+fest(any(str(z).startswith("E|1") for z in zeilenR.values()), "die Einstellung wird geteilt (E|1)")
 c1["ns"].Verteilung.RezepteAusSetzen(False)
 s1 = c1["ns"].Konfig.Dekodieren(c1["lua"].table_from([str(z) for z in zeilenR.values()]))
 c1["ns"].Konfig.Anwenden(s1, True)

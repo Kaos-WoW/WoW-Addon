@@ -47,7 +47,7 @@ function Kern.Zaehlt(e)
     if e.zurueck then return false, "zurückgenommen" end
     -- Ausgenommene Gegenstandsarten (z. B. Rezepte, geteilte Einstellung in Verteilung.lua). Kern kennt
     -- die WoW-Schnittstelle nicht, die Prüfung wird von außen eingehängt.
-    if Kern.Ausgenommen and e.itemID and Kern.Ausgenommen(e.itemID) then return false, "ausgenommen" end
+    if Kern.Ausgenommen and e.itemID and Kern.Ausgenommen(e.itemID, e) then return false, "ausgenommen" end
     if not tonumber(e.timestamp) then return false, "ohne Zeitstempel" end
     return true
 end
@@ -1384,9 +1384,15 @@ function Kern.Verlauf(historie, seit, gruppe, mitNichtGewertet)
     for id, e in pairs(Kern.NachGruppe(historie, gruppe) or {}) do
         local nicht = mitNichtGewertet and type(e) == "table" and e.awardedTo == Kern.ENTZAUBERT and not e.zurueck
             and tonumber(e.timestamp) ~= nil
-        if (nicht or Kern.Zaehlt(e)) and e.timestamp >= seit then
+        -- Ausgenommen (Rezepte, blaue Items): steht mit dem Empfänger als „ohne Wertung“ da (18.12.2026)
+        local zaehlt, grund = Kern.Zaehlt(e)
+        local aus = mitNichtGewertet and not zaehlt and grund == "ausgenommen"
+        if (nicht or zaehlt or aus) and e.timestamp >= seit then
             local name, art
-            if nicht then
+            if aus then
+                name, art = Kern.Anzeigename(e.awardedTo), "ow"
+                nicht = true
+            elseif nicht then
                 local n
                 art, n = Kern.NichtGewertet(id)
                 name = n and Kern.Anzeigename(n) or "?"

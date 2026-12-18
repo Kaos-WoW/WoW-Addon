@@ -346,6 +346,10 @@ class Welt:
         if nutzung:
             for cl in self.clients:
                 cl["ns"].Erfassung.Einstellungen()["nutzung"] = nutzung
+        # Die Szenarien nutzen blaue Test-Items als normale Vergaben; „Blaue Items ohne Wertung“ (18.12.2026)
+        # prüft Szenario 40d6 eigens.
+        for cl in self.clients:
+            cl["ns"].Erfassung.Einstellungen()["blaueOhne"] = False
 
     def _baue(self, idx):
         m = self.mitglieder[idx]

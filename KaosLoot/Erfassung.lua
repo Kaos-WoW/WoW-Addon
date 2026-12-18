@@ -598,7 +598,11 @@ function Erfassung.Ansagen(name, link, art, herkunft, kennzeichen)
     else
         vorlage = L["%s wurde an %s vergeben!"]
     end
-    gruppenChat(string.format(vorlage, link, Kern.Anzeigename(name)), true)
+    local text = string.format(vorlage, link, Kern.Anzeigename(name))
+    if ns.Verteilung and ns.Verteilung.IstBlauOhne and ns.Verteilung.IstBlauOhne(link) then
+        text = string.format(L["%s wurde an %s vergeben!"], link, Kern.Anzeigename(name)) .. " " .. L["(ohne Wertung)"]
+    end
+    gruppenChat(text, true)
 end
 
 --- Die offenen Rueckgaben (Item zurueckgegeben, noch nicht neu vergeben), aelteste zuerst.

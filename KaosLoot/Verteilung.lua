@@ -123,8 +123,72 @@ function Verteilung.RezepteAusSetzen(v)
     return true
 end
 
-Kern.Ausgenommen = function(id)
-    return Verteilung.RezepteAus() and istRezept(id)
+-- ---------------------------------------------------------------------
+--  Blaue Items ohne Wertung (Nutzerwunsch 18.12.2026)
+-- ---------------------------------------------------------------------
+-- Geteilte Einstellung, an, solange sie keiner ausschaltet: Was unter Episch ist (blaue Items aus dem Raid, z. B.
+-- „Jungfernreif“), zählt weder in der Wertung noch bei Main oder OS; im Verlauf steht es als „ohne Wertung“.
+-- Wirkt auch rückwirkend. Die Qualität kommt aus dem gespeicherten Link (auf jedem Client gleich), sonst vom Client.
+local FARBE_QUALITAET = { ["9d9d9d"] = 0, ["ffffff"] = 1, ["1eff00"] = 2, ["0070dd"] = 3, ["a335ee"] = 4, ["ff8000"] = 5 }
+local qualitaetCache = {}
+
+local function qualitaet(id, e)
+    local link = e and e.itemLink
+    if type(link) == "string" then
+        local q = tonumber(link:match("|cnIQ(%d+):"))
+        if q then return q end
+        local hex = link:match("|c%x%x(%x%x%x%x%x%x)|Hitem:")
+        if hex and FARBE_QUALITAET[hex:lower()] then return FARBE_QUALITAET[hex:lower()] end
+    end
+    id = tonumber(id)
+    if not id then return nil end
+    if qualitaetCache[id] then return qualitaetCache[id] end
+    local CI = rawget(_G, "C_Item")
+    local q
+    if CI and CI.GetItemQualityByID then
+        local ok, v = pcall(CI.GetItemQualityByID, id)
+        if ok and type(v) == "number" then q = v end
+    end
+    if not q then
+        local f = (CI and CI.GetItemInfo) or rawget(_G, "GetItemInfo")
+        if type(f) == "function" then
+            local ok, _, _, v = pcall(f, id)
+            if ok and type(v) == "number" then q = v end
+        end
+    end
+    if q then
+        qualitaetCache[id] = q
+    elseif CI and CI.RequestLoadItemDataByID then
+        pcall(CI.RequestLoadItemDataByID, id)                 -- unbekannt: zählt erst einmal, bis der Client es kennt
+    end
+    return q
+end
+Verteilung.Qualitaet = qualitaet
+
+function Verteilung.BlaueOhne()
+    return einst().blaueOhne ~= false
+end
+
+function Verteilung.BlaueOhneSetzen(v)
+    einst().blaueOhne = v and true or false
+    return true
+end
+
+--- Geht dieser Gegenstand (Link oder Nummer) wegen seiner Qualität ohne Wertung raus?
+function Verteilung.IstBlauOhne(link)
+    if not Verteilung.BlaueOhne() then return false end
+    local id = tonumber(tostring(link or ""):match("item:(%d+)")) or tonumber(link)
+    local q = qualitaet(id, type(link) == "string" and { itemLink = link } or nil)
+    return (q ~= nil and q < 4) and true or false
+end
+
+Kern.Ausgenommen = function(id, e)
+    if Verteilung.RezepteAus() and istRezept(id) then return true end
+    if Verteilung.BlaueOhne() then
+        local q = qualitaet(id, e)
+        if q and q < 4 then return true end
+    end
+    return false
 end
 
 --- Der Name eines Verfahrens, wie die Gilde ihn sagt.

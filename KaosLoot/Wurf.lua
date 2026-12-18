@@ -878,7 +878,9 @@ local function starterLinkSetzen(link)
     eb:SetText(link)
     eb:SetCursorPosition(0)
     starter.gewaehlt = link
-    if starter.ohne then starter.ohne:SetAn(istQuestGegenstand(link)) end
+    if starter.ohne then
+        starter.ohne:SetAn(istQuestGegenstand(link) or (ns.Verteilung.IstBlauOhne(link) and true or false))
+    end
     starterAnzeigen()
     if C_Timer then
         C_Timer.After(0.05, function()

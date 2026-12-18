@@ -885,6 +885,10 @@ local function seiteVerteilung(P)
         beschr = L["Zählen weder in der Wertung noch bei den erhaltenen Items noch im Abendschnitt."],
         get = function() return V.RezepteAus() end,
         set = function(v) V.RezepteAusSetzen(v) if ns.Fenster then ns.Fenster.Aktualisieren() end end })
+    zeile(ka, { geteilt = true, art = "schalter", label = L["Blaue Items ohne Wertung"],
+        beschr = L["Was unter Episch ist, zählt weder in der Wertung noch bei Main oder OS, auch rückwirkend. Questgegenstände zählen ohnehin nicht, Tier-Marken (episch) zählen."],
+        get = function() return V.BlaueOhne() end,
+        set = function(v) V.BlaueOhneSetzen(v) if ns.Fenster then ns.Fenster.Aktualisieren() end end })
 
     local kk = karte(P, L["Korrektur"],
         L["Für besondere Fälle: ein Wert mit Kommentar, zum Beispiel unangekündigt nicht erschienen, besondere Leistung oder Legendary außerhalb des Systems. Plus zählt wie ein erhaltenes Item, Minus wie ein verrechnetes. Alle sehen die Korrektur im Spielerdetail; sie zählt wie ein Item aus ihrer Raid-ID. Nur die Leitung darf eintragen."])
