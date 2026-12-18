@@ -28,6 +28,14 @@ local MARKE = "Interface\\GossipFrame\\AvailableQuestIcon"
 
 -- Neueste Version zuerst. Gezeigt werden alle Abschnitte, das „!“ gilt nur für den ersten.
 Neu.LISTE = {
+    { version = "1.1.10", eintraege = {
+        { text = L["Neu: Blaue Items geben keine Wertung und zählen weder bei Main noch bei OS (abschaltbar unter Verteilung → Ausnahmen)."], seite = "verteilung" },
+        { text = L["Behoben: Tier-Marken zählen wie ein normales Item. Vorher gingen sie ohne Wertung raus oder wurden nach dem Entzaubern gar nicht erfasst."] },
+        { text = L["Behoben: Derselbe Raid zählt je Spieler nur einmal, auch wenn ihn zwei Mitspieler aufgezeichnet haben."] },
+        { text = L["Behoben: Die Automatik schließt nur noch echte Raids ab (Schlachtzug, mindestens 10 Spieler). Vorher schloss sie auch alte kleine Gruppen ab."], seite = "verteilung" },
+        { text = L["Neu: /kl abschluss streichen TT.MM. nimmt einen Abend zurück, der kein Gildenraid war."] },
+        { text = L["Neu: /kl nachtragen geht für die Leitung auch ohne Gruppe und mit der Itemnummer statt des Links."] },
+    } },
     { version = "1.1.9", eintraege = {
         { text = L["Neu: Der Abend schließt sich von selbst ab, sobald der Raid vorbei ist. Die Wertung stimmt ohne Klick; kommt noch ein Boss, öffnet er sich wieder."], seite = "verteilung" },
         { text = L["Neu: Die Leitung schreibt Bosskämpfe und Anwesenheit mit. Schließt der Plündermeister den Abend nicht ab, tut es ein Leitungsmitglied, das dabei war."], seite = "verteilung" },

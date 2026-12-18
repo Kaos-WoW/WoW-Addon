@@ -69,6 +69,10 @@ GRUPPEN UND EINTEILUNG (nur mit Schreibrecht sichtbar)
    Raid von selbst ab (seit 1.1.9); "Abend abschliessen" geht weiter von Hand.
    Die Leitung schreibt Bosskaempfe mit: Schliesst der Pluendermeister nicht
    ab, tut es 15 Minuten spaeter ein Leitungsmitglied, das dabei war.
+   Die Automatik schliesst nur Raids ab (mindestens 10 Spieler). Ein Abend,
+   der kein Gildenraid war: /kl abschluss streichen TT.MM.
+ * Blaue Items zaehlen nicht (Einstellungen -> Verteilung -> Ausnahmen),
+   Tier-Marken zaehlen wie normale Items.
  * Wochenabschluss: bucht die Leitung nach dem Wechsel der Raid-ID von selbst;
    von Hand in der Einteilung "Woche abschliessen" (zweimal klicken).
    Beides abschaltbar unter Einstellungen -> Verteilung -> Automatik.
